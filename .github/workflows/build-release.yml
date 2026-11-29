@@ -126,7 +126,7 @@ jobs:
       - name: Reparar instalador Flycast de núcleo externo
         run: |
           python3 moai-events/integration/flycast/apply_split_v90.py /tmp/moai-fast/MoaiLiteDeluxe
-          grep 'v0.1.91-arm32-test/flycast-vulkan-arm32-v91.json' /tmp/moai-fast/MoaiLiteDeluxe/app/src/main/java/com/infomak/moailite/MoaiFlycastCoreInstaller.java
+          grep -F 'v0.1.90-arm32-test/flycast-vulkan-arm32-v90.json' /tmp/moai-fast/MoaiLiteDeluxe/app/src/main/java/com/infomak/moailite/MoaiFlycastCoreInstaller.java
       - name: Configurar Flycast dual renderer Vulkan/OpenGL
         run: |
           python3 moai-events/integration/flycast/apply_dual_renderer_v91.py /tmp/moai-fast/MoaiLiteDeluxe
