@@ -11,8 +11,8 @@ for name,old,new in [('preview width','android:layout_weight="42" android:layout
 # Reduce redundant vertical whitespace inside the two filter rows. Leave
 # minimum 36 dp controls for usable D-pad focus targets from the sofa.
 for view_id in ('navigationList','categoryStrip'):
-    pattern=r'(android:id="(?:@\\+id|@id)/'+view_id+r'"[^>]*?android:layout_height=")42dp'
-    s,n=re.subn(pattern,r'\\g<1>36dp',s,count=1,flags=re.S)
+    pattern=r'(android:id="(?:@\+id|@id)/'+view_id+r'"[^>]*?android:layout_height=")42dp'
+    s,n=re.subn(pattern,r'\g<1>36dp',s,count=1,flags=re.S)
     assert n==1,'Missing '+view_id+' filter row'
 layout.write_text(s,encoding='utf-8')
 
@@ -40,7 +40,7 @@ s=s.replace('MOAI v0.1.92','MOAI v0.1.93')
 installer.write_text(s,encoding='utf-8')
 build=root/'app/build.gradle'
 s=build.read_text(encoding='utf-8')
-s,n=re.subn(r'versionCode\\s+\\d+','versionCode 93',s);assert n==1
-s,n=re.subn(r'versionName\\s+"[^"]+"','versionName "0.1.93"',s);assert n==1
+s,n=re.subn(r'versionCode\s+\d+','versionCode 93',s);assert n==1
+s,n=re.subn(r'versionName\s+"[^"]+"','versionName "0.1.93"',s);assert n==1
 build.write_text(s,encoding='utf-8')
 print('MOAI 0.1.93 TV 16:9: 46% preview, 54% filters; title case; compact 36dp chips; Flycast preserved')
