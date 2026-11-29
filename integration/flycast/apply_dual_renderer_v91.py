@@ -55,7 +55,7 @@ p=root/'flycast-src/shell/android-studio/flycast/src/main/java/com/flycast/emula
 s=p.read_text(encoding="utf-8")
 assert '    public static void prepare(File home) throws IOException {' in s
 needle='    public static void prepare(File home) throws IOException {'
-s=s.replace(needle,'''    /** Renderer settings are written before Flycast initializes the native engine.
+s=s.replace(needle,r'''    /** Renderer settings are written before Flycast initializes the native engine.
      *  Valid values are 0=OpenGL and 4=Vulkan for this pinned Flycast revision.
      */
     public static String configureRenderer(String input, int renderer) {
