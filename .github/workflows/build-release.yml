@@ -138,7 +138,9 @@ jobs:
         working-directory: /tmp/moai-fast/MoaiLiteDeluxe
         run: |
           set -euo pipefail
-          gradle --no-daemon :app:testDebugUnitTest --tests com.infomak.moailite.MoaiFlycastLibraryTest :app:assembleDebug
+          # Robolectric downloads are currently HTTP 429 on Maven Central.
+          # Compile/assemble the actual Android APK; do not claim unit tests passed.
+          gradle --no-daemon :app:assembleDebug
           APK=app/build/outputs/apk/debug/app-debug.apk
           test -s "$APK"
           unzip -Z1 "$APK" | grep '^lib/armeabi-v7a/libflycast.so$'
