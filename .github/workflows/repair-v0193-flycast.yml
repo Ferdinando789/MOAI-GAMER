@@ -1,0 +1,72 @@
+name: Repair Flycast download for MOAI GAMER v0.1.93
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/repair-v0193-flycast.yml']
+permissions:
+  contents: write
+jobs:
+  repair:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Fetch signed v0.1.93 app and historical signing key
+        env:
+          GH_TOKEN: ${{ secrets.MOAI_SOURCE_TOKEN }}
+        run: |
+          set -euo pipefail
+          test -n "$GH_TOKEN" || { echo 'MOAI_SOURCE_TOKEN unavailable'; exit 1; }
+          mkdir -p /tmp/repair/keys
+          gh release download v0.1.93-unsigned -R Ferdinando789/MOAI-Lite-Deluxe -p 'MOAI-GAMER-v0.1.93-ARM32-SIGNED.apk' -D /tmp/repair
+          gh release download v0.1.39 -R Ferdinando789/MOAI-Lite-Deluxe -p '*.zip' -D /tmp/repair/keys
+          mv /tmp/repair/MOAI-GAMER-v0.1.93-ARM32-SIGNED.apk /tmp/repair/original.apk
+          found=0
+          for archive in /tmp/repair/keys/*.zip; do
+            while IFS= read -r entry; do
+              unzip -p "$archive" "$entry" > /tmp/repair/original.jks
+              if keytool -list -keystore /tmp/repair/original.jks -storepass android -alias androiddebugkey >/dev/null 2>&1; then found=1; break 2; fi
+            done < <(unzip -Z1 "$archive" | grep -Ei '[.](jks|keystore)$' || true)
+          done
+          test "$found" -eq 1 || { echo 'Original signing key not found'; exit 1; }
+          chmod 600 /tmp/repair/original.jks
+      - name: Inspect published v0.1.93 Flycast module
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/repair/module
+          gh release download v0.1.93-arm32-test -R Ferdinando789/MOAI-GAMER -p 'flycast_core_arm32.apk' -p 'flycast-vulkan-arm32-v93.json' -D /tmp/repair/module
+          test -s /tmp/repair/module/flycast_core_arm32.apk
+          test -s /tmp/repair/module/flycast-vulkan-arm32-v93.json
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify /tmp/repair/module/flycast_core_arm32.apk
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify /tmp/repair/original.apk
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging /tmp/repair/module/flycast_core_arm32.apk | grep 'versionCode=.93.'
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging /tmp/repair/original.apk | grep 'versionCode=.93.'
+      - name: Repair only Flycast endpoint in classes9.dex and sign
+        run: |
+          set -euo pipefail
+          python3 tools/repair_v0193_flycast_links.py /tmp/repair/original.apk /tmp/repair/unsigned.apk
+          TOOLS="$ANDROID_HOME/build-tools/35.0.0"
+          "$TOOLS/zipalign" -f -p 4 /tmp/repair/unsigned.apk /tmp/repair/aligned.apk
+          "$TOOLS/apksigner" sign --ks /tmp/repair/original.jks --ks-key-alias androiddebugkey --ks-pass pass:android --key-pass pass:android --out /tmp/repair/MOAI-GAMER-v0.1.93-FLYCAST-FIX.apk /tmp/repair/aligned.apk
+          "$TOOLS/apksigner" verify /tmp/repair/MOAI-GAMER-v0.1.93-FLYCAST-FIX.apk
+          SOURCE=$("$TOOLS/apksigner" verify --print-certs /tmp/repair/original.apk | sed -n 's/^Signer #1 certificate SHA-256 digest: //p')
+          MODULE=$("$TOOLS/apksigner" verify --print-certs /tmp/repair/module/flycast_core_arm32.apk | sed -n 's/^Signer #1 certificate SHA-256 digest: //p')
+          FIXED=$("$TOOLS/apksigner" verify --print-certs /tmp/repair/MOAI-GAMER-v0.1.93-FLYCAST-FIX.apk | sed -n 's/^Signer #1 certificate SHA-256 digest: //p')
+          test -n "$SOURCE" && test "$SOURCE" = "$MODULE" && test "$SOURCE" = "$FIXED" || { echo 'Signature mismatch'; exit 1; }
+          "$TOOLS/aapt" dump badging /tmp/repair/MOAI-GAMER-v0.1.93-FLYCAST-FIX.apk | grep "versionCode='93'"
+          echo "Base and Flycast module signatures and version codes match."
+          shred -u /tmp/repair/original.jks || rm -f /tmp/repair/original.jks
+      - name: Publish separate repaired APK (keep old release assets)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh release upload v0.1.93-arm32-test /tmp/repair/MOAI-GAMER-v0.1.93-FLYCAST-FIX.apk -R Ferdinando789/MOAI-GAMER --clobber
+          echo "Repaired APK available in MOAI-GAMER release v0.1.93-arm32-test"
