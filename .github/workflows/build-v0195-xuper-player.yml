@@ -144,4 +144,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          gh release create v0.1.95-arm32-test output/MOAI-Lite-Deluxe-ARM32-BASE.apk output/flycast_core_arm32.apk output/flycast-vulkan-arm32-v95.json --repo "$GITHUB_REPOSITORY" --title 'MOAI GAMER v0.1.95 ARM32 XuPER native player test' --notes 'Prueba de XuPER como catálogo público dentro de MOAI. Reproductor nativo de enlaces HTTPS propios, sin Kino. El catálogo de XuPER no reproduce automáticamente; su autenticación continúa pendiente. Núcleo Flycast split v95. No reemplaza v0.1.94 experimental.' --prerelease
+          if ! gh release view v0.1.95-arm32-test --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release create v0.1.95-arm32-test --repo "$GITHUB_REPOSITORY" --title 'MOAI GAMER v0.1.95 ARM32 XuPER native player test' --notes 'Catálogo público y reproductor independiente para enlaces HTTPS autorizados. La reproducción directa de XuPER aún requiere una integración de identidad propia.' --prerelease
+          fi
+          gh release upload v0.1.95-arm32-test output/MOAI-Lite-Deluxe-ARM32-BASE.apk output/flycast_core_arm32.apk output/flycast-vulkan-arm32-v95.json --clobber --repo "$GITHUB_REPOSITORY"
