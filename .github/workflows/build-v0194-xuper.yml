@@ -94,8 +94,8 @@ jobs:
           root=Path('/tmp/moai-fast/MoaiLiteDeluxe')
           gradle=root/'app/build.gradle'
           s=gradle.read_text()
-          s,n=re.subn(r'versionCode\\s+\\d+','versionCode 94',s);assert n==1
-          s,n=re.subn(r'versionName\\s+"[^"]+"','versionName "0.1.94"',s);assert n==1
+          s,n=re.subn(r'versionCode\s+\d+','versionCode 94',s);assert n==1
+          s,n=re.subn(r'versionName\s+"[^"]+"','versionName "0.1.94"',s);assert n==1
           gradle.write_text(s)
           layout=root/'app/src/main/res/layout/activity_main.xml'
           s=layout.read_text()
@@ -136,7 +136,7 @@ jobs:
           module=out/'flycast_core_arm32.apk'
           m['size']=module.stat().st_size
           m['sha256']=hashlib.sha256(module.read_bytes()).hexdigest()
-          (out/'flycast-vulkan-arm32-v94.json').write_text(json.dumps(m,indent=2)+'\\n')
+          (out/'flycast-vulkan-arm32-v94.json').write_text(json.dumps(m,indent=2)+'\n')
           old.unlink()
           PY
       - name: Publicar APK directamente en GitHub Releases
