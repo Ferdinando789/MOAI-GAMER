@@ -132,7 +132,7 @@ jobs:
           old=out/'flycast-vulkan-arm32-v82.json'
           m=json.loads(old.read_text())
           m['download_url']='https://github.com/Ferdinando789/MOAI-GAMER/releases/download/v0.1.95-arm32-test/flycast_core_arm32.apk'
-          m['versionCode']=94
+          m['versionCode']=95
           module=out/'flycast_core_arm32.apk'
           m['size']=module.stat().st_size
           m['sha256']=hashlib.sha256(module.read_bytes()).hexdigest()
@@ -144,4 +144,4 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          gh release create v0.1.95-arm32-test output/MOAI-Lite-Deluxe-ARM32-BASE.apk output/flycast_core_arm32.apk output/flycast-vulkan-arm32-v95.json --repo "$GITHUB_REPOSITORY" --title 'MOAI GAMER v0.1.95 ARM32 XuPER native player test' --notes 'Prueba de XuPER como catálogo público dentro de MOAI. Reproducción requiere identidad Kino. Núcleo Flycast split v95. No reemplaza v0.1.94 experimental.' --prerelease
+          gh release create v0.1.95-arm32-test output/MOAI-Lite-Deluxe-ARM32-BASE.apk output/flycast_core_arm32.apk output/flycast-vulkan-arm32-v95.json --repo "$GITHUB_REPOSITORY" --title 'MOAI GAMER v0.1.95 ARM32 XuPER native player test' --notes 'Prueba de XuPER como catálogo público dentro de MOAI. Reproductor nativo de enlaces HTTPS propios, sin Kino. El catálogo de XuPER no reproduce automáticamente; su autenticación continúa pendiente. Núcleo Flycast split v95. No reemplaza v0.1.94 experimental.' --prerelease
