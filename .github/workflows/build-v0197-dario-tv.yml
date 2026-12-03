@@ -81,6 +81,7 @@ jobs:
           test -n "$entry"
           unzip -p "$archive" "$entry" > /tmp/moai-fast/MoaiLiteDeluxe/debug-signing.jks
           test -s /tmp/moai-fast/MoaiLiteDeluxe/debug-signing.jks
+      # Rebuild against latest live-TV patch from source branch.
       - name: Aplicar interfaz MOAI GAMER sin XuPER
         env:
           MOAI_INCLUDE_XUPER: '0'
