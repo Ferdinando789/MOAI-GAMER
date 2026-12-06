@@ -1,0 +1,198 @@
+name: Build MOAI GAMER v0.1.101 sin XuPER - Flycast Auto Vulkan OpenGL + táctil
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/build-v0101-flycast-renderer.yml']
+permissions:
+  contents: write
+jobs:
+  build-release:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      GH_TOKEN: ${{ secrets.MOAI_SOURCE_TOKEN }}
+    steps:
+      - name: Verificar acceso a fuentes privadas
+        run: |
+          set -euo pipefail
+          test -n "${GH_TOKEN}" || { echo "::error::Falta el secreto MOAI_SOURCE_TOKEN"; exit 1; }
+          gh api repos/Ferdinando789/MOAI-Lite-Deluxe --jq .full_name
+      - name: Descargar integración MOAI privada
+        uses: actions/checkout@v4
+        with:
+          repository: Ferdinando789/MOAI-Lite-Deluxe
+          ref: experimental/moai-gamer-v80
+          token: ${{ secrets.MOAI_SOURCE_TOKEN }}
+          path: moai-source
+          persist-credentials: false
+      - name: Descargar Flycast oficial fijado
+        uses: actions/checkout@v4
+        with:
+          repository: flyinghead/flycast
+          ref: 1b63c8a3677cc8eb1292863c4fe8fc8f94674fc8
+          fetch-depth: 1
+          path: flycast-src
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.11.1'
+      - name: Reconstruir proyecto y preparar núcleo ARM32
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/moai-fast/keys /tmp/moai-fast/native
+          gh release download v0.1.53 --repo Ferdinando789/MOAI-Lite-Deluxe -p 'MOAI-Lite-Deluxe-v0.1.53-Codigo.zip' -D /tmp/moai-fast
+          gh release download v0.1.39 --repo Ferdinando789/MOAI-Lite-Deluxe -p '*.zip' -D /tmp/moai-fast/keys
+          gh release download flycast-vulkan-arm32-r1 --repo Ferdinando789/MOAI-Flycast-Catalogo -p 'flycast_core_arm32.apk' -D /tmp/moai-fast/native
+          unzip -q /tmp/moai-fast/MOAI-Lite-Deluxe-v0.1.53-Codigo.zip -d /tmp/moai-fast
+          for patch in MOAI-Premium-4K-v0.1.54-Parche.zip MOAI-Lite-Deluxe-v0.1.55-Flycast-Experimental-Parche.zip MOAI-Lite-Deluxe-v0.1.56-Flycast-Importacion-Hotfix.zip MOAI-Lite-Deluxe-v0.1.57-Flycast-ARM32-Hotfix.zip; do
+            unzip -oq "$GITHUB_WORKSPACE/moai-source/$patch" -d /tmp/moai-fast/MoaiLiteDeluxe
+          done
+          mv "$GITHUB_WORKSPACE/flycast-src" /tmp/moai-fast/MoaiLiteDeluxe/flycast-src
+          python3 moai-source/integration/native/integrate_flycast.py /tmp/moai-fast/MoaiLiteDeluxe /tmp/moai-fast/MoaiLiteDeluxe/flycast-src moai-source/integration/native
+          cp moai-source/integration/native/fast_module.gradle /tmp/moai-fast/MoaiLiteDeluxe/flycast-src/shell/android-studio/flycast/build.gradle
+          python3 - <<'PY'
+          from pathlib import Path
+          import zipfile
+          pkg=Path('/tmp/moai-fast/MoaiLiteDeluxe')
+          src=Path('/tmp/moai-fast/native/flycast_core_arm32.apk')
+          assert src.is_file(), 'Falta el APK nativo ARM32'
+          libdir=pkg/'flycast-src/shell/android-studio/flycast/src/main/jniLibs'
+          found=set()
+          with zipfile.ZipFile(src) as z:
+              for name in z.namelist():
+                  parts=name.split('/')
+                  if len(parts)!=3 or parts[0]!='lib' or parts[1]!='armeabi-v7a' or parts[2] not in {'libflycast.so','libswappy.so'}:
+                      continue
+                  dest=libdir/parts[1]/parts[2]
+                  dest.parent.mkdir(parents=True,exist_ok=True)
+                  dest.write_bytes(z.read(name))
+                  found.add(parts[2])
+          assert 'libflycast.so' in found
+          print('ARM32:',sorted(found))
+          PY
+          python3 moai-source/integration/library/apply_library.py /tmp/moai-fast/MoaiLiteDeluxe moai-source/integration/library
+          archive=$(find /tmp/moai-fast/keys -maxdepth 1 -type f -name '*.zip' | head -1)
+          test -n "$archive"
+          entry=$(unzip -Z1 "$archive" | grep -Ei '[.](jks|keystore)$' | head -1)
+          test -n "$entry"
+          unzip -p "$archive" "$entry" > /tmp/moai-fast/MoaiLiteDeluxe/debug-signing.jks
+          test -s /tmp/moai-fast/MoaiLiteDeluxe/debug-signing.jks
+      # Rebuild against latest live-TV patch from source branch.
+      - name: Aplicar interfaz MOAI GAMER sin XuPER
+        env:
+          MOAI_INCLUDE_XUPER: '0'
+        run: |
+          python3 -m pip install --user --break-system-packages Pillow
+          python3 moai-source/integration/gamer/apply_gamer.py /tmp/moai-fast/MoaiLiteDeluxe moai-source/integration/gamer
+      - name: Keep 46-54 layout and match Flycast v0.1.101
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          root=Path('/tmp/moai-fast/MoaiLiteDeluxe')
+          gradle=root/'app/build.gradle'
+          s=gradle.read_text()
+          s,n=re.subn(r'versionCode\s+\d+','versionCode 101',s);assert n==1
+          s,n=re.subn(r'versionName\s+"[^"]+"','versionName "0.1.101"',s);assert n==1
+          gradle.write_text(s)
+          layout=root/'app/src/main/res/layout/activity_main.xml'
+          s=layout.read_text()
+          assert s.count('android:layout_weight="50"')==2
+          s=s.replace('android:layout_weight="50"','android:layout_weight="46"',1)
+          s=s.replace('android:layout_weight="50"','android:layout_weight="54"',1)
+          layout.write_text(s)
+          installer=root/'app/src/main/java/com/infomak/moailite/MoaiFlycastCoreInstaller.java'
+          s=installer.read_text()
+          s=s.replace('https://raw.githubusercontent.com/Ferdinando789/MOAI-Flycast-Catalogo/main/modules/flycast-vulkan-arm32-v82.json',
+                      'https://github.com/Ferdinando789/MOAI-GAMER/releases/download/v0.1.101-arm32-test/flycast-vulkan-arm32-v101.json')
+          s=s.replace('/Ferdinando789/MOAI-Flycast-Catalogo/releases/download/',
+                      '/Ferdinando789/MOAI-GAMER/releases/download/')
+          assert 'flycast-vulkan-arm32-v101.json' in s
+          installer.write_text(s)
+          PY
+      - name: Comprobar que XuPER quedó fuera
+        run: |
+          set -euo pipefail
+          root=/tmp/moai-fast/MoaiLiteDeluxe/app/src/main
+          ! grep -q 'MoaiMoviesActivity' "$root/AndroidManifest.xml"
+          ! grep -q 'MoaiXuperPlayerActivity' "$root/AndroidManifest.xml"
+          ! test -e "$root/java/com/infomak/moailite/MoaiMoviesActivity.java"
+          ! test -e "$root/java/com/infomak/moailite/MoaiXuperPlayerActivity.java"
+          ! grep -q 'XuPER' "$root/java/com/infomak/moailite/HeaderLayout.java"
+      - name: Comprobar actualización de plugins oficiales
+        run: |
+          set -euo pipefail
+          java=/tmp/moai-fast/MoaiLiteDeluxe/app/src/main/java/com/infomak/moailite
+          test -f "$java/MoaiDarioPluginUpdates.java"
+          grep -q 'moaiplug_ar' "$java/MoaiDarioPluginUpdates.java"
+          grep -q 'moaiplug_daddylive' "$java/MoaiDarioPluginUpdates.java"
+          grep -q 'manager().refresh(source)' "$java/ToolsActivity.java"
+          grep -q 'updateAndLoad()' "$java/MainActivity.java"
+          ! grep -q 'MoaiMoviesActivity' "$java/HeaderLayout.java"
+      - name: Verificar únicamente botones existentes en Fuentes de canales
+        run: |
+          set -euo pipefail
+          java=/tmp/moai-fast/MoaiLiteDeluxe/app/src/main/java/com/infomak/moailite/ToolsActivity.java
+          grep -q 'Actualizar ' "$java"
+          grep -q 'manager().refresh(source)' "$java"
+          ! grep -q 'Actualizar TV de Darío (Argentina + DaddyLive)' "$java"
+          ! grep -q 'updateDarioTv' "$java"
+      - name: Verificar desplazamiento táctil sin flechas en Países y Categorías
+        run: |
+          set -euo pipefail
+          java=/tmp/moai-fast/MoaiLiteDeluxe/app/src/main/java/com/infomak/moailite/BrowseStrip.java
+          grep -q 'HorizontalScrollView' "$java"
+          grep -q 'KEYCODE_DPAD_RIGHT' "$java"
+          grep -q 'KEYCODE_DPAD_LEFT' "$java"
+          ! grep -q 'void arrow(' "$java"
+      - name: Verificar modos reales de Flycast
+        run: |
+          set -euo pipefail
+          java=/tmp/moai-fast/MoaiLiteDeluxe/app/src/main/java/com/infomak/moailite
+          fly=/tmp/moai-fast/MoaiLiteDeluxe/flycast-src/shell/android-studio/flycast/src/main/java/com/flycast/emulator
+          grep -q 'Elegir motor gráfico' "$java/MoaiFlycastNativeActivity.java"
+          grep -q 'Automático (recomendado)' "$java/MoaiFlycastNativeActivity.java"
+          grep -q 'pvr.rend' "$fly/MoaiFlycastPreferences.java"
+          grep -q 'MoaiFlycastPreferences.prepare(this, new File(homeDir))' "$fly/BaseGLActivity.java"
+          grep -q 'storage.reloadConfig()' "$fly/BaseGLActivity.java"
+      - name: Compilar y empaquetar ARM32
+        working-directory: /tmp/moai-fast/MoaiLiteDeluxe
+        run: |
+          set -euo pipefail
+          gradle --no-daemon :app:testDebugUnitTest --tests com.infomak.moailite.MoaiFlycastLibraryTest :app:assembleDebug
+          APK=app/build/outputs/apk/debug/app-debug.apk
+          test -s "$APK"
+          unzip -Z1 "$APK" | grep '^lib/armeabi-v7a/libflycast.so$'
+          python3 "$GITHUB_WORKSPACE/moai-source/integration/library/package_optional_arm32.py" --source-apk "$APK" --out "$GITHUB_WORKSPACE/output" --sdk "$ANDROID_HOME" --keystore /tmp/moai-fast/MoaiLiteDeluxe/debug-signing.jks
+          test -s "$GITHUB_WORKSPACE/output/MOAI-Lite-Deluxe-ARM32-BASE.apk"
+          test -s "$GITHUB_WORKSPACE/output/flycast_core_arm32.apk"
+      - name: Generate matching Flycast v0.1.101 module manifest
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import json,hashlib
+          out=Path('output')
+          old=out/'flycast-vulkan-arm32-v82.json'
+          m=json.loads(old.read_text())
+          m['download_url']='https://github.com/Ferdinando789/MOAI-GAMER/releases/download/v0.1.101-arm32-test/flycast_core_arm32.apk'
+          m['versionCode']=101
+          module=out/'flycast_core_arm32.apk'
+          m['size']=module.stat().st_size
+          m['sha256']=hashlib.sha256(module.read_bytes()).hexdigest()
+          (out/'flycast-vulkan-arm32-v101.json').write_text(json.dumps(m,indent=2)+'\n')
+          old.unlink()
+          PY
+      - name: Publicar APK directamente en GitHub Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if ! gh release view v0.1.101-arm32-test --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release create v0.1.101-arm32-test --repo "$GITHUB_REPOSITORY" --title 'MOAI GAMER v0.1.101 ARM32 sin XuPER, Flycast Auto/Vulkan/OpenGL y carruseles táctiles' --notes 'MOAI GAMER sin XuPER. Sin boton duplicado: actualizaciones individuales de MOAI Argentina y DaddyLive desde Fuentes de canales. Mantiene TV, Flycast y Arcade.' --prerelease
+          fi
+          gh release upload v0.1.101-arm32-test output/MOAI-Lite-Deluxe-ARM32-BASE.apk output/flycast_core_arm32.apk output/flycast-vulkan-arm32-v101.json --clobber --repo "$GITHUB_REPOSITORY"
