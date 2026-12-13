@@ -179,7 +179,7 @@ jobs:
           set -euo pipefail
           java=/tmp/moai-fast/MoaiLiteDeluxe/app/src/main/java/com/infomak/moailite
           test -s "$java/MoaiPluginDiagnostics.java"
-          grep -q 'Gamepad Tester profesional' "$java/ToolsActivity.java"
+          grep -q 'Diagnóstico de plugins' "$java/ToolsActivity.java"
           grep -q 'MoaiPluginDiagnostics.create' "$java/PreviewPlayback.java"
           grep -q 'MoaiPluginDiagnostics.create' "$java/PlayerActivity.java"
       - name: Verificar prueba profesional de Gamepad
