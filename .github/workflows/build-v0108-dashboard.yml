@@ -222,7 +222,7 @@ jobs:
           set -euo pipefail
           java=/tmp/moai-fast/MoaiLiteDeluxe/app/src/main/java/com/infomak/moailite
           grep -q 'private GradientDrawable gradient(' "$java/GamepadTestActivity.java"
-          grep -q 'Full' "$java/GamepadTestActivity.java" || grep -q 'Fit every diagnostic card' "$java/GamepadTestActivity.java"
+          grep -q 'Diagnostic dashboard' "$java/GamepadTestActivity.java"
           grep -q 'RadialGradient' "$java/GamepadTestActivity.java"
           grep -q 'private GradientDrawable panel(' "$java/ArcadeHubActivity.java"
           grep -q 'Probar Gamepad' "$java/ArcadeHubActivity.java"
@@ -236,7 +236,7 @@ jobs:
           grep -q 'engineCard("Probar Gamepad"' "$java/ArcadeHubActivity.java"
           grep -q 'GamepadCardArt' "$java/ArcadeHubActivity.java"
           ! grep -q 'MoaiArcadeUi.engineCard(' "$java/ArcadeHubActivity.java"
-          grep -q 'Fit every diagnostic card' "$java/GamepadTestActivity.java"
+          grep -q 'diagnosticPanel' "$java/GamepadTestActivity.java"
           grep -q 'value.setMaxLines' "$java/GamepadTestActivity.java"
           grep -q 'RadialGradient' "$java/GamepadTestActivity.java"
           test -s "$java/MoaiPluginDiagnostics.java"
