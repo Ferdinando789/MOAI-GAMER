@@ -53,8 +53,8 @@ jobs:
         run: |
           set -euo pipefail
           cp -R gamer/source/integration integration
-          # Mantener los archivos migrados cuando existan en ambas copias.
-          cp -Rn moai-source/integration/. integration/
+          cp -R moai-source/integration/library/assets integration/library/
+          cp moai-source/integration/gamer/moai_gamer_{intro.mp4,logo.png} integration/gamer/
           unzip -q /tmp/moai-fast/MOAI-Lite-Deluxe-v0.1.53-Codigo.zip -d /tmp/moai-fast
           for patch in MOAI-Premium-4K-v0.1.54-Parche.zip MOAI-Lite-Deluxe-v0.1.55-Flycast-Experimental-Parche.zip MOAI-Lite-Deluxe-v0.1.56-Flycast-Importacion-Hotfix.zip MOAI-Lite-Deluxe-v0.1.57-Flycast-ARM32-Hotfix.zip; do
             unzip -oq "$GITHUB_WORKSPACE/moai-source/$patch" -d /tmp/moai-fast/MoaiLiteDeluxe
@@ -254,6 +254,12 @@ jobs:
           gradle.beforeProject { project ->
               project.buildscript.repositories {
                   maven { url = uri("https://maven.aliyun.com/repository/central") }
+              }
+          }
+          allprojects {
+              tasks.withType(Test).configureEach {
+                  systemProperty 'robolectric.dependency.repo.url', 'https://maven-central.storage-download.googleapis.com/maven2'
+                  testLogging { exceptionFormat 'full' }
               }
           }
           GRADLE
