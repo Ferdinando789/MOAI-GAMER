@@ -37,8 +37,10 @@ jobs:
           code="${RELEASE_VERSION##*.}"
           grep -F "package: name='com.infomak.moailite.flycastnative' versionCode='$code' versionName='$RELEASE_VERSION'" verify/badging.txt
           unzip -Z1 "$full" | grep -Fx 'lib/armeabi-v7a/libflycast.so'
-          gh release download v0.1.109-arm32-test --repo "$GITHUB_REPOSITORY" -p 'MOAI-Lite-Deluxe-ARM32-BASE.apk' -D verify
-          "$signer" verify --print-certs verify/MOAI-Lite-Deluxe-ARM32-BASE.apk > verify/original-cert.txt
+          mkdir -p verify/reference
+          gh release download v0.1.110-arm32-test --repo "$GITHUB_REPOSITORY" -p 'MOAI-GAMER-v0.1.110-FULL.apk' -D verify/reference
+          echo '5a987d42fa8ae9ec808b53dec4c2ef6102cb875b0e4251b9b74c1481fdefe4b3  verify/reference/MOAI-GAMER-v0.1.110-FULL.apk' | sha256sum -c -
+          "$signer" verify --print-certs verify/reference/MOAI-GAMER-v0.1.110-FULL.apk > verify/original-cert.txt
           old=$(sed -n 's/.*Signer #1 certificate SHA-256 digest: //p' verify/original-cert.txt | head -1)
           new=$(sed -n 's/.*Signer #1 certificate SHA-256 digest: //p' verify/new-cert.txt | head -1)
           test -n "$old" && test "$old" = "$new"

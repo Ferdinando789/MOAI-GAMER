@@ -35,6 +35,8 @@ jobs:
         run: |
           set -euo pipefail
           /usr/bin/python3 gamer/tools/test_build_vault.py
+          test -s gamer/vault/resources.enc
+          test -s gamer/vault/signing.enc
           mkdir -m 700 /tmp/moai-fast
           mkdir /tmp/moai-fast/native
       - name: Abrir recursos autenticados
