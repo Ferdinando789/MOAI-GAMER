@@ -250,6 +250,19 @@ jobs:
           grep -q 'CRUCETA  ·  D-PAD' "$java/GamepadTestActivity.java"
           grep -q 'title.setTypeface' "$java/ArcadeHubActivity.java"
           grep -q 'Probar Gamepad' "$java/ArcadeHubActivity.java"
+      - name: Preferir espejo de dependencias ante HTTP 429 de Maven Central
+        run: |
+          mkdir -p ~/.gradle/init.d
+          cat > ~/.gradle/init.d/moai-maven-mirror.gradle <<'GRADLE'
+          gradle.beforeProject { project ->
+              project.buildscript.repositories {
+                  maven { url = uri("https://maven.aliyun.com/repository/central") }
+              }
+              project.repositories {
+                  maven { url = uri("https://maven.aliyun.com/repository/central") }
+              }
+          }
+          GRADLE
       - name: Compilar y empaquetar ARM32
         working-directory: /tmp/moai-fast/MoaiLiteDeluxe
         run: |
