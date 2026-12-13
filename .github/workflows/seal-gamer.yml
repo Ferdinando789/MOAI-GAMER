@@ -1,0 +1,77 @@
+name: Migrar recursos y firma de MOAI GAMER
+on:
+  push:
+    branches: [migration/seal-gamer-inputs]
+    paths: ['.github/workflows/seal-gamer.yml','tools/build_vault.py']
+permissions:
+  contents: read
+jobs:
+  seal:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Probar cifrado autenticado
+        run: /usr/bin/python3 tools/test_build_vault.py
+      - name: Comprobar disponibilidad del secreto
+        env:
+          MOAI_BUILD_KEY: ${{ secrets.MOAI_BUILD_KEY }}
+        run: |
+          if (( ${#MOAI_BUILD_KEY} < 48 )); then
+            echo "::error::Configurá MOAI_BUILD_KEY con al menos 48 caracteres aleatorios y volvé a ejecutar."
+            exit 1
+          fi
+      - uses: actions/checkout@v5
+        with:
+          repository: Ferdinando789/MOAI-Lite-Deluxe
+          ref: f6ab614535c78fbcdcf04d485c3111f548ece66c
+          token: ${{ secrets.MOAI_SOURCE_TOKEN }}
+          path: legacy
+          persist-credentials: false
+      - name: Validar origen y extraer únicamente la firma
+        env:
+          GH_TOKEN: ${{ secrets.MOAI_SOURCE_TOKEN }}
+        run: |
+          set -euo pipefail
+          umask 077
+          echo '4384a0b8b48ca98c013bbfe21a6e9ee1f427ed9b04c6a6fc38c6aa1f66050460  legacy/gamer-private-resources-v110.zip' | sha256sum -c -
+          cd "$RUNNER_TEMP"
+          gh release download v0.1.39 --repo Ferdinando789/MOAI-Lite-Deluxe -p 'MOAI-Lite-Deluxe-v0.1.39-Proyecto.zip' -O old.zip
+          echo '3f614641fec99358ef64ef20958d881cf34ea415a1617adee0e1e1a69e76f5f5  old.zip' | sha256sum -c -
+          python3 - <<'PY'
+          from pathlib import Path
+          from zipfile import ZipFile
+          with ZipFile('old.zip') as z:
+              keys = [p for p in z.namelist() if p.lower().endswith(('.jks','.keystore'))]
+              assert len(keys)==1
+              Path('signing.jks').write_bytes(z.read(keys[0]))
+          PY
+          test -s signing.jks
+      - name: Cifrar y comprobar ambas copias
+        env:
+          MOAI_BUILD_KEY: ${{ secrets.MOAI_BUILD_KEY }}
+        run: |
+          set -euo pipefail
+          umask 077
+          mkdir vault
+          seal_and_verify() {
+            /usr/bin/python3 tools/build_vault.py seal "$1" "$2" "vault/$1.enc"
+            /usr/bin/python3 tools/build_vault.py open "$1" "vault/$1.enc" "$RUNNER_TEMP/$1.check"
+            cmp "$2" "$RUNNER_TEMP/$1.check"
+          }
+          seal_and_verify resources legacy/gamer-private-resources-v110.zip
+          seal_and_verify signing "$RUNNER_TEMP/signing.jks"
+          sha256sum vault/*.enc
+      - name: Retirar archivos temporales
+        if: always()
+        run: rm -f "$RUNNER_TEMP"/{old.zip,signing.jks,resources.check,signing.check}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: gamer-vault
+          path: |
+            vault/resources.enc
+            vault/signing.enc
+          retention-days: 3
+          if-no-files-found: error
