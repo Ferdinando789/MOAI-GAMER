@@ -2,8 +2,13 @@ name: Publicar canal de actualizaciones MOAI GAMER
 on:
   workflow_dispatch:
     inputs:
+      architecture:
+        description: Canal de destino
+        type: choice
+        required: true
+        options: [arm32, arm64]
       version:
-        description: 'Version numerica de la APK ligera ya publicada (ej.: 0.1.112)'
+        description: 'Version numerica de la APK ligera ya publicada (ej.: 0.1.113)'
         required: true
         type: string
 permissions:
@@ -14,6 +19,7 @@ jobs:
     timeout-minutes: 20
     env:
       GH_TOKEN: ${{ github.token }}
+      ARCH: ${{ inputs.architecture }}
       RELEASE_VERSION: ${{ inputs.version }}
     steps:
       - uses: actions/checkout@v4
@@ -21,8 +27,16 @@ jobs:
         run: |
           set -euo pipefail
           [[ "$RELEASE_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || exit 1
-          tag="v${RELEASE_VERSION}-arm32-test"
-          name="MOAI-GAMER-v${RELEASE_VERSION}-FULL.apk"
+          case "$ARCH" in
+            arm32) suffix=FULL; abi=armeabi-v7a; channel=latest.json ;;
+            arm64) suffix=ARM64; abi=arm64-v8a; channel=latest-arm64.json ;;
+            *) exit 1 ;;
+          esac
+          echo "SUFFIX=$suffix" >> "$GITHUB_ENV"
+          echo "ABI=$abi" >> "$GITHUB_ENV"
+          echo "CHANNEL=$channel" >> "$GITHUB_ENV"
+          tag="v${RELEASE_VERSION}-$ARCH-test"
+          name="MOAI-GAMER-v${RELEASE_VERSION}-$suffix.apk"
           mkdir -p verify
           gh release download "$tag" --repo "$GITHUB_REPOSITORY" -p "$name" -D verify
           test -s "verify/$name"
@@ -31,13 +45,14 @@ jobs:
           set -euo pipefail
           aapt="$ANDROID_HOME/build-tools/35.0.0/aapt"
           signer="$ANDROID_HOME/build-tools/35.0.0/apksigner"
-          full="verify/MOAI-GAMER-v${RELEASE_VERSION}-FULL.apk"
+          full="verify/MOAI-GAMER-v${RELEASE_VERSION}-$SUFFIX.apk"
           "$signer" verify --print-certs "$full" > verify/new-cert.txt
           "$aapt" dump badging "$full" > verify/badging.txt
           code="${RELEASE_VERSION##*.}"
           grep -F "package: name='com.infomak.moailite.flycastnative' versionCode='$code' versionName='$RELEASE_VERSION'" verify/badging.txt
           unzip -Z1 "$full" > verify/files.txt
-          grep -Fx 'lib/armeabi-v7a/libarcade_runner.so' verify/files.txt
+          grep -Fx "lib/$ABI/libarcade_runner.so" verify/files.txt
+          if grep '^lib/' verify/files.txt | grep -v "^lib/$ABI/"; then exit 1; fi
           if grep -E '/lib(flycast.*|swappy)\.so$' verify/files.txt; then exit 1; fi
           mkdir -p verify/reference
           gh release download v0.1.110-arm32-test --repo "$GITHUB_REPOSITORY" -p 'MOAI-GAMER-v0.1.110-FULL.apk' -D verify/reference
@@ -52,12 +67,13 @@ jobs:
           python3 - <<'PY'
           import json,os,pathlib,hashlib
           ver=os.environ["RELEASE_VERSION"]
-          path=pathlib.Path("updates/latest.json")
+          path=pathlib.Path("updates")/os.environ["CHANNEL"]
+          arch,suffix=os.environ["ARCH"],os.environ["SUFFIX"]
           code=int(ver.split(".")[-1])
           if path.exists():
               old=json.loads(path.read_text())
               assert code>old["versionCode"],"No publicar version anterior o igual"
-          apk=pathlib.Path(f"verify/MOAI-GAMER-v{ver}-FULL.apk")
+          apk=pathlib.Path(f"verify/MOAI-GAMER-v{ver}-{suffix}.apk")
           assert 0<apk.stat().st_size<=80*1024*1024
           info={
             "schemaVersion":1,
@@ -67,7 +83,7 @@ jobs:
             "minSdk":24,
             "sizeBytes":apk.stat().st_size,
             "sha256":hashlib.sha256(apk.read_bytes()).hexdigest(),
-            "url":f"https://github.com/Ferdinando789/MOAI-GAMER/releases/download/v{ver}-arm32-test/MOAI-GAMER-v{ver}-FULL.apk",
+            "url":f"https://github.com/Ferdinando789/MOAI-GAMER/releases/download/v{ver}-{arch}-test/MOAI-GAMER-v{ver}-{suffix}.apk",
             "notes":"Actualización de MOAI GAMER desde su propio GitHub. Requiere confirmación de Android."
           }
           path.parent.mkdir(exist_ok=True)
@@ -75,6 +91,6 @@ jobs:
           PY
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add updates/latest.json
+          git add "updates/$CHANNEL"
           git commit -m "Publicar actualizacion MOAI GAMER $RELEASE_VERSION"
           git push origin HEAD:main
