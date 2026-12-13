@@ -184,7 +184,7 @@ jobs:
           grep -q 'MoaiPluginDiagnostics.create' "$java/PlayerActivity.java"
       - name: Verificar prueba profesional de Gamepad
         run: |
-          set -euo pipefail
+          set -euxo pipefail
           root=/tmp/moai-fast/MoaiLiteDeluxe/app/src/main
           test -s "$root/java/com/infomak/moailite/GamepadTestActivity.java"
           grep -q 'GamepadTestActivity.class' "$root/java/com/infomak/moailite/ArcadeHubActivity.java"
