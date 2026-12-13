@@ -2,8 +2,8 @@ name: Compilar MOAI GAMER 0.1.110 ARM32 completa
 on:
   workflow_dispatch:
   push:
-    branches: ['build/gamer-110']
-    paths: ['.github/workflows/build-v0110.yml','tools/**','source/**']
+    branches: ['build/gamer-110', 'migration/independent-android']
+    paths: ['.github/workflows/build-v0110.yml','tools/**','source/**','vault/**']
 permissions:
   contents: read
 jobs:
@@ -12,49 +12,52 @@ jobs:
     timeout-minutes: 45
     steps:
       - name: Descargar código migrado
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
         with:
           path: gamer
           persist-credentials: false
-      - name: Descargar recursos privados aislados
-        uses: actions/checkout@v4
-        with:
-          repository: Ferdinando789/MOAI-Lite-Deluxe
-          ref: f6ab614535c78fbcdcf04d485c3111f548ece66c
-          token: ${{ secrets.MOAI_SOURCE_TOKEN }}
-          path: moai-source
-          persist-credentials: false
       - name: Descargar Flycast oficial fijado
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
         with:
           repository: flyinghead/flycast
           ref: 1b63c8a3677cc8eb1292863c4fe8fc8f94674fc8
           persist-credentials: false
           fetch-depth: 1
           path: flycast-src
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '17'
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.11.1'
-      - name: Descargar firma histórica y núcleo ARM32
-        env:
-          GH_TOKEN: ${{ secrets.MOAI_SOURCE_TOKEN }}
+      - name: Verificar cifrado y recuperar recursos
         run: |
           set -euo pipefail
-          mkdir -p /tmp/moai-fast/native /tmp/moai-fast/keys
-          gh release download v0.1.39 --repo Ferdinando789/MOAI-Lite-Deluxe -p '*.zip' -D /tmp/moai-fast/keys
+          /usr/bin/python3 gamer/tools/test_build_vault.py
+          mkdir -m 700 /tmp/moai-fast
+          mkdir /tmp/moai-fast/native
+      - name: Abrir recursos autenticados
+        env:
+          MOAI_BUILD_KEY: ${{ secrets.MOAI_BUILD_KEY }}
+        run: |
+          set -euo pipefail
+          /usr/bin/python3 gamer/tools/build_vault.py open resources gamer/vault/resources.enc /tmp/moai-fast/resources.zip
+      - name: Descargar referencia de firma y núcleo ARM32 públicos
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
           gh release download v0.1.109-arm32-test --repo "$GITHUB_REPOSITORY" -p 'MOAI-Lite-Deluxe-ARM32-BASE.apk' -D /tmp/moai-fast
           gh release download flycast-vulkan-arm32-r1 --repo Ferdinando789/MOAI-Flycast-Catalogo -p 'flycast_core_arm32.apk' -D /tmp/moai-fast/native
+          echo '9080fb182d2e23a895bdf0e8d1d565b5f98d7f01eb4620490c6ebc421239c522  /tmp/moai-fast/native/flycast_core_arm32.apk' | sha256sum -c -
       - name: Usar fuentes públicas y completar recursos privados
         run: |
           set -euo pipefail
-          echo '4384a0b8b48ca98c013bbfe21a6e9ee1f427ed9b04c6a6fc38c6aa1f66050460  moai-source/gamer-private-resources-v110.zip' | sha256sum -c -
+          echo '4384a0b8b48ca98c013bbfe21a6e9ee1f427ed9b04c6a6fc38c6aa1f66050460  /tmp/moai-fast/resources.zip' | sha256sum -c -
           cp -R gamer/source/android android
           cp -R gamer/source/integration integration
-          unzip -qn moai-source/gamer-private-resources-v110.zip
+          unzip -qn /tmp/moai-fast/resources.zip
           mv android /tmp/moai-fast/MoaiLiteDeluxe
           mv "$GITHUB_WORKSPACE/flycast-src" /tmp/moai-fast/MoaiLiteDeluxe/flycast-src
           python3 integration/native/integrate_flycast.py /tmp/moai-fast/MoaiLiteDeluxe /tmp/moai-fast/MoaiLiteDeluxe/flycast-src integration/native
@@ -94,12 +97,6 @@ jobs:
               content=content.replace('<application','<uses-permission android:name="android.permission.VIBRATE" />\n    <application',1)
           manifest.write_text(content)
           PY
-          archive=$(find /tmp/moai-fast/keys -maxdepth 1 -type f -name '*.zip' | head -1)
-          test -n "$archive"
-          entry=$(unzip -Z1 "$archive" | grep -Ei '[.](jks|keystore)$' | head -1)
-          test -n "$entry"
-          unzip -p "$archive" "$entry" > /tmp/moai-fast/MoaiLiteDeluxe/debug-signing.jks
-          test -s /tmp/moai-fast/MoaiLiteDeluxe/debug-signing.jks
       - name: Aplicar interfaz MOAI GAMER sin XuPER
         env:
           MOAI_INCLUDE_XUPER: '0'
@@ -271,6 +268,10 @@ jobs:
           grep -q 'engineCard("Probar Gamepad"' "$java"
       - name: Integrar actualizaciones de MOAI GAMER
         run: python3 gamer/tools/apply_update_channel.py /tmp/moai-fast/MoaiLiteDeluxe gamer
+      - name: Recuperar firma para Gradle
+        env:
+          MOAI_BUILD_KEY: ${{ secrets.MOAI_BUILD_KEY }}
+        run: /usr/bin/python3 gamer/tools/build_vault.py open signing gamer/vault/signing.enc /tmp/moai-fast/MoaiLiteDeluxe/debug-signing.jks
       - name: Compilar y validar APK completa
         working-directory: /tmp/moai-fast/MoaiLiteDeluxe
         run: |
@@ -288,6 +289,9 @@ jobs:
           test -n "$original" && test "$original" = "$(cert "$apk")" || exit 1
           cp "$apk" "$GITHUB_WORKSPACE/MOAI-GAMER-v0.1.110-FULL.apk"
           sha256sum "$apk"
+      - name: Retirar firma temporal
+        if: always()
+        run: rm -f /tmp/moai-fast/MoaiLiteDeluxe/debug-signing.jks
       - uses: actions/upload-artifact@v4
         with:
           name: MOAI-GAMER-v0.1.110-FULL
