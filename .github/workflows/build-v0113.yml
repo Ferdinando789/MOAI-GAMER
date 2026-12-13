@@ -1,13 +1,30 @@
-name: Compilar MOAI GAMER 0.1.112 ARM32 ligera
+name: Compilar MOAI GAMER 0.1.113 ARM32 y ARM64
 on:
   workflow_dispatch:
   push:
-    branches: ['build/gamer-112']
-    paths: ['.github/workflows/build-v0112.yml','tools/**','source/**','vault/**']
+    branches: ['build/gamer-113']
+    paths: ['.github/workflows/build-v0113.yml','tools/**','source/**','vault/**']
 permissions:
   contents: read
 jobs:
   verify:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: arm32
+            abi: armeabi-v7a
+            suffix: FULL
+            url: https://github.com/Ferdinando789/MOAI-Flycast-Catalogo/releases/download/flycast-vulkan-arm32-r1/flycast_core_arm32.apk
+            digest: 9080fb182d2e23a895bdf0e8d1d565b5f98d7f01eb4620490c6ebc421239c522
+          - arch: arm64
+            abi: arm64-v8a
+            suffix: ARM64
+            url: https://github.com/flyinghead/flycast/releases/download/v2.7/flycast-2.7.apk
+            digest: 1ac54d77b8283f6d58d077396d0916ec12c15b7e4ada9d957836a64590756c00
+    env:
+      ARCH: ${{ matrix.arch }}
+      ABI: ${{ matrix.abi }}
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     steps:
@@ -45,15 +62,16 @@ jobs:
         run: |
           set -euo pipefail
           /usr/bin/python3 gamer/tools/build_vault.py open resources gamer/vault/resources.enc /tmp/moai-fast/resources.zip
-      - name: Descargar referencia de firma y núcleo ARM32 públicos
+      - name: Descargar referencia de firma y núcleo correspondiente
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           gh release download v0.1.110-arm32-test --repo "$GITHUB_REPOSITORY" -p 'MOAI-GAMER-v0.1.110-FULL.apk' -D /tmp/moai-fast
           echo '5a987d42fa8ae9ec808b53dec4c2ef6102cb875b0e4251b9b74c1481fdefe4b3  /tmp/moai-fast/MOAI-GAMER-v0.1.110-FULL.apk' | sha256sum -c -
-          curl -fsSL --retry 3 https://github.com/Ferdinando789/MOAI-Flycast-Catalogo/releases/download/flycast-vulkan-arm32-r1/flycast_core_arm32.apk -o /tmp/moai-fast/native/flycast_core_arm32.apk
-          echo '9080fb182d2e23a895bdf0e8d1d565b5f98d7f01eb4620490c6ebc421239c522  /tmp/moai-fast/native/flycast_core_arm32.apk' | sha256sum -c -
+          core="/tmp/moai-fast/native/flycast_core_${ARCH}.apk"
+          curl -fsSL --retry 3 "${{ matrix.url }}" -o "$core"
+          echo "${{ matrix.digest }}  $core" | sha256sum -c -
       - name: Usar fuentes públicas y completar recursos privados
         run: |
           set -euo pipefail
@@ -95,8 +113,8 @@ jobs:
           root=Path('/tmp/moai-fast/MoaiLiteDeluxe')
           gradle=root/'app/build.gradle'
           s=gradle.read_text()
-          s,n=re.subn(r'versionCode\s+\d+','versionCode 112',s);assert n==1
-          s,n=re.subn(r'versionName\s+"[^"]+"','versionName "0.1.112"',s);assert n==1
+          s,n=re.subn(r'versionCode\s+\d+','versionCode 113',s);assert n==1
+          s,n=re.subn(r'versionName\s+"[^"]+"','versionName "0.1.113"',s);assert n==1
           gradle.write_text(s)
           layout=root/'app/src/main/res/layout/activity_main.xml'
           s=layout.read_text()
@@ -243,6 +261,8 @@ jobs:
           grep -q 'engineCard("Probar Gamepad"' "$java"
       - name: Integrar actualizaciones de MOAI GAMER
         run: python3 gamer/tools/apply_update_channel.py /tmp/moai-fast/MoaiLiteDeluxe gamer
+      - name: Preparar arquitectura, motores y canal de actualización
+        run: python3 gamer/tools/select_arm.py /tmp/moai-fast/MoaiLiteDeluxe "$ARCH"
       - name: Recuperar firma para Gradle
         env:
           MOAI_BUILD_KEY: ${{ secrets.MOAI_BUILD_KEY }}
@@ -255,41 +275,28 @@ jobs:
           apk=app/build/outputs/apk/debug/app-debug.apk
           tools="$ANDROID_HOME/build-tools/35.0.0"
           "$tools/aapt" dump badging "$apk" > /tmp/badging
-          grep -F "package: name='com.infomak.moailite.flycastnative' versionCode='112' versionName='0.1.112'" /tmp/badging
+          grep -F "package: name='com.infomak.moailite.flycastnative' versionCode='113' versionName='0.1.113'" /tmp/badging
           grep -Fx "sdkVersion:'24'" /tmp/badging
           unzip -Z1 "$apk" > /tmp/apk-files
-          grep -Fx 'lib/armeabi-v7a/libarcade_runner.so' /tmp/apk-files
+          for lib in libarcade_runner.so libmoai_driving.so; do
+            grep -Fx "lib/$ABI/$lib" /tmp/apk-files
+            unzip -p "$apk" "lib/$ABI/$lib" > /tmp/lib.so
+            readelf -h /tmp/lib.so > /tmp/header
+            grep -F "ELF${ARCH#arm}" /tmp/header
+          done
+          if grep '^lib/' /tmp/apk-files | grep -v "^lib/$ABI/"; then exit 1; fi
           if grep -E '/lib(flycast.*|swappy)\.so$' /tmp/apk-files; then exit 1; fi
           test "$(stat -c %s "$apk")" -le 30000000
           cert() { "$tools/apksigner" verify --print-certs "$1" | sed -n 's/^Signer #1 certificate SHA-256 digest: //p'; }
           original=$(cert /tmp/moai-fast/MOAI-GAMER-v0.1.110-FULL.apk)
           test -n "$original" && test "$original" = "$(cert "$apk")" || exit 1
-          cp "$apk" "$GITHUB_WORKSPACE/MOAI-GAMER-v0.1.112-FULL.apk"
+          cp "$apk" "$GITHUB_WORKSPACE/MOAI-GAMER-v0.1.113-${{ matrix.suffix }}.apk"
           sha256sum "$apk"
       - name: Retirar firma temporal
         if: always()
         run: rm -f /tmp/moai-fast/MoaiLiteDeluxe/debug-signing.jks
       - uses: actions/upload-artifact@v4
         with:
-          name: MOAI-GAMER-v0.1.112-FULL
-          path: MOAI-GAMER-v0.1.112-FULL.apk
+          name: MOAI-GAMER-v0.1.113-${{ matrix.suffix }}
+          path: MOAI-GAMER-v0.1.113-${{ matrix.suffix }}.apk
           if-no-files-found: error
-  publish-test:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/build/gamer-112'
-    needs: verify
-    runs-on: ubuntu-24.04
-    permissions:
-      contents: write
-      actions: read
-    steps:
-      - uses: actions/download-artifact@v4
-        with:
-          name: MOAI-GAMER-v0.1.112-FULL
-      - name: Publicar prueba de actualización
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          apk=MOAI-GAMER-v0.1.112-FULL.apk
-          sha256sum "$apk"
-          gh release create v0.1.112-arm32-test "$apk" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --title 'MOAI GAMER v0.1.112 · ARM32 ligera' --notes 'Flycast se descarga desde GitHub al solicitarlo y se guarda en los datos privados de la app. La primera vez tras actualizar desde v0.1.111 requiere una descarga de 39,5 MB. No borres los datos ni desinstales MOAI. El sufijo FULL conserva la compatibilidad con el actualizador anterior.'
