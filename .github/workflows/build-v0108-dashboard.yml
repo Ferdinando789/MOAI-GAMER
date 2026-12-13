@@ -258,9 +258,6 @@ jobs:
               project.buildscript.repositories {
                   maven { url = uri("https://maven.aliyun.com/repository/central") }
               }
-              project.repositories {
-                  maven { url = uri("https://maven.aliyun.com/repository/central") }
-              }
           }
           GRADLE
       - name: Compilar y empaquetar ARM32
