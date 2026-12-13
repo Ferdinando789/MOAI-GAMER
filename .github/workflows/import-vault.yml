@@ -1,0 +1,26 @@
+name: Verificar y copiar solo los archivos cifrados
+on:
+  push:
+    branches: [migration/import-vault]
+    paths: ['.github/workflows/import-vault.yml']
+permissions:
+  actions: read
+  contents: write
+jobs:
+  copy:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: 24acf629e6b3cb3c3434df1f31b27c4367e56f9a
+      - name: Importar dos archivos verificados
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh run download 49164248217 -R "$GITHUB_REPOSITORY" -n gamer-vault -D vault
+          echo 'f66700639c74ce9e75762b5e0aff89ab5d3adcffd17678ac8eefa64680fb731c  vault/resources.enc' | sha256sum -c -
+          echo '7e0023d3d893fd035c1851ef1835e58e1e695e86279fca55cc1974cd17268612  vault/signing.enc' | sha256sum -c -
+          git add vault/resources.enc vault/signing.enc
+          git -c user.name=github-actions[bot] -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -m 'Store authenticated encrypted signing and resource files'
+          git push origin HEAD:refs/heads/migration/vault-verified
