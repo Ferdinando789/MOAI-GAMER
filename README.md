@@ -1,19 +1,31 @@
-# MOAI GAMER
+# MOAI GAMER — proyecto principal
 
-Proyecto de compilación y publicación de **MOAI GAMER v0.1.82 para Android TV ARM32**.
+**Aplicación Android TV:** TV en Vivo, FinalBurn Neo, Flycast y Test de Gamepad. La versión experimental más reciente publicada es `v0.1.109-arm32-test`.
 
-## Estado
+## Código migrado
 
-La compilación se reconstruye a partir del código original del repositorio privado `Ferdinando789/MOAI-Lite-Deluxe` (rama `experimental/moai-gamer-v80`), más Flycast oficial. El repositorio original no se modifica.
+Se está migrando el código del anterior repositorio privado `Ferdinando789/MOAI-Lite-Deluxe` a la carpeta [source/integration](source/integration) de este repositorio. Ya están disponibles aquí las actividades Arcade y Gamepad, bibliotecas Flycast, la navegación por países y categorías, configuraciones y los scripts de integración. El código de XuPER no forma parte de esta migración.
 
-## Requisito para compilar
+**El repositorio anterior sigue siendo una dependencia provisional para reconstruir la APK completa:** contiene los archivos históricos de compilación, recursos binarios y material de firma. **No se deben copiar públicamente claves de firma, tokens, paquetes confidenciales ni contraseñas.** Por eso no se ha eliminado ni archivado todavía.
 
-En **Settings → Secrets and variables → Actions**, crear el secreto `MOAI_SOURCE_TOKEN` con un token de acceso personal de alcance limitado (*fine-grained PAT*) que tenga permiso **Contents: Read-only** sobre `Ferdinando789/MOAI-Lite-Deluxe`. No pegar el token en archivos, chats ni capturas.
+## Canal de actualizaciones
 
-## Generar APK
+- Endpoint nuevo: `https://raw.githubusercontent.com/Ferdinando789/MOAI-GAMER/main/updates/latest.json`
+- Cliente Android actualizado (fuente): [tools/AppRelease.java](tools/AppRelease.java).
+- Parche de integración para la próxima compilación: [tools/apply_update_channel.py](tools/apply_update_channel.py).
+- Publicación segura: [Publicar canal de actualizaciones MOAI GAMER](.github/workflows/publish-auto-update.yml).
+- Formato: APK **completa** firmada, no solo una APK base con núcleo Flycast opcional. Se exige mismo certificado, identificador Android, versión creciente y SHA-256 correcto.
 
-Abrir **Actions → Build and Release MOAI GAMER → Run workflow**. El workflow descarga las fuentes y el núcleo ARM32, ejecuta los tests, genera la APK base y el módulo opcional y, si termina correctamente, los publica en **Releases** con la etiqueta `v0.1.82-arm32-test`.
+### Estado real
 
-La publicación se realiza desde el propio runner, sin utilizar `actions/upload-artifact`. Las APK son **de prueba**; la base y el módulo se firman con la misma clave de depuración recuperada del paquete de compilación original. No instalar sobre una versión con firma diferente sin comprobar compatibilidad.
+El canal y el parche están preparados, pero **todavía no se ha compilado una versión con el nuevo cliente de actualización**. Por eso aún no se ha publicado `updates/latest.json`: hacerlo ahora produciría una actualización rota.
 
-**Nota:** El código fuente Android completo no está almacenado aquí todavía. Este repositorio contiene el proceso de reconstrucción y publicación, y depende de acceso al repositorio original privado.
+Para activar el canal hay que compilar y firmar una APK completa de versión superior a `0.1.109`, aplicando `tools/apply_update_channel.py`. Una vez subida como asset `MOAI-GAMER-v0.1.110-FULL.apk` a la release `v0.1.110-arm32-test`, se puede ejecutar el workflow de publicación; este valida la APK frente a la firma de v0.1.109 antes de publicar los metadatos.
+
+La primera instalación de la versión de transición podrá ser manual. A partir de ahí, el cliente podrá **buscar y descargar** actualizaciones desde este repositorio; Android deberá confirmar la instalación.
+
+**El identificador de la aplicación se conserva:** `com.infomak.moailite.flycastnative`. Cambiar el nombre público del proyecto no implica cambiarlo, porque hacerlo impediría actualizar sobre la instalación anterior sin pérdida de datos.
+
+## Compilación
+
+Actualmente [build-v0109-premium-gamepad-card.yml](.github/workflows/build-v0109-premium-gamepad-card.yml) continúa utilizando material privado del repositorio anterior. Las claves de firma no están en este repositorio público. La migración completa de compilación debe terminarse y probarse antes de retirar el repositorio antiguo.
