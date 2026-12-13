@@ -1,0 +1,24 @@
+name: Publicar APK verificada v0.1.110
+on:
+  push:
+    branches: [release/gamer-110]
+    paths: ['.github/workflows/release-v0110.yml']
+permissions:
+  actions: read
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    env:
+      GH_TOKEN: ${{ github.token }}
+      BUILD_RUN: '49162969754'
+      BUILD_SHA: '171e85da8ceb9deb4859b4fdeebcae0567a21fd9'
+      APK: MOAI-GAMER-v0.1.110-FULL.apk
+    steps:
+      - name: Verificar procedencia, integridad y publicación
+        run: |
+          set -euo pipefail
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$BUILD_RUN" | jq -e --arg sha "$BUILD_SHA" '.head_sha == $sha and .conclusion == "success" and .path == ".github/workflows/build-v0110.yml"'
+          gh run download "$BUILD_RUN" -R "$GITHUB_REPOSITORY" -n MOAI-GAMER-v0.1.110-FULL
+          echo "5a987d42fa8ae9ec808b53dec4c2ef6102cb875b0e4251b9b74c1481fdefe4b3  $APK" | sha256sum -c -
+          gh release create v0.1.110-arm32-test "$APK" --repo "$GITHUB_REPOSITORY" --target "$BUILD_SHA" --prerelease --title 'MOAI GAMER v0.1.110 · Android TV ARM32' --notes 'APK completa con Flycast integrado. Instalá esta versión sobre la v0.1.109 sin desinstalar. Las próximas versiones se buscarán y descargarán al iniciar si la opción está activada. Android solicitará confirmación para instalar. Requiere Android 7 o superior y soporte ARM de 32 bits.'
