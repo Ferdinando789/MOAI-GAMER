@@ -27,6 +27,14 @@ jobs:
           token: ${{ secrets.MOAI_SOURCE_TOKEN }}
           path: moai-source
           persist-credentials: false
+      - name: Descargar módulo Gamepad desde desarrollo actual
+        uses: actions/checkout@v4
+        with:
+          repository: Ferdinando789/MOAI-Lite-Deluxe
+          ref: experimental/moai-gamer-v80
+          token: ${{ secrets.MOAI_SOURCE_TOKEN }}
+          path: moai-gamepad-source
+          persist-credentials: false
       - name: Descargar Flycast oficial fijado
         uses: actions/checkout@v4
         with:
@@ -75,7 +83,22 @@ jobs:
           assert 'libflycast.so' in found
           print('ARM32:',sorted(found))
           PY
+          cp moai-gamepad-source/integration/library/ArcadeHubActivity.java moai-source/integration/library/ArcadeHubActivity.java
           python3 moai-source/integration/library/apply_library.py /tmp/moai-fast/MoaiLiteDeluxe moai-source/integration/library
+          python3 - <<'PY'
+          from pathlib import Path
+          import shutil
+          root=Path('/tmp/moai-fast/MoaiLiteDeluxe/app/src/main')
+          shutil.copy2('moai-gamepad-source/integration/library/GamepadTestActivity.java',
+                       root/'java/com/infomak/moailite/GamepadTestActivity.java')
+          manifest=root/'AndroidManifest.xml'
+          content=manifest.read_text()
+          if 'android:name=".GamepadTestActivity"' not in content:
+              content=content.replace('</application>','    <activity android:name=".GamepadTestActivity" android:exported="false" />\n    </application>',1)
+          if 'android.permission.VIBRATE' not in content:
+              content=content.replace('<application','<uses-permission android:name="android.permission.VIBRATE" />\n    <application',1)
+          manifest.write_text(content)
+          PY
           archive=$(find /tmp/moai-fast/keys -maxdepth 1 -type f -name '*.zip' | head -1)
           test -n "$archive"
           entry=$(unzip -Z1 "$archive" | grep -Ei '[.](jks|keystore)$' | head -1)
