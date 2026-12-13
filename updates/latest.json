@@ -1,11 +1,11 @@
 {
   "schemaVersion": 1,
   "applicationId": "com.infomak.moailite.flycastnative",
-  "versionCode": 110,
-  "versionName": "0.1.110",
+  "versionCode": 111,
+  "versionName": "0.1.111",
   "minSdk": 24,
   "sizeBytes": 73432912,
-  "sha256": "5a987d42fa8ae9ec808b53dec4c2ef6102cb875b0e4251b9b74c1481fdefe4b3",
-  "url": "https://github.com/Ferdinando789/MOAI-GAMER/releases/download/v0.1.110-arm32-test/MOAI-GAMER-v0.1.110-FULL.apk",
-  "notes": "APK completa ARM32 con Flycast integrado. Android solicitará confirmación para instalar."
+  "sha256": "42431a25c9ae06c9d7e9357c2067b4683b0bdd6048ec04184120600282f951d2",
+  "url": "https://github.com/Ferdinando789/MOAI-GAMER/releases/download/v0.1.111-arm32-test/MOAI-GAMER-v0.1.111-FULL.apk",
+  "notes": "Prueba de actualización automática desde la v0.1.110. Confirmá la instalación en Android."
 }
