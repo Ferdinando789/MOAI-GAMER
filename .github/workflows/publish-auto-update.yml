@@ -1,0 +1,76 @@
+name: Publicar canal de actualizaciones MOAI GAMER
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version numerica de la APK completa ya publicada (ej.: 0.1.110)'
+        required: true
+        type: string
+permissions:
+  contents: write
+jobs:
+  validate-and-publish:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      GH_TOKEN: ${{ github.token }}
+      RELEASE_VERSION: ${{ inputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validar version y descargar APK desde MOAI-GAMER Releases
+        run: |
+          set -euo pipefail
+          [[ "$RELEASE_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || exit 1
+          tag="v${RELEASE_VERSION}-arm32-test"
+          name="MOAI-GAMER-v${RELEASE_VERSION}-FULL.apk"
+          mkdir -p verify
+          gh release download "$tag" --repo "$GITHUB_REPOSITORY" -p "$name" -D verify
+          test -s "verify/$name"
+      - name: Comprobar APK real y certificado de firma
+        run: |
+          set -euo pipefail
+          aapt="$ANDROID_HOME/build-tools/35.0.0/aapt"
+          signer="$ANDROID_HOME/build-tools/35.0.0/apksigner"
+          full="verify/MOAI-GAMER-v${RELEASE_VERSION}-FULL.apk"
+          "$signer" verify --print-certs "$full" > verify/new-cert.txt
+          "$aapt" dump badging "$full" > verify/badging.txt
+          code="${RELEASE_VERSION##*.}"
+          grep -F "package: name='com.infomak.moailite.flycastnative' versionCode='$code' versionName='$RELEASE_VERSION'" verify/badging.txt
+          unzip -Z1 "$full" | grep -Fx 'lib/armeabi-v7a/libflycast.so'
+          gh release download v0.1.109-arm32-test --repo "$GITHUB_REPOSITORY" -p 'MOAI-Lite-Deluxe-ARM32-BASE.apk' -D verify
+          "$signer" verify --print-certs verify/MOAI-Lite-Deluxe-ARM32-BASE.apk > verify/original-cert.txt
+          old=$(sed -n 's/.*Signer #1 certificate SHA-256 digest: //p' verify/original-cert.txt | head -1)
+          new=$(sed -n 's/.*Signer #1 certificate SHA-256 digest: //p' verify/new-cert.txt | head -1)
+          test -n "$old" && test "$old" = "$new"
+      - name: Validar version creciente y publicar last-known-good
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json,os,pathlib,hashlib
+          ver=os.environ["RELEASE_VERSION"]
+          path=pathlib.Path("updates/latest.json")
+          code=int(ver.split(".")[-1])
+          if path.exists():
+              old=json.loads(path.read_text())
+              assert code>old["versionCode"],"No publicar version anterior o igual"
+          apk=pathlib.Path(f"verify/MOAI-GAMER-v{ver}-FULL.apk")
+          assert 0<apk.stat().st_size<=80*1024*1024
+          info={
+            "schemaVersion":1,
+            "applicationId":"com.infomak.moailite.flycastnative",
+            "versionCode":code,
+            "versionName":ver,
+            "minSdk":24,
+            "sizeBytes":apk.stat().st_size,
+            "sha256":hashlib.sha256(apk.read_bytes()).hexdigest(),
+            "url":f"https://github.com/Ferdinando789/MOAI-GAMER/releases/download/v{ver}-arm32-test/MOAI-GAMER-v{ver}-FULL.apk",
+            "notes":"Actualización de MOAI GAMER desde su propio GitHub. Requiere confirmación de Android."
+          }
+          path.parent.mkdir(exist_ok=True)
+          path.write_text(json.dumps(info,ensure_ascii=False,indent=2)+"\n")
+          PY
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add updates/latest.json
+          git commit -m "Publicar actualizacion MOAI GAMER $RELEASE_VERSION"
+          git push origin HEAD:main
