@@ -1,0 +1,39 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/arcadeRoot" android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical">
+ <include layout="@layout/header_navigation"/>
+ <TextView android:id="@+id/arcadeTitle" android:layout_width="match_parent" android:layout_height="44dp" android:layout_marginTop="8dp" android:text="ARCADE" android:textSize="30sp" android:textStyle="bold" android:gravity="center_vertical"/>
+ <TextView android:id="@+id/arcadeSubtitle" android:layout_width="match_parent" android:layout_height="28dp" android:text="Elegí qué juegos instalar" android:textSize="16sp"/>
+ <LinearLayout android:id="@+id/arcadeDashboard" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:orientation="horizontal" android:baselineAligned="false" android:layout_marginTop="10dp">
+  <ScrollView android:layout_width="0dp" android:layout_weight="62" android:layout_height="match_parent" android:fillViewport="true">
+   <LinearLayout android:id="@+id/engineCard" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="18dp">
+    <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="INSTALACIÓN OPCIONAL" android:textSize="13sp"/>
+    <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="14dp" android:text="Motor Arcade" android:textSize="28sp" android:textStyle="bold"/>
+    <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="FinalBurn Neo · FBNeo" android:textSize="18sp"/>
+    <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="14dp" android:text="Descargalo una vez para empezar a jugar." android:textSize="16sp"/>
+    <TextView android:id="@+id/engineSize" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:text="Descarga aproximada: 69 MB" android:textSize="14sp"/>
+    <Button android:id="@+id/downloadEngine" android:layout_width="match_parent" android:layout_height="54dp" android:layout_marginTop="16dp" android:text="Descargar motor Arcade" android:textSize="18sp" android:textAllCaps="false"/>
+    <ProgressBar android:id="@+id/arcadeProgress" style="?android:attr/progressBarStyleHorizontal" android:layout_width="match_parent" android:layout_height="8dp" android:layout_marginTop="8dp" android:visibility="gone"/>
+    <TextView android:id="@+id/arcadeStatus" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="36dp" android:layout_marginTop="6dp" android:text="Todavía no instalado" android:textSize="14sp"/>
+    <Button android:id="@+id/openCatalog" android:layout_width="match_parent" android:layout_height="52dp" android:layout_marginTop="12dp" android:text="Catálogo de juegos ›" android:textSize="17sp" android:textAllCaps="false"/>
+    <Button android:id="@+id/sharedCatalog" android:layout_width="match_parent" android:layout_height="48dp" android:layout_marginTop="8dp" android:text="Catálogo Juegos Github ›" android:textSize="17sp" android:textAllCaps="false"/>
+    <TextView android:id="@+id/catalogHint" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Disponible al instalar el motor" android:textSize="13sp"/>
+   </LinearLayout>
+  </ScrollView>
+  <LinearLayout android:id="@+id/installedCard" android:layout_width="0dp" android:layout_weight="38" android:layout_height="match_parent" android:layout_marginStart="14dp" android:orientation="vertical" android:padding="14dp">
+   <TextView android:layout_width="match_parent" android:layout_height="38dp" android:text="Tus juegos" android:textSize="22sp" android:textStyle="bold"/>
+   <FrameLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1">
+    <ListView android:id="@+id/installedGames" android:layout_width="match_parent" android:layout_height="match_parent" android:divider="@android:color/transparent" android:dividerHeight="8dp" android:listSelector="@android:color/transparent"/>
+    <TextView android:id="@+id/noGames" android:drawableTop="@drawable/ic_gamepad" android:drawablePadding="16dp" android:layout_width="match_parent" android:layout_height="match_parent" android:gravity="center" android:text="Aún no instalaste juegos.\n\nDespués de instalar el motor, elegís cuáles descargar." android:textSize="16sp" android:padding="12dp"/>
+   </FrameLayout>
+  </LinearLayout>
+ </LinearLayout>
+ <LinearLayout android:id="@+id/catalogPanel" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:orientation="vertical" android:visibility="gone">
+  <LinearLayout android:layout_width="match_parent" android:layout_height="48dp" android:gravity="center_vertical">
+   <Button android:id="@+id/backArcade" android:layout_width="104dp" android:layout_height="44dp" android:text="‹ Arcade" android:textAllCaps="false"/>
+   <Button android:id="@+id/refreshGames" android:layout_width="112dp" android:layout_height="44dp" android:layout_marginStart="8dp" android:text="Actualizar" android:textAllCaps="false"/>
+   <Button android:id="@+id/arcadeOptions" android:layout_width="132dp" android:layout_height="44dp" android:layout_marginStart="8dp" android:text="Importar / URL" android:textAllCaps="false"/>
+   <TextView android:id="@+id/catalogStatus" android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent" android:gravity="center_vertical" android:paddingStart="14dp" android:textSize="13sp"/>
+  </LinearLayout>
+  <ListView android:id="@+id/catalogGames" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:divider="@android:color/transparent" android:dividerHeight="6dp" android:listSelector="@android:color/transparent"/>
+ </LinearLayout>
+ <TextView android:layout_width="match_parent" android:layout_height="24dp" android:gravity="center_vertical" android:text="OK · Seleccionar     |     Atrás · Volver     |     Gamepad Bluetooth o USB" android:textSize="12sp"/>
+</LinearLayout>

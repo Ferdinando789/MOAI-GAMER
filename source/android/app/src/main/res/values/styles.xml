@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.MoaiLite.Light" parent="android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">#A7B1BF</item>
+        <item name="android:windowFullscreen">true</item>
+        <item name="android:fontFamily">sans</item>
+        <item name="android:colorAccent">#2864D8</item>
+        <item name="android:colorControlNormal">#536B8B</item>
+        <item name="android:colorControlActivated">#2864D8</item>
+    </style>
+    <style name="Theme.MoaiLite" parent="android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">#071E58</item>
+        <item name="android:windowFullscreen">true</item>
+        <item name="android:colorControlNormal">#CFDCF5</item>
+        <item name="android:colorControlActivated">#21CFC3</item>
+        <item name="android:fontFamily">sans</item>
+        <item name="android:windowActionModeOverlay">true</item>
+        <item name="android:colorAccent">@color/moai_blue</item>
+        <item name="android:navigationBarColor">#000000</item>
+        <item name="android:statusBarColor">#66000000</item>
+        <item name="android:windowLightStatusBar">false</item>
+    </style>
+</resources>

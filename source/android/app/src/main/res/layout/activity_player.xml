@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/playerSafeArea"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#000000">
+
+    <androidx.media3.ui.PlayerView
+        android:id="@+id/playerView"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        app:show_buffering="always"
+        app:use_controller="true" />
+
+    <LinearLayout
+        android:id="@+id/playerOverlay"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="#66000000"
+        android:orientation="vertical"
+        android:padding="12dp">
+
+        <TextView
+            android:id="@+id/playerTitle"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:textColor="#FFFFFF"
+            android:textSize="18sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/playerStatus"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Resolviendo señal…"
+            android:textColor="#DDFFFFFF"
+            android:textSize="12sp" />
+        <HorizontalScrollView android:layout_width="match_parent" android:layout_height="wrap_content">
+        <LinearLayout android:id="@+id/playerActions" android:layout_width="wrap_content" android:layout_height="wrap_content" android:orientation="horizontal">
+            <com.infomak.moailite.FavoriteButton android:id="@+id/favoriteButton" android:layout_width="68dp" android:layout_height="48dp"
+                android:background="@drawable/control_selector" android:textColor="#FFFFFF" android:textAllCaps="false"
+                android:text="♡" android:textSize="30sp" android:minWidth="0dp" android:padding="0dp" android:contentDescription="Agregar a Favoritos" android:nextFocusRight="@+id/previousButton" android:nextFocusDown="@id/playerView"/>
+            <Button android:id="@id/previousButton" android:layout_width="wrap_content" android:layout_height="48dp"
+                android:layout_marginStart="12dp" android:background="@drawable/control_selector" android:textColor="#FFFFFF"
+                android:textAllCaps="false" android:text="Canal anterior" android:nextFocusLeft="@id/favoriteButton" android:nextFocusDown="@id/playerView"/>
+        </LinearLayout>
+        </HorizontalScrollView>
+    </LinearLayout>
+</FrameLayout>

@@ -56,7 +56,16 @@ public final class MoaiFlycastCoreInstaller {
         return false;
     }
 
+    public static boolean bundled(Context context) {
+        try (java.util.zip.ZipFile apk = new java.util.zip.ZipFile(context.getApplicationInfo().sourceDir)) {
+            return apk.getEntry("lib/" + ABI + "/libflycast.so") != null;
+        } catch (java.io.IOException e) {
+            return false;
+        }
+    }
+
     public static boolean isInstalled(Context context) {
+        if (bundled(context)) return true;
         try {
             PackageInfo info = context.getPackageManager().getPackageInfo(context.getPackageName(), 0);
             if (info.splitNames != null)

@@ -1,0 +1,22 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/sharedRoot" android:layout_width="match_parent" android:layout_height="match_parent" android:padding="16dp" android:orientation="vertical">
+ <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="ARCADE · Catálogo Juegos Github" android:textSize="27sp" android:textStyle="bold"/>
+ <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:text="Elegí tus juegos · Descarga directa desde GitHub" android:textSize="15sp"/>
+ <LinearLayout android:layout_width="match_parent" android:layout_height="54dp" android:layout_marginTop="10dp" android:orientation="horizontal">
+  <Button android:id="@+id/sharedBack" android:layout_width="180dp" android:layout_height="match_parent" android:text="‹ Volver a ARCADE" android:textSize="15sp" android:textAllCaps="false"/>
+  <Button android:id="@+id/sharedRefresh" android:layout_width="170dp" android:layout_height="match_parent" android:layout_marginStart="10dp" android:text="Actualizar catálogo" android:textSize="15sp" android:textAllCaps="false"/>
+  <Button android:id="@+id/sharedCancel" android:layout_width="170dp" android:layout_height="match_parent" android:layout_marginStart="10dp" android:text="Cancelar descarga" android:textSize="15sp" android:textAllCaps="false" android:visibility="gone"/>
+ </LinearLayout>
+ <LinearLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:layout_marginTop="10dp" android:orientation="horizontal" android:baselineAligned="false">
+  <LinearLayout android:id="@+id/sharedInfo" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="36" android:padding="16dp" android:orientation="vertical">
+   <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Para todos los usuarios" android:textSize="19sp" android:textStyle="bold"/>
+   <ScrollView android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:layout_marginTop="12dp">
+    <TextView android:id="@+id/sharedStatus" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Cargando catálogo compartido…" android:textSize="15sp"/>
+   </ScrollView>
+   <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:text="OK · Instalar o jugar\nAtrás · Volver" android:textSize="13sp"/>
+  </LinearLayout>
+  <FrameLayout android:id="@+id/sharedListCard" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="64" android:layout_marginStart="14dp" android:padding="10dp">
+   <ListView android:id="@+id/sharedGames" android:layout_width="match_parent" android:layout_height="match_parent" android:divider="@android:color/transparent" android:dividerHeight="8dp" android:clipToPadding="false"/>
+   <TextView android:id="@+id/sharedEmpty" android:layout_width="match_parent" android:layout_height="match_parent" android:text="Cargando juegos…" android:textSize="17sp" android:gravity="center"/>
+  </FrameLayout>
+ </LinearLayout>
+</LinearLayout>

@@ -1,0 +1,131 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/safeArea" android:layout_width="match_parent"
+    android:layout_height="match_parent" android:orientation="vertical"
+    android:padding="6dp" android:background="#06152D">
+    <include layout="@layout/header_navigation"/>
+    <SearchView android:id="@+id/searchView" android:layout_width="match_parent"
+        android:layout_height="42dp" android:iconifiedByDefault="false"
+        android:queryHint="Buscar canal" android:visibility="gone"
+        android:nextFocusDown="@+id/channelGrid"/>
+
+    <LinearLayout android:layout_width="match_parent" android:layout_height="0dp"
+        android:layout_weight="1" android:layout_marginTop="4dp"
+        android:orientation="horizontal" android:baselineAligned="false">
+
+        <!-- Live preview is the hero panel; keep every player/favorite ID. -->
+        <LinearLayout android:id="@+id/previewPanel" android:layout_width="0dp"
+            android:layout_weight="50" android:layout_height="match_parent"
+            android:layout_marginEnd="6dp" android:orientation="vertical">
+            <com.infomak.moailite.RoundedPreviewFrame android:id="@+id/previewShell"
+                android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1">
+                <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent"
+                    android:orientation="vertical">
+                    <FrameLayout android:id="@+id/previewVideoFrame" android:layout_width="match_parent"
+                        android:layout_height="0dp" android:layout_weight="1" android:background="#000000">
+                        <androidx.media3.ui.PlayerView android:id="@+id/previewPlayer"
+                            android:layout_width="match_parent" android:layout_height="match_parent"
+                            android:focusable="false" app:use_controller="false" app:resize_mode="fit"
+                            app:show_buffering="when_playing"/>
+                        <TextView android:id="@+id/liveBadge" android:layout_width="wrap_content"
+                            android:layout_height="28dp" android:layout_gravity="top|start"
+                            android:layout_margin="10dp" android:paddingHorizontal="10dp"
+                            android:gravity="center" android:text="●  EN VIVO"
+                            android:textColor="#FFFFFF" android:textSize="12sp"
+                            android:background="#B3101724" android:visibility="gone"/>
+                        <TextView android:id="@+id/previewStatus" android:layout_width="match_parent"
+                            android:layout_height="28dp" android:layout_gravity="bottom"
+                            android:gravity="center" android:paddingHorizontal="8dp"
+                            android:background="#A0101724" android:maxLines="1"
+                            android:ellipsize="end" android:text="Elegí un canal para previsualizar"
+                            android:textColor="#FFFFFF" android:textSize="12sp"/>
+                    </FrameLayout>
+                    <LinearLayout android:id="@+id/previewDetails" android:layout_width="match_parent"
+                        android:layout_height="42dp" android:gravity="center_vertical"
+                        android:paddingHorizontal="10dp" android:background="#102B4C">
+                        <ImageView android:id="@+id/previewLogo" android:layout_width="49dp"
+                            android:layout_height="38dp" android:layout_marginEnd="8dp"
+                            android:scaleType="fitCenter" android:contentDescription="Logo del canal seleccionado"/>
+                        <LinearLayout android:layout_width="0dp" android:layout_weight="1"
+                            android:layout_height="match_parent" android:gravity="center_vertical"
+                            android:orientation="vertical">
+                            <TextView android:id="@+id/previewTitle" android:layout_width="match_parent"
+                                android:layout_height="wrap_content" android:text="Vista previa"
+                                android:textStyle="bold" android:textSize="16sp" android:maxLines="1"
+                                android:ellipsize="end"/>
+                            <TextView android:id="@+id/previewInfo" android:layout_width="match_parent"
+                                android:layout_height="wrap_content" android:includeFontPadding="false"
+                                android:maxLines="1" android:ellipsize="end" android:text="Elegí un canal"
+                                android:textSize="11sp"/>
+                        </LinearLayout>
+                        <TextView android:id="@+id/liveLabel" android:layout_width="wrap_content"
+                            android:layout_height="match_parent" android:paddingHorizontal="6dp"
+                            android:gravity="center" android:text="● EN VIVO" android:textSize="12sp"
+                            android:textColor="#D5252D" android:visibility="gone"/>
+                        <com.infomak.moailite.FavoriteButton android:id="@+id/previewFavorite"
+                            android:layout_width="38dp" android:layout_height="42dp"
+                            android:minWidth="0dp" android:minHeight="0dp" android:padding="0dp"
+                            android:text="♡" android:contentDescription="Agregar a Favoritos"
+                            android:nextFocusDown="@+id/favoritesHost"/>
+                        <Button android:id="@+id/watchButton" android:visibility="gone"
+                            android:layout_width="1dp" android:layout_height="1dp"
+                            android:text="Ver canal · OK"/>
+                    </LinearLayout>
+                </LinearLayout>
+            </com.infomak.moailite.RoundedPreviewFrame>
+        </LinearLayout>
+
+        <!-- Real country, category and status controls: no fictional sections. -->
+        <LinearLayout android:id="@+id/channelPanel" android:layout_width="0dp"
+            android:layout_weight="50" android:layout_height="match_parent"
+            android:orientation="vertical" android:padding="5dp" android:background="#081E3A">
+            <TextView android:layout_width="match_parent" android:layout_height="28dp"
+                android:text="▣  TV EN VIVO" android:textColor="#FFFFFF"
+                android:textSize="18sp" android:textStyle="bold" android:gravity="center_vertical"/>
+            <TextView android:layout_width="match_parent" android:layout_height="21dp"
+                android:text="Países" android:textColor="#EAF5FF" android:textSize="16sp"
+                android:textStyle="bold"/>
+            <com.infomak.moailite.BrowseStrip android:id="@id/navigationList"
+                android:layout_width="match_parent" android:layout_height="42dp"
+                android:orientation="horizontal" android:nextFocusDown="@id/categoryStrip"/>
+            <TextView android:id="@+id/pageTitle" android:layout_width="match_parent"
+                android:layout_height="29dp" android:gravity="center_vertical"
+                android:text="Argentina" android:textColor="#FFFFFF" android:textSize="19sp"
+                android:textStyle="bold" android:maxLines="1" android:ellipsize="end"/>
+            <TextView android:id="@+id/statusText" android:layout_width="match_parent"
+                android:layout_height="19dp" android:visibility="gone" android:text="Cargando canales…"
+                android:textSize="12sp" android:maxLines="1"/>
+            <TextView android:layout_width="match_parent" android:layout_height="20dp"
+                android:text="Categorías" android:textColor="#EAF5FF"
+                android:textSize="15sp" android:textStyle="bold"/>
+            <com.infomak.moailite.BrowseStrip android:id="@+id/categoryStrip"
+                android:layout_width="match_parent" android:layout_height="42dp"
+                android:orientation="horizontal" android:nextFocusUp="@id/navigationList"
+                android:nextFocusDown="@id/channelGrid"/>
+            <LinearLayout android:id="@+id/favoritesHost" android:layout_width="match_parent"
+                android:layout_height="0dp" android:layout_weight="1"
+                android:orientation="vertical" android:layout_marginTop="3dp"/>
+        </LinearLayout>
+    </LinearLayout>
+
+    <!-- The grid has guaranteed height, so channel cards never disappear
+         beneath the remote hint on shorter 1080p/TV-density displays. -->
+    <FrameLayout android:layout_width="match_parent" android:layout_height="112dp"
+        android:layout_marginTop="3dp">
+        <GridView android:id="@id/channelGrid" android:layout_width="match_parent"
+            android:layout_height="match_parent" android:listSelector="@android:color/transparent"
+            android:numColumns="8" android:horizontalSpacing="5dp"
+            android:verticalSpacing="5dp" android:stretchMode="columnWidth"
+            android:nextFocusUp="@id/categoryStrip"/>
+        <TextView android:id="@+id/emptyText" android:layout_width="match_parent"
+            android:layout_height="match_parent" android:gravity="center"
+            android:padding="12dp" android:text="Cargando canales…"
+            android:textSize="15sp"/>
+    </FrameLayout>
+    <com.infomak.moailite.BrowseHintView android:id="@+id/browseHint"
+        android:layout_width="match_parent" android:layout_height="24dp"
+        android:layout_marginTop="2dp"
+        android:text="Canales en vivo · OK Pantalla completa | Mantener OK · Favoritos"
+        android:contentDescription="OK para pantalla completa. Mantener OK para favoritos y opciones."/>
+</LinearLayout>

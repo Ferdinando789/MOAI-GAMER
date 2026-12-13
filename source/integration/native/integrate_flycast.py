@@ -198,11 +198,11 @@ old = "flycast.setOnClickListener(v->startActivity(new Intent(this,FlycastActivi
 assert s.count(old) == 1
 s = s.replace(old, "flycast.setOnClickListener(v->startActivity(new Intent(this,MoaiFlycastNativeActivity.class)));")
 hub.write_text(s)
-shutil.copy2(patch / "MoaiFlycastNativeActivity.java",
+shutil.copy2(patch.parent / "library" / "MoaiFlycastNativeActivity.java",
              app / "src/main/java/com/infomak/moailite/MoaiFlycastNativeActivity.java")
 
 # Downloadable ARM32 split manager belongs to the base MOAI Java package.
-optional = patch.parent / "optional"
+optional = patch.parent / "library"
 for java in ["MoaiFlycastCoreInstaller.java", "MoaiFlycastInstallReceiver.java"]:
     assert (optional / java).exists(), "Missing ARM32 on-demand installer: " + java
     shutil.copy2(optional / java,

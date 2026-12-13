@@ -1,9 +1,7 @@
-# Canal de actualizaciones de MOAI GAMER
+# Actualizaciones de MOAI GAMER
 
-El archivo `updates/latest.json` se publicará **únicamente después** de verificar la APK completa firmada: versión, identificador de Android, tamaño, SHA-256 y certificado idéntico al de la versión instalada.
+[latest.json](latest.json) identifica la APK completa del canal ARM32. La aplicación verifica la versión, la compatibilidad del dispositivo, el tamaño, SHA-256, el paquete Android y la firma antes de ofrecer la instalación.
 
-El canal nuevo de la aplicación será `https://raw.githubusercontent.com/Ferdinando789/MOAI-GAMER/main/updates/latest.json`.
+La transición desde la v0.1.109 requiere instalar manualmente la v0.1.110. Las versiones posteriores se buscan y descargan automáticamente cuando la opción está activa. Android solicita confirmación para instalar.
 
-Aplicación Android: `com.infomak.moailite.flycastnative`. Se conserva el identificador para actualizar sin perder datos. No se publican claves, tokens ni archivos privados. La instalación requiere confirmación de Android.
-
-**Estado:** canal preparado; todavía no hay una APK con el cliente migrado publicada. No subir un `latest.json` de una versión que no pueda instalarse.
+Publicar metadatos únicamente para una APK completa disponible en GitHub Releases, firmada con el mismo certificado y con código de versión creciente.

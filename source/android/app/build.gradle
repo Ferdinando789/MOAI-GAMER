@@ -1,0 +1,49 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'com.infomak.moailite'
+    compileSdk 35
+
+    defaultConfig {
+        applicationId "com.infomak.moailite"
+        minSdk 24
+        targetSdk 35
+        versionCode 58
+        versionName "0.1.57"
+    }
+
+    buildTypes {
+        debug {
+            minifyEnabled false
+        }
+        release {
+            minifyEnabled true
+            shrinkResources true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+        }
+    }
+    signingConfigs.debug {
+        storeFile rootProject.file('debug-signing.jks')
+        keyAlias 'androiddebugkey'
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    packaging { jniLibs { useLegacyPackaging = true } }
+    testOptions { unitTests.includeAndroidResources = true }
+}
+
+dependencies {
+    implementation 'androidx.core:core:1.13.1'
+    testImplementation 'junit:junit:4.13.2'
+    testImplementation 'org.robolectric:robolectric:4.14.1'
+    implementation "androidx.media3:media3-exoplayer:1.6.1"
+    implementation "androidx.media3:media3-exoplayer-hls:1.6.1"
+    implementation "androidx.media3:media3-exoplayer-dash:1.6.1"
+    implementation "androidx.media3:media3-ui:1.6.1"
+}
+
