@@ -25,19 +25,14 @@ public final class MoaiFlycastNativeActivity extends Activity {
     private int generation;
     private String selectedPath="";
     private int activeTabId;
-    private final BroadcastReceiver coreChanged=new BroadcastReceiver() {
-        @Override public void onReceive(Context c,Intent i) { render(); }
-    };
     @Override protected void onCreate(Bundle saved) {
         super.onCreate(saved);Appearance.theme(this);ScreenCalibration.fullscreen(this);
         if(saved!=null)page=saved.getString("page","Mis juegos");
-        if(Build.VERSION.SDK_INT>=33)registerReceiver(coreChanged,new IntentFilter("com.infomak.moailite.FLYCAST_CORE_CHANGED"),Context.RECEIVER_NOT_EXPORTED);
-        else registerReceiver(coreChanged,new IntentFilter("com.infomak.moailite.FLYCAST_CORE_CHANGED"));
         render();
     }
     @Override protected void onResume() { super.onResume();if(root!=null&&!working)render(); }
     @Override protected void onSaveInstanceState(Bundle state) { super.onSaveInstanceState(state);state.putString("page",page); }
-    @Override protected void onDestroy() { generation++;unregisterReceiver(coreChanged);super.onDestroy(); }
+    @Override protected void onDestroy() { generation++;super.onDestroy(); }
     private boolean installed() { return MoaiFlycastCoreInstaller.isInstalled(this); }
     private void render() {
         if(isFinishing()||isDestroyed())return;
@@ -210,20 +205,35 @@ public final class MoaiFlycastNativeActivity extends Activity {
                   dialog.dismiss();
                   render();
              }).setNegativeButton("Cancelar",null).show());
-        if(MoaiFlycastCoreInstaller.bundled(this)) {
-            text(body,"Núcleo incluido en MOAI GAMER. Elegí un juego desde Mis juegos.",18);
-        } else if(!installed()) {
-            text(body,"El núcleo se descarga y se instala dentro de MOAI. Android te pedirá confirmar la instalación.",18);
-            button("Descargar e instalar núcleo Flycast",()->MoaiFlycastCoreInstaller.install(this,this::progress));
+        if(!installed()) {
+            text(body,"Descarga opcional de GitHub · 39,5 MB. Se conserva al actualizar MOAI GAMER.",18);
+            button("Descargar núcleo Flycast",()->runTask(()->MoaiFlycastCoreInstaller.install(this,this::progress)));
         } else {
-            text(body,"Núcleo instalado. Elegí un juego desde Mis juegos.",18);
-            button("Desinstalar núcleo",()->new AlertDialog.Builder(this).setTitle("Desinstalar núcleo Flycast")
-                    .setMessage("Se quitará el motor. Los juegos y las partidas se conservan.")
-                    .setPositiveButton("Desinstalar",(d,w)->MoaiFlycastCoreInstaller.uninstall(this,this::progress)).setNegativeButton("Cancelar",null).show());
+            text(body,"Núcleo guardado en este dispositivo. No requiere otra descarga al actualizar.",18);
+            button("Verificar o reparar núcleo",()->runTask(()->MoaiFlycastCoreInstaller.install(this,this::progress)));
+            button("Eliminar núcleo",()->new AlertDialog.Builder(this).setTitle("¿Eliminar el núcleo Flycast?")
+                    .setMessage("Se conservan juegos y partidas. Para volver a jugar necesitarás descargar el núcleo.")
+                    .setPositiveButton("Eliminar",(d,w)->runTask(()->MoaiFlycastCoreInstaller.uninstall(this))).setNegativeButton("Cancelar",null).show());
         }
     }
     private void launch(File game) {
-        if(!installed()){page="Núcleo";render();return;}
+        if(!installed()){
+            new AlertDialog.Builder(this).setTitle("Descargar Flycast")
+                .setMessage("Se necesitan 39,5 MB de GitHub para jugar. El núcleo quedará guardado para las próximas actualizaciones.")
+                .setPositiveButton("Descargar y jugar",(dialog,which)->{
+                    if(working)return;
+                    working=true;
+                    new Thread(()->{
+                        try {
+                            MoaiFlycastCoreInstaller.install(this,this::progress);
+                            runOnUiThread(()->{working=false;if(!isFinishing()&&!isDestroyed())launch(game);});
+                        } catch(Exception e) {
+                            runOnUiThread(()->{working=false;if(!isFinishing()&&!isDestroyed())launchError(e);});
+                        }
+                    },"Flycast-download").start();
+                }).setNegativeButton("Cancelar",null).show();
+            return;
+        }
         if(!game.isFile()){message("No se encuentra el archivo del juego. Volvé a buscarlo.");return;}
         if(working)return;
         working=true;status.setText("Preparando juego y BIOS…");

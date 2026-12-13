@@ -2,7 +2,7 @@ from pathlib import Path
 import re,shutil,sys
 root=Path(sys.argv[1]);patch=Path(sys.argv[2]);app=root/'app';java=app/'src/main/java/com/infomak/moailite'
 fjava=root/'flycast-src/shell/android-studio/flycast/src/main/java'
-for name in ['MoaiFlycastNativeActivity.java','MoaiFlycastLibrary.java','MoaiFlycastBios.java','MoaiFlycastCoreInstaller.java','MoaiFlycastInstallReceiver.java']:
+for name in ['MoaiFlycastNativeActivity.java','MoaiFlycastLibrary.java','MoaiFlycastBios.java','MoaiFlycastCoreInstaller.java']:
  shutil.copy2(patch/name,java/name)
 for name in ['MoaiFlycastRuntime.java','MoaiFlycastPreferences.java']:
  shutil.copy2(patch/name,fjava/'com/flycast/emulator'/name)
@@ -99,9 +99,10 @@ p.write_text(s)
 test=app/'src/test/java/com/infomak/moailite'
 test.mkdir(parents=True,exist_ok=True)
 shutil.copy2(patch/'MoaiFlycastLibraryTest.java',test/'MoaiFlycastLibraryTest.java')
+shutil.copy2(patch/'FlycastPersistenceTest.java',test/'FlycastPersistenceTest.java')
 # Rename the launcher so this test is easy to distinguish on the TV.
 p=app/'src/main/AndroidManifest.xml';s=p.read_text();s=s.replace('android:label="MOAI Lite Deluxe"','android:label="MOAI GAMER"');p.write_text(s)
-print('Prepared MOAI Flycast library v0.1.79, direct launch and API34 non-killing split install')
+print('Prepared MOAI Flycast library v0.1.79, direct launch and persistent ARM32 runtime')
 
 # Enable the Android 13/14 back callback for the game Activity only.
 p=root/'flycast-src/shell/android-studio/flycast/src/main/AndroidManifest.xml'

@@ -201,13 +201,6 @@ hub.write_text(s)
 shutil.copy2(patch.parent / "library" / "MoaiFlycastNativeActivity.java",
              app / "src/main/java/com/infomak/moailite/MoaiFlycastNativeActivity.java")
 
-# Downloadable ARM32 split manager belongs to the base MOAI Java package.
-optional = patch.parent / "library"
-for java in ["MoaiFlycastCoreInstaller.java", "MoaiFlycastInstallReceiver.java"]:
-    assert (optional / java).exists(), "Missing ARM32 on-demand installer: " + java
-    shutil.copy2(optional / java,
-                 app / "src/main/java/com/infomak/moailite" / java)
-
 manifest = app / "src/main/AndroidManifest.xml"
 s = manifest.read_text()
 assert "</application>" in s
@@ -218,8 +211,8 @@ if "android.permission.REQUEST_INSTALL_PACKAGES" not in s:
 s = s.replace("</application>",
               '        <activity android:name=".MoaiFlycastNativeActivity" '
               'android:exported="false" android:screenOrientation="sensorLandscape"/>\n'
-              '        <receiver android:name=".MoaiFlycastInstallReceiver" '
-              'android:exported="false"/>\n    </application>', 1)
+              '    </application>', 1)
+s = s.replace('<activity android:name=".FlycastActivity" android:screenOrientation="sensorLandscape" android:exported="false"/>', '')
 manifest.write_text(s)
 
 gradle = app / "build.gradle"
@@ -235,7 +228,10 @@ s = s.replace('defaultConfig {', "defaultConfig {\n        ndk { abiFilters 'arm
 packaging_old = "packaging { jniLibs { useLegacyPackaging = true } }"
 assert packaging_old in s
 s = s.replace(packaging_old, """packaging {
-        jniLibs { useLegacyPackaging = true }
+        jniLibs {
+            useLegacyPackaging = true
+            excludes += ['**/libflycast.so', '**/libswappy.so', '**/libflycast_libretro_android.so']
+        }
         resources { excludes += ['META-INF/DEPENDENCIES', 'META-INF/LICENSE*', 'META-INF/NOTICE*'] }
     }""", 1)
 gradle.write_text(s)
