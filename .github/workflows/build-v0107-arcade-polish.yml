@@ -224,7 +224,7 @@ jobs:
           grep -q 'private GradientDrawable gradient(' "$java/GamepadTestActivity.java"
           grep -q 'Full' "$java/GamepadTestActivity.java" || grep -q 'Fit every diagnostic card' "$java/GamepadTestActivity.java"
           grep -q 'RadialGradient' "$java/GamepadTestActivity.java"
-          grep -q 'cardGradient' "$java/ArcadeHubActivity.java"
+          grep -q 'private GradientDrawable panel(' "$java/ArcadeHubActivity.java"
           grep -q 'Probar Gamepad' "$java/ArcadeHubActivity.java"
           grep -q 'MoaiPluginDiagnostics.create' "$java/PreviewPlayback.java"
       - name: Verificar menú Arcade y test mejorados
