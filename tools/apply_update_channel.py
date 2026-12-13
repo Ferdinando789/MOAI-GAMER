@@ -27,3 +27,8 @@ main=(java/"MainActivity.java").read_text(encoding="utf-8")
 assert "AppUpdates.get(" in main or "AppUpdates.get(" in (java/"MoaiSettingsActivity.java").read_text(encoding="utf-8"), "No link from MOAI to updater; inspect navigation"
 assert "checkStartup()" in main or "checkStartup()" in (java/"MoaiSettingsActivity.java").read_text(encoding="utf-8"), "Missing automatic startup check"
 print("MOAI-GAMER update client linked: "+release.as_posix())
+test=root/'app/src/test/java/com/infomak/moailite/AppUpdatesTest.java'
+t=test.read_text().replace('"com.infomak.moailite"', 'AppRelease.PACKAGE')
+for v in ('0.1.39','0.1.40'):
+    t=t.replace(f'AppRelease.ROOT+"MOAI-Lite-Deluxe-v{v}.apk"', f'AppRelease.RELEASE_ROOT+"v{v}-arm32-test/MOAI-GAMER-v{v}-FULL.apk"')
+test.write_text(t)
