@@ -29,6 +29,14 @@ public class AppUpdatesTest {
         public boolean online(){return connected;}
         public InputStream open(String url){calls++;return new ByteArrayInputStream(url.equals(AppRelease.CHANNEL)?json.toString().getBytes(StandardCharsets.UTF_8):bytes);}
     }
+    @Test public void gamer111Updates110OnlyOnce() throws Exception {
+        AppRelease release = new AppRelease(metadata()
+            .put("versionCode",111).put("versionName","0.1.111")
+            .put("url","https://github.com/Ferdinando789/MOAI-GAMER/releases/download/v0.1.111-arm32-test/MOAI-GAMER-v0.1.111-FULL.apk"));
+        assertTrue(release.newerThan(110));
+        assertFalse(release.newerThan(111));
+        assertTrue(release.compatible());
+    }
     @Test public void onlyNewStableVersionsFromOurPublicChannelAreAccepted()throws Exception{
         AppRelease r=new AppRelease(metadata());assertTrue(r.newerThan(39));assertFalse(r.newerThan(40));assertFalse(r.newerThan(41));
         rejected(()->new AppRelease(metadata().put("url","http://example.com/file.apk")));
