@@ -210,7 +210,9 @@ public final class MoaiFlycastNativeActivity extends Activity {
                   dialog.dismiss();
                   render();
              }).setNegativeButton("Cancelar",null).show());
-        if(!installed()) {
+        if(MoaiFlycastCoreInstaller.bundled(this)) {
+            text(body,"Núcleo incluido en MOAI GAMER. Elegí un juego desde Mis juegos.",18);
+        } else if(!installed()) {
             text(body,"El núcleo se descarga y se instala dentro de MOAI. Android te pedirá confirmar la instalación.",18);
             button("Descargar e instalar núcleo Flycast",()->MoaiFlycastCoreInstaller.install(this,this::progress));
         } else {

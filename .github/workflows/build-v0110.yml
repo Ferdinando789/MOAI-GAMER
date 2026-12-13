@@ -16,11 +16,11 @@ jobs:
         with:
           path: gamer
           persist-credentials: false
-      - name: Descargar integración MOAI privada
+      - name: Descargar recursos privados aislados
         uses: actions/checkout@v4
         with:
           repository: Ferdinando789/MOAI-Lite-Deluxe
-          ref: f3b0268de86eb1be1cb5cc3abba9cbf49d696ffb
+          ref: f6ab614535c78fbcdcf04d485c3111f548ece66c
           token: ${{ secrets.MOAI_SOURCE_TOKEN }}
           path: moai-source
           persist-credentials: false
@@ -39,7 +39,7 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.11.1'
-      - name: Descargar base histórica y núcleo ARM32
+      - name: Descargar firma histórica y núcleo ARM32
         env:
           GH_TOKEN: ${{ secrets.MOAI_SOURCE_TOKEN }}
         run: |
@@ -47,18 +47,15 @@ jobs:
           mkdir -p /tmp/moai-fast/native /tmp/moai-fast/keys
           gh release download v0.1.39 --repo Ferdinando789/MOAI-Lite-Deluxe -p '*.zip' -D /tmp/moai-fast/keys
           gh release download v0.1.109-arm32-test --repo "$GITHUB_REPOSITORY" -p 'MOAI-Lite-Deluxe-ARM32-BASE.apk' -D /tmp/moai-fast
-          gh release download v0.1.53 --repo Ferdinando789/MOAI-Lite-Deluxe -p 'MOAI-Lite-Deluxe-v0.1.53-Codigo.zip' -D /tmp/moai-fast
           gh release download flycast-vulkan-arm32-r1 --repo Ferdinando789/MOAI-Flycast-Catalogo -p 'flycast_core_arm32.apk' -D /tmp/moai-fast/native
       - name: Usar fuentes públicas y completar recursos privados
         run: |
           set -euo pipefail
+          echo '4384a0b8b48ca98c013bbfe21a6e9ee1f427ed9b04c6a6fc38c6aa1f66050460  moai-source/gamer-private-resources-v110.zip' | sha256sum -c -
+          cp -R gamer/source/android android
           cp -R gamer/source/integration integration
-          cp -R moai-source/integration/library/assets integration/library/
-          cp moai-source/integration/gamer/moai_gamer_{intro.mp4,logo.png} integration/gamer/
-          unzip -q /tmp/moai-fast/MOAI-Lite-Deluxe-v0.1.53-Codigo.zip -d /tmp/moai-fast
-          for patch in MOAI-Premium-4K-v0.1.54-Parche.zip MOAI-Lite-Deluxe-v0.1.55-Flycast-Experimental-Parche.zip MOAI-Lite-Deluxe-v0.1.56-Flycast-Importacion-Hotfix.zip MOAI-Lite-Deluxe-v0.1.57-Flycast-ARM32-Hotfix.zip; do
-            unzip -oq "$GITHUB_WORKSPACE/moai-source/$patch" -d /tmp/moai-fast/MoaiLiteDeluxe
-          done
+          unzip -qn moai-source/gamer-private-resources-v110.zip
+          mv android /tmp/moai-fast/MoaiLiteDeluxe
           mv "$GITHUB_WORKSPACE/flycast-src" /tmp/moai-fast/MoaiLiteDeluxe/flycast-src
           python3 integration/native/integrate_flycast.py /tmp/moai-fast/MoaiLiteDeluxe /tmp/moai-fast/MoaiLiteDeluxe/flycast-src integration/native
           cp integration/native/fast_module.gradle /tmp/moai-fast/MoaiLiteDeluxe/flycast-src/shell/android-studio/flycast/build.gradle
@@ -283,7 +280,7 @@ jobs:
           tools="$ANDROID_HOME/build-tools/35.0.0"
           "$tools/aapt" dump badging "$apk" > /tmp/badging
           grep -F "package: name='com.infomak.moailite.flycastnative' versionCode='110' versionName='0.1.110'" /tmp/badging
-          grep '^sdkVersion:' /tmp/badging
+          grep -Fx "sdkVersion:'24'" /tmp/badging
           unzip -Z1 "$apk" | grep -Fx 'lib/armeabi-v7a/libflycast.so'
           test "$(stat -c %s "$apk")" -le 83886080
           cert() { "$tools/apksigner" verify --print-certs "$1" | sed -n 's/^Signer #1 certificate SHA-256 digest: //p'; }

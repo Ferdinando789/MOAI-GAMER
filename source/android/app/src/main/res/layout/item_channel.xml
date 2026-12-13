@@ -1,0 +1,8 @@
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/cardRoot" android:layout_width="match_parent" android:layout_height="120dp" android:padding="8dp" android:focusable="false" android:clickable="false">
+ <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent" android:gravity="center" android:orientation="vertical">
+  <ImageView android:id="@+id/logoView" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:contentDescription="Logo del canal" android:scaleType="fitCenter" android:layout_marginTop="10dp"/>
+  <TextView android:id="@+id/nameView" android:layout_width="match_parent" android:layout_height="32dp" android:gravity="center" android:paddingTop="3dp" android:ellipsize="end" android:maxLines="2" android:textColor="#FFFFFF" android:textSize="15sp" android:textStyle="bold"/>
+  <TextView android:id="@+id/channelSourceView" android:layout_width="match_parent" android:layout_height="16dp" android:gravity="center" android:ellipsize="end" android:maxLines="1" android:singleLine="true" android:textColor="#FFFF00" android:textSize="10sp"/>
+ </LinearLayout>
+ <com.infomak.moailite.FavoriteButton android:id="@+id/cardHeart" android:layout_width="28dp" android:layout_height="28dp" android:layout_gravity="top|end" android:minWidth="0dp" android:minHeight="0dp" android:padding="0dp" android:text="♡" android:textColor="@android:color/transparent" android:background="@android:color/transparent" android:focusable="false" android:clickable="false" android:importantForAccessibility="no"/>
+</FrameLayout>
