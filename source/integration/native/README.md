@@ -1,21 +1,15 @@
-# MOAI Flycast Vulkan interno — compilación experimental
+# Flycast opcional en MOAI GAMER
 
-Este módulo integra las clases, recursos y biblioteca nativa de [Flycast](https://github.com/flyinghead/flycast) dentro de **una única APK de MOAI Lite Deluxe**, sin lanzar otra aplicación. Se emplea la versión de Flycast fijada en el workflow y se aplican parches propios de navegación Android TV, explorador y selección exclusiva de Vulkan.
+Desde la versión 0.1.112, la APK ARM32 incluye la interfaz y las clases Java de [Flycast](https://github.com/flyinghead/flycast). El núcleo nativo se obtiene únicamente por solicitud del usuario.
 
-## Instalación opcional (fase de pruebas)
+La revisión `flycast-vulkan-arm32-r1` identifica la carpeta dentro de `getNoBackupFilesDir()`. El número de versión de MOAI no interviene en la ruta. El instalador comprueba la huella SHA-256 del archivo y de las dos bibliotecas extraídas, y activa el directorio preparado mediante un cambio de nombre. Las bibliotecas se vuelven a validar antes de cargarse en el proceso. No se instala una segunda aplicación.
 
-En este primer prototipo, `libflycast.so` **está dentro de la APK** para asegurar la carga nativa en Android 14. El botón «Instalar» **activa** el motor; «Desinstalar» lo **desactiva**, pero no reduce el tamaño de la APK ni descarga/elimina físicamente un archivo nativo. La instalación realmente descargable y eliminable sigue pendiente de verificar antes de ofrecerla como tal.
+## Prueba en Android TV
 
-La APK usa deliberadamente un identificador de paquete diferente, `com.infomak.moailite.flycastnative`, y una clave de prueba para no reemplazar la instalación habitual ni publicar en el canal de actualización automática.
-
-## Pruebas pendientes
-
-1. Verificar carga de `NativeGLActivity` desde el menú ARCADE sin Flycast independiente instalado.
-2. Confirmar renderizador Vulkan desde el menú de vídeo, sin cambio silencioso a GLES.
-3. Comprobar remoto de Google TV y gamepad.
-4. Abrir `psp` y seleccionar juegos Dreamcast `.chd`, `.cdi` o conjunto `.gdi`.
-5. Comprobar sonido, persistencia de carpetas, regresar a MOAI y funcionamiento de FinalBurn Neo e IPTV.
-6. Recuperar las modificaciones más recientes de MOAI antes de integrar a su paquete estable.
+1. Actualizar desde v0.1.111 conservando los datos y comprobar TV y FinalBurn Neo sin descargar Flycast.
+2. Iniciar un juego local de Flycast y confirmar la descarga. Probar audio, vídeo y mando.
+3. Cerrar MOAI, cortar la conexión y volver a iniciar el juego. Repetir tras una actualización compatible.
+4. Eliminar solo el núcleo y confirmar que se conservan los juegos y las partidas.
 
 ## Licencia
 
