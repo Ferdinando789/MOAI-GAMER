@@ -48,8 +48,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          gh release download v0.1.109-arm32-test --repo "$GITHUB_REPOSITORY" -p 'MOAI-Lite-Deluxe-ARM32-BASE.apk' -D /tmp/moai-fast
-          gh release download flycast-vulkan-arm32-r1 --repo Ferdinando789/MOAI-Flycast-Catalogo -p 'flycast_core_arm32.apk' -D /tmp/moai-fast/native
+          gh release download v0.1.110-arm32-test --repo "$GITHUB_REPOSITORY" -p 'MOAI-GAMER-v0.1.110-FULL.apk' -D /tmp/moai-fast
+          echo '5a987d42fa8ae9ec808b53dec4c2ef6102cb875b0e4251b9b74c1481fdefe4b3  /tmp/moai-fast/MOAI-GAMER-v0.1.110-FULL.apk' | sha256sum -c -
+          curl -fsSL --retry 3 https://github.com/Ferdinando789/MOAI-Flycast-Catalogo/releases/download/flycast-vulkan-arm32-r1/flycast_core_arm32.apk -o /tmp/moai-fast/native/flycast_core_arm32.apk
           echo '9080fb182d2e23a895bdf0e8d1d565b5f98d7f01eb4620490c6ebc421239c522  /tmp/moai-fast/native/flycast_core_arm32.apk' | sha256sum -c -
       - name: Usar fuentes públicas y completar recursos privados
         run: |
@@ -285,7 +286,7 @@ jobs:
           unzip -Z1 "$apk" | grep -Fx 'lib/armeabi-v7a/libflycast.so'
           test "$(stat -c %s "$apk")" -le 83886080
           cert() { "$tools/apksigner" verify --print-certs "$1" | sed -n 's/^Signer #1 certificate SHA-256 digest: //p'; }
-          original=$(cert /tmp/moai-fast/MOAI-Lite-Deluxe-ARM32-BASE.apk)
+          original=$(cert /tmp/moai-fast/MOAI-GAMER-v0.1.110-FULL.apk)
           test -n "$original" && test "$original" = "$(cert "$apk")" || exit 1
           cp "$apk" "$GITHUB_WORKSPACE/MOAI-GAMER-v0.1.110-FULL.apk"
           sha256sum "$apk"
