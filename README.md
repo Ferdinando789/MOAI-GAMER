@@ -14,8 +14,14 @@ Con la opción **Buscar y descargar automáticamente** activada, la aplicación 
 
 El [flujo de compilación de la v0.1.110](.github/workflows/build-v0110.yml) parte de [la base Android](source/android) y ejecuta los scripts de [integración](source/integration). Los valores originales de la base se sustituyen durante el proceso. La compilación ARM32 usa Java 17, Gradle 8.11.1 y una revisión fija de Flycast. Se excluye XuPER.
 
-El flujo aplica [el cliente del canal](tools/AppRelease.java), ejecuta las pruebas de actualizaciones y biblioteca Flycast, comprueba el paquete, la versión y la presencia del núcleo, y compara el certificado con la v0.1.109 antes de entregar el artefacto.
+El flujo aplica [el cliente del canal](tools/AppRelease.java), ejecuta las pruebas de actualizaciones y biblioteca Flycast, comprueba el paquete, la versión y la presencia del núcleo, y compara el certificado con la APK publicada de la v0.1.110 antes de entregar el artefacto.
 
-La compilación requiere acceso privado mediante `MOAI_SOURCE_TOKEN`. Los recursos, componentes privados y binarios se conservan en la rama aislada `gamer-build-resources-v110` de MOAI-Lite-Deluxe. La firma sigue usando el archivo privado de v0.1.39. No eliminar ni hacer público ese repositorio. Ya no se descargan el código v0.1.53 ni los cuatro parches históricos. El núcleo ARM32 procede de MOAI-Flycast-Catalogo.
+## Recursos y firma
+
+La compilación usa [los recursos y la firma cifrados](vault) de este repositorio. Ya no necesita acceso a MOAI-Lite-Deluxe. El núcleo ARM32 se descarga de MOAI-Flycast-Catalogo y se valida con SHA-256. Las recetas anteriores se conservan como texto en [el archivo histórico](archive/workflows).
+
+GitHub Actions utiliza el secreto de repositorio `MOAI_BUILD_KEY` para abrir ambos archivos mediante scrypt y AES-256-GCM. Guardá una copia segura de la clave fuera de GitHub. GitHub no permite volver a leer el secreto. Para cambiarlo hay que volver a cifrar ambos archivos con la clave nueva antes de sustituir el secreto. Nunca publiques la clave ni los archivos descifrados.
+
+Para comprobar el proceso, ejecutá **Compilar MOAI GAMER 0.1.110 ARM32 completa** desde Actions en `main`. El resultado es un artefacto de prueba. La ejecución no modifica Releases ni el canal de actualizaciones.
 
 Para versiones posteriores hay que incrementar la versión y el código, compilar, comprobar la firma y subir la APK completa a Releases. Después ejecutar [Publicar canal de actualizaciones](.github/workflows/publish-auto-update.yml) desde main con la versión numérica.
