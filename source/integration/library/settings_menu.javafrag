@@ -1,0 +1,23 @@
+    private void showMenu(){
+        final boolean[] adjusting={false};
+        MoaiSettingsDialog.show(this,adult,new MoaiSettingsDialog.Actions(){
+            public void open(String key){
+                switch(key){
+                    case "appearance":startActivityForResult(new Intent(MainActivity.this,AppearanceActivity.class),42);break;
+                    case "weather":startActivity(new Intent(MainActivity.this,WeatherSettingsActivity.class));break;
+                    case "guide":ToolsActivity.guide(MainActivity.this,visibleChannels());break;
+                    case "favorites":showCollection("favorites");break;
+                    case "recent":showCollection("recent");break;
+                    case "tools":startActivityForResult(new Intent(MainActivity.this,ToolsActivity.class),43);break;
+                    case "updates":startActivity(new Intent(MainActivity.this,AppUpdateActivity.class));break;
+                    case "report":CrashReport.show(MainActivity.this,false);break;
+                }
+            }
+            public void adult(Switch toggle,boolean checked){
+                if(adjusting[0])return;
+                if(!checked){adult=false;AppOptions.adult(MainActivity.this,false);rebuild(false);return;}
+                adjusting[0]=true;toggle.setChecked(false);adjusting[0]=false;
+                PinGate.require(MainActivity.this,()->{adult=true;AppOptions.adult(MainActivity.this,true);adjusting[0]=true;toggle.setChecked(true);adjusting[0]=false;rebuild(false);});
+            }
+        },()->menu.requestFocus());
+    }
