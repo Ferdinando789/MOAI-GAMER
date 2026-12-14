@@ -1,0 +1,93 @@
+# MOAI GAMER · Guía para OpenCode y Codex
+
+Estas instrucciones se aplican a todo [Ferdinando789/MOAI-GAMER](https://github.com/Ferdinando789/MOAI-GAMER). Trabajá desde la raíz del clon. Respondé en español y mantené los textos de la interfaz en español rioplatense.
+
+## Al empezar o retomar una tarea
+
+1. Leé [README.md](README.md), revisá la rama y comprobá qué cambió desde la última sesión.
+   ```sh
+   git status -sb
+   git remote -v
+   git fetch origin
+   git log -5 --oneline --decorate
+   git diff --stat
+   git diff --cached --stat
+   ```
+2. Si estás en `main` con el árbol limpio, sincronizá con `git pull --ff-only origin main`. Si hay trabajo local o una rama en curso, revisalo antes de integrar cambios. Conservá los archivos ajenos y evitá sobrescribir el historial.
+3. Para tareas simultáneas usá ramas y directorios de trabajo separados. OpenCode y Codex comparten lo que se sube a GitHub. Los cambios sin subir y las conversaciones pueden quedar solo en el equipo de origen.
+4. Consultá los dos JSON de actualización y el flujo de compilación vigente antes de elegir una versión. Si cambian rutas, canales o decisiones de arquitectura, actualizá esta guía y el README.
+
+## Producto y compatibilidad
+
+MOAI GAMER es una aplicación Android TV para TV en vivo, FinalBurn Neo, Flycast y prueba de mandos. Conservá el foco visible, la navegación con cruceta, Aceptar y Atrás, la compatibilidad táctil y el regreso al menú. XuPER queda excluido. El proyecto se compila independientemente de MOAI-Lite-Deluxe.
+
+La referencia de esta guía es **v0.1.113**, código 113, Android 7 o superior (API 24). Ambas variantes comparten el identificador `com.infomak.moailite.flycastnative` y el certificado. Son alternativas de instalación. El espacio de nombres Java sigue siendo `com.infomak.moailite`.
+
+| Edición | ABI de Android | Canal en main | Etiqueta de Release | Archivo |
+| --- | --- | --- | --- | --- |
+| ARM32 | armeabi-v7a | [latest.json](updates/latest.json) | `v{versión}-arm32-test` | `MOAI-GAMER-v{versión}-FULL.apk` |
+| ARM64 | arm64-v8a | [latest-arm64.json](updates/latest-arm64.json) | `v{versión}-arm64-test` | `MOAI-GAMER-v{versión}-ARM64.apk` |
+
+Sustituí `{versión}` por un número como `0.1.113`. El sufijo histórico `FULL` permite que los clientes ARM32 anteriores reconozcan la actualización ligera. Conservá las URL que ya validan los clientes instalados. La actualización automática mantiene la arquitectura. Para pasar a ARM64 hay que instalar esa edición manualmente en un Android compatible. Un procesador de 64 bits puede ejecutar Android de 32 bits.
+
+## Dónde hacer cada cambio
+
+| Área | Fuentes que conviene revisar |
+| --- | --- |
+| Base Android, permisos, reproductor y navegación | [source/android](source/android), en particular `app/src/main/AndroidManifest.xml` y `app/src/main/java/com/infomak/moailite/` |
+| Inicio, marca, TV, países, categorías y fuentes | [source/integration/gamer](source/integration/gamer), `apply_gamer.py`, `apply_tv_sources.py`, `launcher_assets.py` |
+| Arcade, ajustes y mandos | [source/integration/library](source/integration/library), `ArcadeHubActivity.java`, `ArcadeActivity.java`, `GamepadTestActivity.java`, `apply_library.py`, `apply_github_catalog.py`, `apply_settings.py` |
+| Flycast nativo, interfaz y carga | [source/integration/native](source/integration/native), `integrate_flycast.py`, `fast_module.gradle` y las clases `MoaiFlycast*` de la carpeta library |
+| Variante final, FinalBurn Neo y canal por arquitectura | [tools/select_arm.py](tools/select_arm.py) y `ArcadeStore.java` |
+| Actualizaciones | [tools/AppRelease.java](tools/AppRelease.java), [tools/apply_update_channel.py](tools/apply_update_channel.py), `AppUpdates.java`, `AppUpdateActivity.java`, `MainActivity.java` y [updates](updates) |
+
+La base Android se transforma durante la compilación. Seguí el orden del [flujo de compilación](.github/workflows/build-v0113.yml). Se copian la base y la integración, se añaden los recursos privados y la revisión fijada de Flycast, y se aplican los scripts de integración, versión, actualización y arquitectura. El directorio temporal llamado `MoaiLiteDeluxe` es un nombre local del proceso.
+
+Editá la fuente o plantilla que produce el resultado final. Varios scripts copian clases completas o reemplazan texto exacto. Si cambiás esos fragmentos, revisá también sus reemplazos, aserciones y controles del flujo. Por ejemplo, el cliente final usa el archivo AppRelease de tools y ARM64 recibe cambios adicionales en select_arm.py. Los flujos de [archive/workflows](archive/workflows) son históricos.
+
+## Motores y datos persistentes
+
+- Mantené las APK ligeras. El flujo actual admite hasta 30 000 000 bytes por APK y verifica las bibliotecas de Arcade. Evitá incorporar Flycast, Swappy o el antiguo Flycast Libretro dentro de las APK.
+- FinalBurn Neo debe usar el motor de la ABI compilada. Los catálogos de [Arcade](https://github.com/Ferdinando789/MOAI-Arcade-Catalogo) y [Flycast](https://github.com/Ferdinando789/MOAI-Flycast-Catalogo) se administran por separado.
+- Flycast se descarga con consentimiento al jugar o desde **Arcade → Flycast → Núcleo**. ARM32 usa el módulo `flycast-vulkan-arm32-r1` de 39,5 MB. ARM64 usa el paquete oficial [Flycast 2.7](https://github.com/flyinghead/flycast/releases/tag/v2.7) de 36,3 MB y extrae solo las bibliotecas ARM64.
+- Conservá el núcleo en `getNoBackupFilesDir()` bajo su propia revisión, independiente de `versionCode`. Reutilizá la copia válida sin red. Una actualización normal de la app no debe descargarla otra vez. Un cambio de arquitectura o motor, una eliminación o daños pueden requerir otra descarga.
+- Mantené HTTPS, los orígenes permitidos, los límites de tamaño, las huellas SHA-256 del paquete y de ambas bibliotecas, la preparación temporal y la verificación antes de cargar. Al cambiar un motor, revisá también la compatibilidad JNI, las licencias, la matriz de CI y las pruebas. Preservá juegos, partidas y preferencias.
+
+## Firma y secretos
+
+El repositorio es público. [vault](vault) contiene únicamente los recursos y la firma cifrados. [tools/build_vault.py](tools/build_vault.py) usa scrypt y AES-256-GCM. GitHub Actions recibe `MOAI_BUILD_KEY` como secreto. Para el trabajo habitual no hace falta pedir su valor.
+
+Nunca incluyas claves, tokens, archivos de firma ni contenido privado descifrado en commits, conversaciones, registros o artefactos. No reemplaces el certificado por una firma nueva. Rotar el secreto de cifrado requiere volver a cifrar ambos archivos y verificar la recuperación. Revisá el código que se ejecutará con secretos antes de lanzar una compilación.
+
+## Validación
+
+Desde la raíz, con Python 3 y el paquete cryptography, estas comprobaciones no requieren secretos reales.
+
+```sh
+git diff --check
+git diff --cached --check
+python tools/test_build_vault.py
+```
+
+Usá `python3` o `py -3` según el equipo. La prueba del cifrado no sustituye la compilación Android. La base sola carece de los recursos privados y de la integración generada.
+
+Para compilar ambas variantes, usá GitHub Actions con el flujo vigente en la rama que contiene los cambios. El flujo v0.1.113 admite ejecución manual y pushes filtrados a `build/gamer-113`. Un push a otra rama puede no iniciarlo. Con GitHub CLI autenticado, reemplazá RAMA por una rama ya subida.
+
+```sh
+gh workflow run build-v0113.yml --ref RAMA
+gh run list --workflow build-v0113.yml --branch RAMA --limit 3
+gh run watch ID --exit-status
+```
+
+Sustituí ID por la ejecución correspondiente al commit. CI usa Java 17, Gradle 8.11.1, SDK 35 y Python. Ejecuta `:app:assembleDebug` con la firma histórica y `:app:testDebugUnitTest` con filtros para `MoaiFlycastLibraryTest`, `AppUpdatesTest` y `FlycastPersistenceTest`. Si agregás pruebas, incluí sus filtros. La prueba de persistencia usa el archivo real descargado por CI. Comprobá el resultado de los dos trabajos, el paquete, la versión, la ABI, el tamaño y el certificado de referencia de v0.1.110.
+
+En Android TV físico probá el inicio, TV, navegación, mandos, Arcade y la carga real de Flycast en ambas arquitecturas. Con un juego local, comprobá que funciona sin red después de reiniciar y de actualizar sobre una instalación anterior. Verificá que las partidas se conservan. Indicá qué pruebas se ejecutaron y cuáles siguen pendientes.
+
+## Publicación y entrega
+
+1. Diferenciá compilar, publicar una Release y activar el canal. Cambiar el JSON puede ofrecer una actualización a todos los usuarios de esa arquitectura. Hacelo solo dentro del alcance solicitado.
+2. Para otra versión, incrementá el código y el nombre, revisá los nombres y filtros del flujo, los controles de versión y las rutas de los artefactos. La lógica actual toma el último segmento de la versión como código. Evitá reiniciarlo al cambiar de serie.
+3. La compilación genera dos artefactos. Publicá cada APK comprobada en la etiqueta correspondiente al mismo commit de código. Verificá la descarga pública, el tamaño y SHA-256 antes de activar su canal.
+4. Ejecutá [publish-auto-update.yml](.github/workflows/publish-auto-update.yml) desde main una vez por arquitectura, de forma secuencial. Elegí versión y arquitectura. El flujo valida el incremento, comprueba la firma y escribe en main. Verificá que cada JSON público apunta al archivo correcto.
+5. Con la opción automática activa, la app busca y descarga actualizaciones. Android pide confirmación para instalar. Probá desde la versión anterior sin borrar datos. Confirmá que el cliente actualizado deja de ofrecer la misma versión.
+6. Al entregar, resumí cambios, rama, commit, pruebas y pendientes. Si se publicó, incluí enlaces por arquitectura. Para continuar en otro equipo, sincronizá la rama que contiene el trabajo.
