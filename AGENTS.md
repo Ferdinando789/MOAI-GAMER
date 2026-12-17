@@ -21,14 +21,14 @@ Estas instrucciones se aplican a todo [Ferdinando789/MOAI-GAMER](https://github.
 
 MOAI GAMER es una aplicación Android TV para TV en vivo, YouTube opcional, FinalBurn Neo, Flycast y prueba de mandos. Conservá el foco visible, la navegación con cruceta, Aceptar y Atrás, la compatibilidad táctil y el regreso al menú. XuPER queda excluido. El proyecto se compila independientemente de MOAI-Lite-Deluxe.
 
-La referencia de esta guía es **v0.1.114**, código 114, Android 7 o superior (API 24). Ambas variantes comparten el identificador `com.infomak.moailite.flycastnative` y el certificado. Son alternativas de instalación. El espacio de nombres Java sigue siendo `com.infomak.moailite`.
+La referencia de esta guía es **v0.1.115**, código 115, Android 7 o superior (API 24). Ambas variantes comparten el identificador `com.infomak.moailite.flycastnative` y el certificado. Son alternativas de instalación. El espacio de nombres Java sigue siendo `com.infomak.moailite`.
 
 | Edición | ABI de Android | Canal en main | Etiqueta de Release | Archivo |
 | --- | --- | --- | --- | --- |
 | ARM32 | armeabi-v7a | [latest.json](updates/latest.json) | `v{versión}-arm32-test` | `MOAI-GAMER-v{versión}-FULL.apk` |
 | ARM64 | arm64-v8a | [latest-arm64.json](updates/latest-arm64.json) | `v{versión}-arm64-test` | `MOAI-GAMER-v{versión}-ARM64.apk` |
 
-Sustituí `{versión}` por un número como `0.1.114`. El sufijo histórico `FULL` permite que los clientes ARM32 anteriores reconozcan la actualización ligera. Conservá las URL que ya validan los clientes instalados. La actualización automática mantiene la arquitectura. Para pasar a ARM64 hay que instalar esa edición manualmente en un Android compatible. Un procesador de 64 bits puede ejecutar Android de 32 bits.
+Sustituí `{versión}` por un número como `0.1.115`. El sufijo histórico `FULL` permite que los clientes ARM32 anteriores reconozcan la actualización ligera. Conservá las URL que ya validan los clientes instalados. La actualización automática mantiene la arquitectura. Para pasar a ARM64 hay que instalar esa edición manualmente en un Android compatible. Un procesador de 64 bits puede ejecutar Android de 32 bits.
 
 ## Dónde hacer cada cambio
 
@@ -41,7 +41,7 @@ Sustituí `{versión}` por un número como `0.1.114`. El sufijo histórico `FULL
 | Variante final, FinalBurn Neo y canal por arquitectura | [tools/select_arm.py](tools/select_arm.py) y `ArcadeStore.java` |
 | Actualizaciones | [tools/AppRelease.java](tools/AppRelease.java), [tools/apply_update_channel.py](tools/apply_update_channel.py), `AppUpdates.java`, `AppUpdateActivity.java`, `MainActivity.java` y [updates](updates) |
 
-La base Android se transforma durante la compilación. Seguí el orden del [flujo de compilación](.github/workflows/build-v0114.yml). Se copian la base y la integración, se añaden los recursos privados y la revisión fijada de Flycast, y se aplican los scripts de integración, versión, actualización y arquitectura. El directorio temporal llamado `MoaiLiteDeluxe` es un nombre local del proceso.
+La base Android se transforma durante la compilación. Seguí el orden del [flujo de compilación](.github/workflows/build-v0115.yml). Se copian la base y la integración, se añaden los recursos privados y la revisión fijada de Flycast, y se aplican los scripts de integración, versión, actualización y arquitectura. El directorio temporal llamado `MoaiLiteDeluxe` es un nombre local del proceso.
 
 Editá la fuente o plantilla que produce el resultado final. Varios scripts copian clases completas o reemplazan texto exacto. Si cambiás esos fragmentos, revisá también sus reemplazos, aserciones y controles del flujo. Por ejemplo, el cliente final usa el archivo AppRelease de tools y ARM64 recibe cambios adicionales en select_arm.py. Los flujos de [archive/workflows](archive/workflows) son históricos.
 
@@ -55,7 +55,7 @@ Editá la fuente o plantilla que produce el resultado final. Varios scripts copi
 
 ## YouTube opcional desde v0.1.114
 
-- Revisá `TubeActivity.java`, `TubeStore.java`, `IYouTubePlugin.java` (contrato binario v1), `HeaderLayout.java` y `TubeStoreTest.java`. Moai Tube requiere API 26. Mantené API 24 para las demás funciones.
+- Revisá `TubeActivity.java`, `TubeUi.java` (barra lateral, tarjetas y menús de TV), `TubeStore.java`, `IYouTubePlugin.java` (contrato binario v1), `HeaderLayout.java` y `TubeStoreTest.java`. Moai Tube requiere API 26. Mantené API 24 para las demás funciones.
 - La app descarga [Moai Tube](https://github.com/dariomadeira/moai_tube) a pedido. Guarda los archivos bajo `getNoBackupFilesDir()/moai-tube/<ABI>/<versión>`. El canal [moai-tube.json](updates/moai-tube.json) fija la versión y SHA-256 del manifiesto. La versión inicial de respaldo es 1.0.14.
 - Antes de aprobar un cambio revisá el código de Darío y la compatibilidad. El plugin corre con permisos de la app. Usá `python3 tools/update_tube.py VERSION` para validar los archivos de ambas ABI. Agregá `--write` para preparar el JSON, revisá el diff y subí solo ese JSON a main para ofrecer la versión. No hace falta recompilar si el contrato sigue siendo compatible.
 - Probá en TV la primera descarga, búsqueda, reproducción, regreso, apertura tras actualizar la APK y **Plugin → Buscar actualización**. Las pruebas automáticas usan archivos simulados y omiten la ejecución del DEX de terceros.
@@ -78,11 +78,11 @@ python tools/test_build_vault.py
 
 Usá `python3` o `py -3` según el equipo. La prueba del cifrado no sustituye la compilación Android. La base sola carece de los recursos privados y de la integración generada.
 
-Para compilar ambas variantes, usá GitHub Actions con el flujo vigente en la rama que contiene los cambios. El flujo v0.1.114 admite ejecución manual y pushes filtrados a `build/gamer-114`. Un push a otra rama puede no iniciarlo. Con GitHub CLI autenticado, reemplazá RAMA por una rama ya subida.
+Para compilar ambas variantes, usá GitHub Actions con el flujo vigente en la rama que contiene los cambios. El flujo v0.1.115 admite ejecución manual y pushes filtrados a `build/gamer-115`. Un push a otra rama puede no iniciarlo. Con GitHub CLI autenticado, reemplazá RAMA por una rama ya subida.
 
 ```sh
-gh workflow run build-v0114.yml --ref RAMA
-gh run list --workflow build-v0114.yml --branch RAMA --limit 3
+gh workflow run build-v0115.yml --ref RAMA
+gh run list --workflow build-v0115.yml --branch RAMA --limit 3
 gh run watch ID --exit-status
 ```
 
