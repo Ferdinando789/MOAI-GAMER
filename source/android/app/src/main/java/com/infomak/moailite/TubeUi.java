@@ -118,8 +118,8 @@ final class TubeUi {
             name=label("",preview?19:16,WHITE,preview?3:2);
             name.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL));
             if(!preview)name.setLines(2);
-            name.setPadding(p(6),p(6),p(6),0);addView(name,-1,-2);
-            author=label("",14,MUTED,1);author.setPadding(p(6),p(3),p(6),0);addView(author,-1,-2);
+            name.setPadding(p(6),p(6),p(6),0);addView(name,-1,preview?-2:p(45));
+            author=label("",14,MUTED,1);author.setPadding(p(6),p(3),p(6),0);addView(author,-1,p(21));
             int[][] states={{android.R.attr.state_selected},{android.R.attr.state_pressed},{}};
             name.setTextColor(new ColorStateList(states,new int[]{INK,INK,WHITE}));
             author.setTextColor(new ColorStateList(states,new int[]{0xff37455a,INK,0xffafbed1}));

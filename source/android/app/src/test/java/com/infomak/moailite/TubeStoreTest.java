@@ -75,6 +75,7 @@ public class TubeStoreTest {
         assertEquals("1:01:02",TubeUi.duration(item.put("durationMs",3662000)));
         assertEquals("EN VIVO",TubeUi.duration(item.put("live",true)));
     }
+    @org.robolectric.annotation.GraphicsMode(org.robolectric.annotation.GraphicsMode.Mode.NATIVE)
     @Test @Config(qualifiers="w960dp-h540dp-land-mdpi")
     public void tvCardsAndMenu()throws Exception{
         android.app.Activity a=org.robolectric.Robolectric.buildActivity(android.app.Activity.class).setup().get();
