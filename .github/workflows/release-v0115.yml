@@ -26,3 +26,4 @@ jobs:
             suffix=FULL
             if [[ "$arch" == arm64 ]]; then suffix=ARM64; fi
             gh release create "v0.1.115-$arch-test" "MOAI-GAMER-v0.1.115-$suffix.apk" --repo "$GITHUB_REPOSITORY" --target "$BUILD_SHA" --prerelease --title "MOAI GAMER 0.1.115 · ${arch^^}" --notes "Edición de prueba ${arch^^}. YouTube con menú lateral, imágenes 16:9, indicadores de duración y opciones con vista previa. Atrás vuelve a la barra lateral desde la grilla. Actualizá sobre tu misma edición para conservar los datos y los complementos. Moai Tube requiere Android 8 o superior."
+          done
