@@ -1,11 +1,11 @@
 # MOAI GAMER para Android TV
 
-## Descargas v0.1.113
+## Descargas de prueba v0.1.114
 
 | Edición | Compatibilidad de Android | Canal |
 | --- | --- | --- |
-| [ARM32](https://github.com/Ferdinando789/MOAI-GAMER/releases/download/v0.1.113-arm32-test/MOAI-GAMER-v0.1.113-FULL.apk) | armeabi-v7a | [32 bits](updates/latest.json) |
-| [ARM64](https://github.com/Ferdinando789/MOAI-GAMER/releases/download/v0.1.113-arm64-test/MOAI-GAMER-v0.1.113-ARM64.apk) | arm64-v8a | [64 bits](updates/latest-arm64.json) |
+| [ARM32](https://github.com/Ferdinando789/MOAI-GAMER/releases/download/v0.1.114-arm32-test/MOAI-GAMER-v0.1.114-FULL.apk) | armeabi-v7a | [32 bits](updates/latest.json) |
+| [ARM64](https://github.com/Ferdinando789/MOAI-GAMER/releases/download/v0.1.114-arm64-test/MOAI-GAMER-v0.1.114-ARM64.apk) | arm64-v8a | [64 bits](updates/latest-arm64.json) |
 
 Requiere Android 7 o superior. Elegí según las aplicaciones que admite Android. Algunos TV Box con procesador de 64 bits ejecutan Android de 32 bits. Las instalaciones anteriores siguen en ARM32. Para cambiar a ARM64 en un equipo compatible instalá manualmente esa edición. Ambas usan el mismo paquete y no se instalan en paralelo.
 
@@ -13,17 +13,25 @@ Requiere Android 7 o superior. Elegí según las aplicaciones que admite Android
 
 Actualizá sobre tu instalación sin desinstalar ni borrar los datos. Las versiones 0.1.110 y 0.1.111 reconocen la descarga por el sufijo histórico `FULL.apk`. Desde la v0.1.112 el archivo es ligero. Se mantienen la firma y el paquete `com.infomak.moailite.flycastnative`.
 
+### YouTube opcional · Android 8 o superior
+
+Entrá a **YouTube → Descargar y abrir**. MOAI obtiene [Moai Tube de Darío](https://github.com/dariomadeira/moai_tube/releases/tag/v1.0.14) desde GitHub y verifica sus archivos. La primera descarga ocupa unos 28,2 MB en ARM32 o 36,1 MB en ARM64. Podés buscar, reproducir y guardar referencias a videos. Necesitás Internet para verlos.
+
+Al actualizar MOAI sobre la misma arquitectura se conserva el plugin. **YouTube → Plugin → Buscar actualización** consulta el [canal independiente](updates/moai-tube.json). Descarga el complemento solo si hay una versión aprobada más nueva. **Reparar** fuerza una descarga. Borrar los datos, desinstalar o cambiar la arquitectura puede requerir otra descarga.
+
 ### Flycast opcional
 
 Al iniciar un juego de Flycast por primera vez, elegí **Descargar y jugar**. También podés usar **Arcade → Flycast → Núcleo**. ARM32 descarga 39,5 MB y requiere 175 MB libres durante la preparación. ARM64 descarga 36,3 MB de Flycast 2.7 oficial y requiere 70 MB libres. Solo se extraen las bibliotecas correspondientes. Al cambiar de arquitectura, necesitás descargar los motores compatibles una vez.
 
 Al actualizar desde la v0.1.111 Android reemplaza la APK que incluía el motor. Desde la v0.1.112 el núcleo se guarda en los datos privados de MOAI GAMER. Las actualizaciones normales lo conservan mientras sea compatible. Podés verificarlo o eliminarlo desde **Núcleo**. Si desinstalás MOAI, borrás los datos o eliminás el núcleo, tendrás que descargarlo otra vez.
 
-Con la opción **Buscar y descargar automáticamente** activada, la aplicación comprueba el canal de GitHub de su arquitectura al abrir la pantalla principal. Podés buscar una actualización manualmente desde Ajustes. Android pide autorización para instalar aplicaciones externas y confirma cada instalación. Si ya tenés la v0.1.113, la aplicación esperará una versión superior.
+### Actualización de la APK
+
+Con la opción **Buscar y descargar automáticamente** activada, la aplicación comprueba el canal de GitHub de su arquitectura al abrir la pantalla principal. Podés buscar una actualización manualmente desde Ajustes. Android pide autorización para instalar aplicaciones externas y confirma cada instalación. Las compilaciones de prueba solo se ofrecen automáticamente cuando se activa el canal de cada arquitectura.
 
 ## Compilación
 
-El [flujo de compilación de la v0.1.113](.github/workflows/build-v0113.yml) parte de [la base Android](source/android) y ejecuta los scripts de [integración](source/integration). Los valores originales de la base se sustituyen durante el proceso. La compilación de ambas variantes usa Java 17, Gradle 8.11.1 y una revisión fija de Flycast. Se excluye XuPER.
+El [flujo de compilación de la v0.1.114](.github/workflows/build-v0114.yml) parte de [la base Android](source/android) y ejecuta los scripts de [integración](source/integration). Los valores originales de la base se sustituyen durante el proceso. La compilación de ambas variantes usa Java 17, Gradle 8.11.1 y una revisión fija de Flycast. Se excluye XuPER.
 
 El flujo aplica [el cliente del canal](tools/AppRelease.java), ejecuta las pruebas de actualizaciones y biblioteca Flycast, comprueba el paquete, la versión y la ausencia de núcleos incluidos y la reutilización del motor descargado, y compara el certificado con la APK publicada de la v0.1.110 antes de entregar el artefacto.
 
@@ -33,6 +41,6 @@ La compilación usa [los recursos y la firma cifrados](vault) de este repositori
 
 GitHub Actions utiliza el secreto de repositorio `MOAI_BUILD_KEY` para abrir ambos archivos mediante scrypt y AES-256-GCM. Guardá una copia segura de la clave fuera de GitHub. GitHub no permite volver a leer el secreto. Para cambiarlo hay que volver a cifrar ambos archivos con la clave nueva antes de sustituir el secreto. Nunca publiques la clave ni los archivos descifrados.
 
-Para comprobar el proceso, ejecutá **Compilar MOAI GAMER 0.1.113 ARM32 y ARM64** desde Actions en `main`. Se genera un artefacto por arquitectura. La ejecución no modifica Releases ni el canal de actualizaciones.
+Para comprobar el proceso, ejecutá **Compilar MOAI GAMER 0.1.114 ARM32 y ARM64** desde Actions en `main`. Se genera un artefacto por arquitectura. La ejecución no modifica Releases ni el canal de actualizaciones.
 
 Para versiones posteriores hay que incrementar la versión y el código, compilar, comprobar la firma y subir la APK ligera a Releases. Después ejecutar [Publicar canal de actualizaciones](.github/workflows/publish-auto-update.yml) desde main con la versión numérica y la arquitectura de destino, una vez por canal.
