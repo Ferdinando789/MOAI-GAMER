@@ -20,6 +20,7 @@
         android:theme="@style/Theme.MoaiLite">
 
         <activity android:name=".ActivationActivity" android:screenOrientation="sensorLandscape" android:exported="false" />
+        <activity android:name=".TubeActivity" android:screenOrientation="sensorLandscape" android:exported="false" />
         <activity android:name=".MainActivity" android:screenOrientation="sensorLandscape" android:launchMode="singleTop" android:exported="false"/>
         <activity android:name=".SharedArcadeActivity" android:screenOrientation="sensorLandscape" android:exported="false"/>
         <activity android:name=".AppUpdateActivity" android:screenOrientation="sensorLandscape" android:exported="false"/>

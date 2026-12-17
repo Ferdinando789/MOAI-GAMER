@@ -111,6 +111,7 @@ public class MainActivity extends Activity {
                 else new AlertDialog.Builder(this).setTitle(c.getNombre()).setMessage(EpgStore.summary(this,c)).setPositiveButton("Cerrar",null).show();
             }).setNegativeButton("Cancelar",null).show();return true;
         });
+        findViewById(R.id.tubeButton).setOnClickListener(v->startActivity(new Intent(this,TubeActivity.class)));
         findViewById(R.id.arcadeButton).setOnClickListener(v->startActivityForResult(new Intent(this,ArcadeHubActivity.class),70));
         menu.setOnClickListener(v->showMenu());back.setOnClickListener(v->countries.focusSelected());
         home.setOnClickListener(v->chooseCountry(null));favorites.setOnClickListener(v->showCollection("favorites"));
@@ -263,6 +264,7 @@ public class MainActivity extends Activity {
         tintSearch(search);
         Appearance.heart(previewFavorite);
         for(int id:new int[]{R.id.previewTitle,R.id.previewInfo,R.id.browseHint})((TextView)findViewById(id)).setTextColor(Appearance.text(this));
+        Appearance.tab((TextView)findViewById(R.id.tubeButton));
         Appearance.tab(home);Appearance.tab(back);Appearance.tab(favorites);Appearance.tab((TextView)findViewById(R.id.arcadeButton));
         findViewById(R.id.previewPanel).setBackgroundColor(android.graphics.Color.TRANSPARENT);
         android.text.SpannableString badge=new android.text.SpannableString("●  EN VIVO");badge.setSpan(new android.text.style.ForegroundColorSpan(0xfff33136),0,1,0);((TextView)findViewById(R.id.liveBadge)).setText(badge);

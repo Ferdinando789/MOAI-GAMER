@@ -1,9 +1,9 @@
-name: Compilar MOAI GAMER 0.1.113 ARM32 y ARM64
+name: Compilar MOAI GAMER 0.1.114 ARM32 y ARM64
 on:
   workflow_dispatch:
   push:
-    branches: ['build/gamer-113']
-    paths: ['.github/workflows/build-v0113.yml','tools/**','source/**','vault/**']
+    branches: ['build/gamer-114']
+    paths: ['.github/workflows/build-v0114.yml','tools/**','source/**','vault/**']
 permissions:
   contents: read
 jobs:
@@ -113,8 +113,8 @@ jobs:
           root=Path('/tmp/moai-fast/MoaiLiteDeluxe')
           gradle=root/'app/build.gradle'
           s=gradle.read_text()
-          s,n=re.subn(r'versionCode\s+\d+','versionCode 113',s);assert n==1
-          s,n=re.subn(r'versionName\s+"[^"]+"','versionName "0.1.113"',s);assert n==1
+          s,n=re.subn(r'versionCode\s+\d+','versionCode 114',s);assert n==1
+          s,n=re.subn(r'versionName\s+"[^"]+"','versionName "0.1.114"',s);assert n==1
           gradle.write_text(s)
           layout=root/'app/src/main/res/layout/activity_main.xml'
           s=layout.read_text()
@@ -271,13 +271,14 @@ jobs:
         working-directory: /tmp/moai-fast/MoaiLiteDeluxe
         run: |
           set -euo pipefail
-          gradle --no-daemon :app:assembleDebug :app:testDebugUnitTest --tests com.infomak.moailite.MoaiFlycastLibraryTest --tests com.infomak.moailite.AppUpdatesTest --tests com.infomak.moailite.FlycastPersistenceTest
+          gradle --no-daemon :app:assembleDebug :app:testDebugUnitTest --tests com.infomak.moailite.MoaiFlycastLibraryTest --tests com.infomak.moailite.AppUpdatesTest --tests com.infomak.moailite.FlycastPersistenceTest --tests com.infomak.moailite.TubeStoreTest
           apk=app/build/outputs/apk/debug/app-debug.apk
           tools="$ANDROID_HOME/build-tools/35.0.0"
           "$tools/aapt" dump badging "$apk" > /tmp/badging
-          grep -F "package: name='com.infomak.moailite.flycastnative' versionCode='113' versionName='0.1.113'" /tmp/badging
+          grep -F "package: name='com.infomak.moailite.flycastnative' versionCode='114' versionName='0.1.114'" /tmp/badging
           grep -Fx "sdkVersion:'24'" /tmp/badging
           unzip -Z1 "$apk" > /tmp/apk-files
+          if grep -E "libj2v8|plugin[.]dex" /tmp/apk-files; then exit 1; fi
           for lib in libarcade_runner.so libmoai_driving.so; do
             grep -Fx "lib/$ABI/$lib" /tmp/apk-files
             unzip -p "$apk" "lib/$ABI/$lib" > /tmp/lib.so
@@ -290,13 +291,13 @@ jobs:
           cert() { "$tools/apksigner" verify --print-certs "$1" | sed -n 's/^Signer #1 certificate SHA-256 digest: //p'; }
           original=$(cert /tmp/moai-fast/MOAI-GAMER-v0.1.110-FULL.apk)
           test -n "$original" && test "$original" = "$(cert "$apk")" || exit 1
-          cp "$apk" "$GITHUB_WORKSPACE/MOAI-GAMER-v0.1.113-${{ matrix.suffix }}.apk"
+          cp "$apk" "$GITHUB_WORKSPACE/MOAI-GAMER-v0.1.114-${{ matrix.suffix }}.apk"
           sha256sum "$apk"
       - name: Retirar firma temporal
         if: always()
         run: rm -f /tmp/moai-fast/MoaiLiteDeluxe/debug-signing.jks
       - uses: actions/upload-artifact@v4
         with:
-          name: MOAI-GAMER-v0.1.113-${{ matrix.suffix }}
-          path: MOAI-GAMER-v0.1.113-${{ matrix.suffix }}.apk
+          name: MOAI-GAMER-v0.1.114-${{ matrix.suffix }}
+          path: MOAI-GAMER-v0.1.114-${{ matrix.suffix }}.apk
           if-no-files-found: error
