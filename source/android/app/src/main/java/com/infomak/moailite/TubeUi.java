@@ -13,6 +13,7 @@ import org.json.JSONObject;
 import static com.infomak.moailite.MoaiArcadeUi.*;
 
 final class TubeUi {
+    static final int ROW_GAP=8;
     static final int INK=0xff080e19, TILE=0xff151f30, ACCENT=0xff66e5ed, RED=0xfff12443;
     static final String HOME="M3 11L12 3L21 11V21H15V14H9V21H3Z";
     static final String SEARCH="M17 10A7 7 0 1 1 3 10A7 7 0 1 1 17 10M15 15L21 21";

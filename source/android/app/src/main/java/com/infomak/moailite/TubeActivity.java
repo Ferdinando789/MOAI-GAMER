@@ -127,7 +127,7 @@ public final class TubeActivity extends Activity {
         top.addView(ui.label("OK   Opciones     ·     Atrás   Volver",14,MUTED,1));
         content.addView(top,-1,px(47));
         grid=new GridView(this);grid.setNumColumns(3);
-        grid.setVerticalSpacing(px(12));grid.setHorizontalSpacing(px(13));
+        grid.setVerticalSpacing(px(ROW_GAP));grid.setHorizontalSpacing(px(13));
         grid.setSelector(android.R.color.transparent);
         grid.setVerticalScrollBarEnabled(false);
         grid.setOnItemClickListener((p,v,i,id)->{if(!busy)options(items.get(i));});
