@@ -68,4 +68,35 @@ public class TubeStoreTest {
         assertEquals(1,TubeActivity.results(row).size());
         assertEquals(1,TubeActivity.results(new JSONObject().put("rows",new JSONArray().put(row).put(row))).size());
     }
+    @Test public void durationBadges()throws Exception{
+        JSONObject item=new JSONObject();
+        assertEquals("",TubeUi.duration(item));
+        assertEquals("3:05",TubeUi.duration(item.put("durationMs",185000)));
+        assertEquals("1:01:02",TubeUi.duration(item.put("durationMs",3662000)));
+        assertEquals("EN VIVO",TubeUi.duration(item.put("live",true)));
+    }
+    @Test @Config(qualifiers="w960dp-h540dp-land-mdpi")
+    public void tvCardsAndMenu()throws Exception{
+        android.app.Activity a=org.robolectric.Robolectric.buildActivity(android.app.Activity.class).setup().get();
+        ImageLoader loader=new ImageLoader(640);
+        try{
+            TubeUi ui=new TubeUi(a,loader);
+            TubeUi.Card c=ui.new Card(false);
+            c.name.setText("Un título largo para comprobar cómo se lee desde el sillón en el televisor");
+            c.author.setText("MOAI GAMER");
+            c.measure(android.view.View.MeasureSpec.makeMeasureSpec(ui.p(233),android.view.View.MeasureSpec.EXACTLY),0);
+            assertTrue("Dos filas de "+c.getMeasuredHeight(),2*c.getMeasuredHeight()+ui.p(12)<=ui.p(417));
+            c.setSelected(true);
+            assertEquals(TubeUi.INK,c.name.getCurrentTextColor());
+            c.setSelected(false);
+            assertEquals(MoaiArcadeUi.WHITE,c.name.getCurrentTextColor());
+            TubeUi.Menu menu=ui.new Menu("Opciones",null);
+            menu.add("Reproducir",TubeUi.PLAY,()->{});
+            menu.show();
+            assertTrue(menu.dialog.isShowing());
+            assertTrue(menu.actions.getChildAt(1).isFocusable());
+            menu.actions.getChildAt(2).performClick();
+            assertFalse(menu.dialog.isShowing());
+        }finally{loader.close();a.finish();}
+    }
 }

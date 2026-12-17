@@ -1,10 +1,10 @@
 package com.infomak.moailite;
 
 import android.app.*;
-import android.graphics.drawable.StateListDrawable;
+import static com.infomak.moailite.TubeUi.*;
 import android.net.Uri;
 import android.os.*;
-import android.text.TextUtils;
+
 import android.view.*;
 import android.view.inputmethod.*;
 import android.widget.*;
@@ -22,13 +22,17 @@ import static com.infomak.moailite.MoaiArcadeUi.*;
 
 public final class TubeActivity extends Activity {
     private static final ExecutorService WORK=Executors.newSingleThreadExecutor();
-    private final ImageLoader images=new ImageLoader();
+    private final ImageLoader images=new ImageLoader(640);
     private TubeStore store;
     private IYouTubePlugin plugin;
     private LinearLayout root;
     private TextView status;
     private GridView grid;
-    private EditText query;
+    private TubeUi ui;
+    private TextView heading,homeTab,savedTab,searchTab,empty;
+    private String term="";
+    private int tab;
+    private static final int START=0,FIND=1,BOOKMARKS=2,DETAIL=3;
     private ExoPlayer player;
     private PlayerView video;
     private boolean busy,active;
@@ -40,51 +44,37 @@ public final class TubeActivity extends Activity {
     @Override public void onCreate(Bundle bundle){
         super.onCreate(bundle);
         ScreenCalibration.fullscreen(this);
-        root=screen(this);
+        ui=new TubeUi(this,images);
+        root=ui.stack(false);
+        root.setBackgroundColor(INK);
+        root.setPadding(Math.max(px(26),ScreenCalibration.horizontal(this)),Math.max(px(14),ScreenCalibration.vertical(this)),
+            Math.max(px(26),ScreenCalibration.horizontal(this)),Math.max(px(14),ScreenCalibration.vertical(this)));
         setContentView(root);
-        if(Build.VERSION.SDK_INT<26){
-            root.addView(text(this,"Moai Tube requiere Android 8 o superior.",22,WHITE));
-            action(root,"Volver",this::finish,150).requestFocus();return;
-        }
         store=new TubeStore(getApplicationContext());
-        if(store.version().isEmpty())welcome();
-        else {
-            welcome();
-            connect(false,false);
-        }
+        welcome();
+        if(Build.VERSION.SDK_INT>=26&&!store.version().isEmpty())connect(false,false);
     }
 
-    private Button action(LinearLayout bar,String label,Runnable click,int width){
-        Button b=MoaiArcadeUi.button(this,label);
-        b.setOnClickListener(v->{if(!busy)click.run();});
-        LinearLayout.LayoutParams params=new LinearLayout.LayoutParams(px(width),px(42));
-        params.rightMargin=px(8);bar.addView(b,params);return b;
-    }
-    private void title(){
-        root.removeAllViews();
-        LinearLayout line=new LinearLayout(this);
-        line.setGravity(Gravity.CENTER_VERTICAL);
-        TextView logo=text(this," ▶ ",24,WHITE);
-        logo.setBackground(panel(this,0xffe02235,0));line.addView(logo);
-        line.addView(text(this,"  YouTube",27,WHITE));
-        TextView version=text(this,"MOAI GAMER   /   Moai Tube  "+store.version(),14,MUTED);
-        version.setGravity(Gravity.END|Gravity.CENTER_VERTICAL);
-        line.addView(version,new LinearLayout.LayoutParams(0,px(52),1));
-        root.addView(line);
-        status=text(this,"",15,BLUE);status.setGravity(Gravity.CENTER_VERTICAL);
-        status.setMaxLines(2);root.addView(status,-1,px(46));
-    }
     private void welcome(){
-        title();
-        boolean installed=!store.version().isEmpty();
-        root.addView(text(this,installed?"Abrir Moai Tube":"Activá YouTube en tu TV",28,WHITE));
-        TextView desc=text(this,"El complemento de Darío se descarga desde GitHub ("+
-            (android.os.Process.is64Bit()?"36,1":"28,2")+" MB). Se guarda en este dispositivo y se actualiza por separado. No requiere cuenta de Google.",17,MUTED);
-        desc.setPadding(0,px(20),0,px(24));root.addView(desc);
-        LinearLayout bar=new LinearLayout(this);root.addView(bar);
-        action(bar,installed?"Reintentar":"Descargar y abrir",()->connect(!installed,false),190).requestFocus();
-        if(installed)action(bar,"Reparar",()->connect(true,true),130);
-        action(bar,"Volver",this::finish,110);
+        root.setGravity(Gravity.CENTER);
+        LinearLayout panel=ui.stack(true);
+        panel.setBackground(ui.surface(TILE,20));panel.setPadding(px(30),px(20),px(30),px(26));
+        root.addView(panel,px(520),-2);ui.logo(panel);
+        status=ui.label("",15,ACCENT,2);
+        if(Build.VERSION.SDK_INT<26){
+            panel.addView(ui.label("Moai Tube requiere Android 8 o superior.",19,WHITE,2));
+        }else{
+            boolean installed=!store.version().isEmpty();
+            String size=android.os.Process.is64Bit()?"36,1":"28,2";
+            TextView desc=ui.label(installed?"Moai Tube  "+store.version():
+                "Descargá Moai Tube desde GitHub ("+size+" MB). Se conserva al actualizar MOAI GAMER.",18,MUTED,3);
+            desc.setPadding(0,px(12),0,0);panel.addView(desc);
+            panel.addView(status,-1,px(47));
+            ui.button(panel,installed?"Reintentar":"Descargar y abrir",installed?REFRESH:DOWNLOAD,()->connect(!installed,false));
+            if(installed)ui.button(panel,"Reparar",TOOLS,()->connect(true,true));
+        }
+        ui.button(panel,"Volver a MOAI",BACK,this::finish);
+        panel.getChildAt(Build.VERSION.SDK_INT<26?2:3).requestFocus();
     }
     private void progress(String value){runOnUiThread(()->{if(!isDestroyed())status.setText(value);});}
     private void task(String message,Job job){
@@ -118,42 +108,70 @@ public final class TubeActivity extends Activity {
         });
     }
     private void browse(){
-        title();
-        LinearLayout bar=new LinearLayout(this);root.addView(bar);
-        action(bar,"Inicio",()->list("Inicio",()->plugin.home(null)),98);
-        query=new EditText(this);query.setSingleLine();query.setTextColor(WHITE);
+        root.removeAllViews();root.setGravity(Gravity.CENTER_VERTICAL);
+        LinearLayout rail=ui.stack(true);
+        root.addView(rail,px(160),-1);
+        ui.logo(rail);rail.addView(new Space(this),1,px(18));
+        homeTab=ui.button(rail,"Inicio",HOME,()->list("Recomendados",START,()->plugin.home(null)));
+        searchTab=ui.button(rail,"Buscar",SEARCH,this::search);
+        savedTab=ui.button(rail,"Guardados",SAVE,this::saved);
+        ui.space(rail);
+        ui.button(rail,"Plugin",TOOLS,this::manage);
+        ui.button(rail,"Volver",BACK,this::finish);
+        root.addView(new Space(this),px(23),1);
+        LinearLayout content=ui.stack(true);
+        root.addView(content,new LinearLayout.LayoutParams(0,-1,1));
+        LinearLayout top=ui.stack(false);
+        heading=ui.label("Recomendados",25,WHITE,1);
+        top.addView(heading,new LinearLayout.LayoutParams(0,-2,1));
+        top.addView(ui.label("OK   Opciones     ·     Atrás   Volver",14,MUTED,1));
+        content.addView(top,-1,px(47));
+        grid=new GridView(this);grid.setNumColumns(3);
+        grid.setVerticalSpacing(px(12));grid.setHorizontalSpacing(px(13));
+        grid.setSelector(android.R.color.transparent);
+        grid.setVerticalScrollBarEnabled(false);
+        grid.setOnItemClickListener((p,v,i,id)->{if(!busy)options(items.get(i));});
+        empty=ui.label("",19,MUTED,3);empty.setGravity(Gravity.CENTER);
+        FrameLayout body=new FrameLayout(this);
+        body.addView(grid,-1,-1);body.addView(empty,-1,-1);grid.setEmptyView(empty);
+        content.addView(body,new LinearLayout.LayoutParams(-1,0,1));
+        status=ui.label("",14,ACCENT,2);status.setGravity(Gravity.CENTER_VERTICAL);
+        content.addView(status,-1,px(36));
+        homeTab.requestFocus();
+        list("Recomendados",START,()->plugin.home(null));
+    }
+    private void manage(){
+        if(busy)return;
+        TubeUi.Menu menu=ui.new Menu("Moai Tube  "+store.version(),null);
+        menu.add("Buscar actualización",REFRESH,()->connect(true,false));
+        menu.add("Reparar y descargar",DOWNLOAD,()->connect(true,true));
+        menu.show();
+    }
+    private void search(){
+        if(busy)return;
+        TubeUi.Menu menu=ui.new Menu("Buscar en YouTube",null);
+        EditText query=new EditText(this);
+        query.setSingleLine();query.setTextColor(WHITE);query.setText(term);query.selectAll();
         query.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX,px(18));
-        query.setHint("Buscar videos");query.setHintTextColor(MUTED);
+        query.setHint("Video o canal");query.setHintTextColor(MUTED);
         query.setImeOptions(EditorInfo.IME_ACTION_SEARCH);
+        menu.actions.addView(query,-1,px(49));
+        Runnable submit=()->{
+            String value=query.getText().toString().trim();
+            if(value.isEmpty()){query.requestFocus();return;}
+            term=value;menu.dialog.dismiss();
+            list("Resultados para “"+value+"”",FIND,()->plugin.search(value));
+        };
         query.setOnEditorActionListener((v,id,event)->{
             if(id==EditorInfo.IME_ACTION_SEARCH||id==EditorInfo.IME_ACTION_DONE||
                 event!=null&&event.getKeyCode()==KeyEvent.KEYCODE_ENTER&&event.getAction()==KeyEvent.ACTION_UP){
-                search();return true;
+                submit.run();return true;
             }return false;
         });
-        bar.addView(query,new LinearLayout.LayoutParams(0,px(42),1));
-        action(bar,"Buscar",this::search,105);
-        action(bar,"Guardados",this::saved,126);
-        action(bar,"Plugin",this::manage,100);
-        action(bar,"Volver",this::finish,96);
-        grid=new GridView(this);grid.setNumColumns(4);
-        grid.setVerticalSpacing(px(9));grid.setHorizontalSpacing(px(10));
-        grid.setSelector(android.R.color.transparent);
-        grid.setOnItemClickListener((p,v,i,id)->{if(!busy)options(items.get(i));});
-        root.addView(grid,new LinearLayout.LayoutParams(-1,0,1));
-        list("Inicio",()->plugin.home(null));
-    }
-    private void manage(){
-        new AlertDialog.Builder(this).setTitle("Moai Tube · "+store.version())
-            .setMessage("Buscá nuevas versiones del complemento sin actualizar la APK. Reparar vuelve a descargar los archivos.")
-            .setPositiveButton("Buscar actualización",(d,w)->connect(true,false))
-            .setNeutralButton("Reparar",(d,w)->connect(true,true)).setNegativeButton("Volver",null).show();
-    }
-    private void search(){
-        String value=query.getText().toString().trim();
-        if(value.isEmpty()){query.requestFocus();return;}
-        ((InputMethodManager)getSystemService(INPUT_METHOD_SERVICE)).hideSoftInputFromWindow(query.getWindowToken(),0);
-        list(value,()->plugin.search(value));
+        ui.button(menu.actions,"Buscar",SEARCH,submit);
+        menu.dialog.getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_PAN|
+            WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE);
+        menu.show();
     }
     static List<JSONObject> results(JSONObject json) throws JSONException{
         List<JSONObject> out=new ArrayList<>(); Set<String> seen=new HashSet<>();
@@ -168,44 +186,37 @@ public final class TubeActivity extends Activity {
         }
         return out;
     }
-    private void list(String title,Callable<String> data){
+    private void list(String title,int target,Callable<String> data){
         task("Cargando "+title+"…",()->{
             JSONObject response=new JSONObject(data.call());
             if(!response.optString("error").isEmpty())throw new IOException(response.optString("error"));
             List<JSONObject> result=results(response);
-            return ()->show(title,result);
+            return ()->show(title,target,result);
         });
     }
-    private void show(String title,List<JSONObject> result){
+    private void show(String title,int target,List<JSONObject> result){
+        tab=target;heading.setText(title);
         items.clear();items.addAll(result);
-        status.setText(title+"  ·  "+(items.isEmpty()?"Sin videos":"Elegí un video para ver las opciones"));
+        homeTab.setActivated(tab==START);savedTab.setActivated(tab==BOOKMARKS);searchTab.setActivated(tab==FIND);
+        empty.setText(tab==BOOKMARKS?"Todavía no guardaste videos. Elegí uno y usá Guardar para después.":"No encontramos videos.");
+        count();
         grid.setAdapter(new BaseAdapter(){
             public int getCount(){return items.size();}
             public JSONObject getItem(int i){return items.get(i);}
             public long getItemId(int i){return i;}
             public View getView(int i,View reusable,ViewGroup parent){
-                JSONObject item=getItem(i);
-                LinearLayout card=new LinearLayout(TubeActivity.this);card.setOrientation(LinearLayout.VERTICAL);
-                int pad=px(7);card.setPadding(pad,pad,pad,pad);
-                StateListDrawable bg=new StateListDrawable();
-                bg.addState(new int[]{android.R.attr.state_selected},panel(TubeActivity.this,0xff173f64,BLUE));
-                bg.addState(new int[]{android.R.attr.state_pressed},panel(TubeActivity.this,0xff173f64,BLUE));
-                bg.addState(new int[]{},panel(TubeActivity.this,SURFACE,0));card.setBackground(bg);
-                ImageView art=new ImageView(TubeActivity.this);art.setScaleType(ImageView.ScaleType.CENTER_CROP);
-                String thumb=item.optString("thumb");
-                if(!thumb.startsWith("https://"))thumb="https://i.ytimg.com/vi/"+item.optString("videoId")+"/mqdefault.jpg";
-                images.load(thumb,art);card.addView(art,-1,px(109));
-                TextView label=text(TubeActivity.this,item.optString("title"),15,WHITE);
-                label.setLines(2);label.setEllipsize(TextUtils.TruncateAt.END);card.addView(label);
-                TextView by=text(TubeActivity.this,(item.optBoolean("live")?"EN VIVO  ·  ":"")+item.optString("author"),13,MUTED);
-                by.setSingleLine();by.setEllipsize(TextUtils.TruncateAt.END);card.addView(by);
-                return card;
+                TubeUi.Card card=reusable instanceof TubeUi.Card?(TubeUi.Card)reusable:ui.new Card(false);
+                card.bind(getItem(i));return card;
             }
         });
-        if(!items.isEmpty()){grid.setSelection(0);grid.requestFocus();}else query.requestFocus();
+        if(!items.isEmpty()){grid.requestFocus();grid.setSelection(0);}
+        else (tab==BOOKMARKS?savedTab:searchTab).requestFocus();
+    }
+    private void count(){
+        status.setText(items.isEmpty()?"":items.size()+(items.size()==1?" video":" videos"));
     }
     private void saved(){
-        list("Guardados",()->{
+        list("Guardados",BOOKMARKS,()->{
             JSONArray a=new JSONArray();
             for(Object v:getSharedPreferences("tube-saved",0).getAll().values())a.put(new JSONObject((String)v));
             return new JSONObject().put("items",a).toString();
@@ -215,22 +226,20 @@ public final class TubeActivity extends Activity {
         String id=item.optString("videoId"),channel=item.optString("channelId");
         android.content.SharedPreferences saved=getSharedPreferences("tube-saved",0);
         boolean marked=saved.contains(id);
-        ArrayList<String> labels=new ArrayList<>(Arrays.asList("Reproducir",marked?"Quitar de guardados":"Guardar para después","Videos relacionados"));
-        if(!channel.isEmpty())labels.add("Ver canal");
-        new AlertDialog.Builder(this).setTitle(item.optString("title")).setItems(labels.toArray(new String[0]),(dialog,i)->{
-            if(i==0)task("Preparando video…",()->{
-                JSONObject stream=new JSONObject(plugin.resolve(id));
-                if(stream.optString("url").isEmpty())throw new IOException(stream.optString("error","Video no disponible"));
-                return ()->{if(active)play(stream,id);};
-            });
-            if(i==1){
-                if(marked)saved.edit().remove(id).apply();else saved.edit().putString(id,item.toString()).apply();
-                if(status.getText().toString().startsWith("Guardados  ·"))saved();
-                else status.setText(marked?"Video eliminado de guardados":"Video guardado");
-            }
-            if(i==2)list("Relacionados",()->plugin.suggestions(id));
-            if(i==3)list(item.optString("author"),()->plugin.channelVideos(channel));
-        }).show();
+        TubeUi.Menu menu=ui.new Menu("Opciones del video",item);
+        menu.add("Reproducir",PLAY,()->task("Preparando video…",()->{
+            JSONObject stream=new JSONObject(plugin.resolve(id));
+            if(stream.optString("url").isEmpty())throw new IOException(stream.optString("error","Video no disponible"));
+            return ()->{if(active)play(stream,id);};
+        }));
+        menu.add(marked?"Quitar de guardados":"Guardar para después",marked?REMOVE:SAVE,()->{
+            if(marked)saved.edit().remove(id).apply();else saved.edit().putString(id,item.toString()).apply();
+            if(tab==BOOKMARKS)saved();
+            else status.setText(marked?"Video eliminado de guardados":"Video guardado");
+        });
+        menu.add("Videos relacionados",MORE,()->list("Relacionados",DETAIL,()->plugin.suggestions(id)));
+        if(!channel.isEmpty())menu.add("Ver canal",CHANNEL,()->list(item.optString("author"),DETAIL,()->plugin.channelVideos(channel)));
+        menu.show();
     }
     private void play(JSONObject stream,String id){
         try{
@@ -266,11 +275,13 @@ public final class TubeActivity extends Activity {
         }catch(Exception e){stopVideo();status.setText("Formato de video no disponible");}
     }
     private void stopVideo(){
-        if(video!=null){video.setPlayer(null);video=null;setContentView(root);grid.setSelection(selection);grid.requestFocus();status.setText("YouTube");}
+        if(video!=null){video.setPlayer(null);video=null;setContentView(root);grid.setSelection(selection);grid.requestFocus();count();}
         if(player!=null){player.release();player=null;}
     }
     @Override protected void onResume(){super.onResume();active=true;}
     @Override protected void onPause(){active=false;if(player!=null)player.pause();super.onPause();}
-    @Override public void onBackPressed(){if(video!=null)stopVideo();else super.onBackPressed();}
+    @Override public void onBackPressed(){if(video!=null)stopVideo();
+        else if(grid!=null&&grid.hasFocus())(tab==BOOKMARKS?savedTab:tab==FIND?searchTab:homeTab).requestFocus();
+        else super.onBackPressed();}
     @Override protected void onDestroy(){stopVideo();images.close();super.onDestroy();}
 }

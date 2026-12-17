@@ -16,6 +16,9 @@ import java.util.concurrent.ArrayBlockingQueue;
 import java.util.concurrent.TimeUnit;
 
 public final class ImageLoader {
+    private final int maxWidth;
+    public ImageLoader(){this(192);}
+    ImageLoader(int width){maxWidth=width;}
     private final LruCache<String, Bitmap> cache = new LruCache<String, Bitmap>(4 * 1024 * 1024) {
         @Override protected int sizeOf(String key, Bitmap value) { return value.getByteCount(); }
     };
@@ -41,7 +44,7 @@ public final class ImageLoader {
                 }
                 BitmapFactory.Options bounds=new BitmapFactory.Options(); bounds.inJustDecodeBounds=true; BitmapFactory.decodeByteArray(bytes,0,bytes.length,bounds);
                 if(bounds.outWidth<=0||bounds.outHeight<=0)return;
-                int sample=1; while(bounds.outWidth/sample>192 || bounds.outHeight/sample>120) sample*=2;
+                int sample=1; while(bounds.outWidth/sample>maxWidth || bounds.outHeight/sample>maxWidth*5/8) sample*=2;
                 BitmapFactory.Options opts=new BitmapFactory.Options(); opts.inSampleSize=sample; opts.inPreferredConfig=Bitmap.Config.ARGB_8888;
                 Bitmap bmp=BitmapFactory.decodeByteArray(bytes,0,bytes.length,opts);
                 if(bmp!=null&&!closed){cache.put(url,bmp); view.post(() -> { if(!closed&&url.equals(view.getTag())) view.setImageBitmap(bmp); });}
