@@ -19,7 +19,7 @@ public final class Probe extends android.app.Activity {
         super.onCreate(state);
         new Thread(()->{
             try{
-                File dir=getFilesDir();
+                File dir=getFilesDir().getCanonicalFile();
                 for(String name:new String[]{"plugin.dex","libj2v8.so"}){
                     File f=new File(dir,name);
                     try(InputStream in=getAssets().open(name)){copy(in,f);}
@@ -31,6 +31,7 @@ public final class Probe extends android.app.Activity {
                         if(!e.isDirectory()&&f.getCanonicalPath().startsWith(dir+"/assets/"))copy(z,f);
                     }
                 }
+                if(!new File(dir,"assets/potokennp2/po_token2.html").isFile())throw new IOException("Missing test asset");
                 ClassLoader loader=new DexClassLoader(new File(dir,"plugin.dex").getPath(),getCodeCacheDir().getPath(),dir.getPath(),getClassLoader());
                 IYouTubePlugin plugin=(IYouTubePlugin)loader.loadClass("com.infomak.moai.tube.MoaiTubePlugin").getDeclaredConstructor().newInstance();
                 plugin.init(getApplicationContext(),dir);
