@@ -1,11 +1,11 @@
 # MOAI GAMER para Android TV
 
-## Descargas de prueba v0.1.116
+## Descargas de prueba v0.1.117
 
 | Edición | Compatibilidad de Android | Canal |
 | --- | --- | --- |
-| [ARM32](https://github.com/Ferdinando789/MOAI-GAMER/releases/download/v0.1.116-arm32-test/MOAI-GAMER-v0.1.116-FULL.apk) | armeabi-v7a | [32 bits](updates/latest.json) |
-| [ARM64](https://github.com/Ferdinando789/MOAI-GAMER/releases/download/v0.1.116-arm64-test/MOAI-GAMER-v0.1.116-ARM64.apk) | arm64-v8a | [64 bits](updates/latest-arm64.json) |
+| [ARM32](https://github.com/Ferdinando789/MOAI-GAMER/releases/download/v0.1.117-arm32-test/MOAI-GAMER-v0.1.117-FULL.apk) | armeabi-v7a | [32 bits](updates/latest.json) |
+| [ARM64](https://github.com/Ferdinando789/MOAI-GAMER/releases/download/v0.1.117-arm64-test/MOAI-GAMER-v0.1.117-ARM64.apk) | arm64-v8a | [64 bits](updates/latest-arm64.json) |
 
 Requiere Android 7 o superior. Elegí según las aplicaciones que admite Android. Algunos TV Box con procesador de 64 bits ejecutan Android de 32 bits. Las instalaciones anteriores siguen en ARM32. Para cambiar a ARM64 en un equipo compatible instalá manualmente esa edición. Ambas usan el mismo paquete y no se instalan en paralelo.
 
@@ -26,6 +26,14 @@ Si todavía no tenés el complemento, entrá a **YouTube → Descargar y abrir**
 
 Al actualizar MOAI sobre la misma arquitectura se conserva el plugin. **YouTube → Plugin → Buscar actualización** consulta el [canal independiente](updates/moai-tube.json). Descarga el complemento solo si hay una versión aprobada más nueva. **Reparar** fuerza una descarga. Borrar los datos, desinstalar o cambiar la arquitectura puede requerir otra descarga.
 
+### MOAI Kids · prueba en v0.1.117
+
+Entrá en **YouTube → MOAI Kids**. Si no tenés un PIN de adultos, crealo y volvé a elegir MOAI Kids. Ingresá el PIN y elegí 15, 30 o 60 minutos. El reloj corre incluso durante pausas. Al vencer, se detiene la reproducción y se pide el PIN para salir de la sección. El PIN protege el modo dentro de MOAI y no bloquea Android ni otras aplicaciones.
+
+**Secciones** muestra las categorías devueltas por el catálogo infantil. No hay búsqueda general, canales, videos relacionados ni vivos. Los favoritos, el historial y el progreso están separados. Solo se muestran videos presentes en la consulta infantil actual, por lo que un favorito puede desaparecer cuando cambia la portada.
+
+Es una integración independiente para usar con supervisión adulta. No replica todas las protecciones de la app oficial. La [prueba sin cuenta](https://github.com/Ferdinando789/MOAI-GAMER/actions/runs/50328648135) utilizó Android 11 AOSP y Moai Tube 1.0.14. Otras versiones del plugin requieren validación. Si el catálogo falla, podés reintentar o salir con el PIN.
+
 ### Flycast opcional
 
 Al iniciar un juego de Flycast por primera vez, elegí **Descargar y jugar**. También podés usar **Arcade → Flycast → Núcleo**. ARM32 descarga 39,5 MB y requiere 175 MB libres durante la preparación. ARM64 descarga 36,3 MB de Flycast 2.7 oficial y requiere 70 MB libres. Solo se extraen las bibliotecas correspondientes. Al cambiar de arquitectura, necesitás descargar los motores compatibles una vez.
@@ -38,7 +46,7 @@ Con la opción **Buscar y descargar automáticamente** activada, la aplicación 
 
 ## Compilación
 
-El [flujo de compilación de la v0.1.116](.github/workflows/build-v0116.yml) parte de [la base Android](source/android) y ejecuta los scripts de [integración](source/integration). Los valores originales de la base se sustituyen durante el proceso. La compilación de ambas variantes usa Java 17, Gradle 8.11.1 y una revisión fija de Flycast. Se excluye XuPER.
+El [flujo de compilación de la v0.1.117](.github/workflows/build-v0117.yml) parte de [la base Android](source/android) y ejecuta los scripts de [integración](source/integration). Los valores originales de la base se sustituyen durante el proceso. La compilación de ambas variantes usa Java 17, Gradle 8.11.1 y una revisión fija de Flycast. Se excluye XuPER.
 
 El flujo aplica [el cliente del canal](tools/AppRelease.java), ejecuta las pruebas de actualizaciones y biblioteca Flycast, comprueba el paquete, la versión y la ausencia de núcleos incluidos y la reutilización del motor descargado, y compara el certificado con la APK publicada de la v0.1.110 antes de entregar el artefacto.
 
@@ -48,6 +56,6 @@ La compilación usa [los recursos y la firma cifrados](vault) de este repositori
 
 GitHub Actions utiliza el secreto de repositorio `MOAI_BUILD_KEY` para abrir ambos archivos mediante scrypt y AES-256-GCM. Guardá una copia segura de la clave fuera de GitHub. GitHub no permite volver a leer el secreto. Para cambiarlo hay que volver a cifrar ambos archivos con la clave nueva antes de sustituir el secreto. Nunca publiques la clave ni los archivos descifrados.
 
-Para comprobar el proceso, ejecutá **Compilar MOAI GAMER 0.1.116 ARM32 y ARM64** desde Actions en `main`. Se genera un artefacto por arquitectura. La ejecución no modifica Releases ni el canal de actualizaciones.
+Para comprobar el proceso, ejecutá **Compilar MOAI GAMER 0.1.117 ARM32 y ARM64** desde Actions en `main`. Se genera un artefacto por arquitectura. La ejecución no modifica Releases ni el canal de actualizaciones.
 
 Para versiones posteriores hay que incrementar la versión y el código, compilar, comprobar la firma y subir la APK ligera a Releases. Después ejecutar [Publicar canal de actualizaciones](.github/workflows/publish-auto-update.yml) desde main con la versión numérica y la arquitectura de destino, una vez por canal.
