@@ -9,9 +9,16 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 12
     steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
+      - name: Descargar código del commit exacto
+        run: |
+          set -euo pipefail
+          archive() {
+            curl --retry 5 --retry-all-errors -fsSL "https://codeload.github.com/$1/tar.gz/$2" -o /tmp/src.tar.gz
+            test "$(gzip -dc /tmp/src.tar.gz | git get-tar-commit-id; true)" = "$2"
+            mkdir -p "$3"
+            tar -xzf /tmp/src.tar.gz --strip-components=1 -C "$3"
+          }
+          archive "$GITHUB_REPOSITORY" "$GITHUB_SHA" .
       - name: Probar teclado y PIN en Android
         run: |
           set -euo pipefail
