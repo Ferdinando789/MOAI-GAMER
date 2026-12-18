@@ -90,6 +90,7 @@ final class HomeView extends FrameLayout implements WeatherStore.Listener {
     void picture(Canvas c,int i,int w,int h){
         if(art==null)return;
         int x=i<0?0:(i%2)*768,y=i<0?0:512+i/2*256;
+        p.setAlpha(255);
         c.drawBitmap(art,new Rect(x+2,y+2,x+(i<0?1536:768)-2,y+(i<0?512:256)-2),new Rect(0,0,w,h),p);
         p.setShader(new LinearGradient(0,0,w*.66f,0,0x99021022,0,Shader.TileMode.CLAMP));
         c.drawRect(0,0,w,h,p);p.setShader(null);
@@ -131,12 +132,19 @@ final class HomeView extends FrameLayout implements WeatherStore.Listener {
             text(c,"Promociones bancarias",3,28,23,292,WHITE);
             text(c,"Banco Provincia · Cuenta DNI",298,27,15,370,MUTED);
         });
-        new Tile("Ver todas",811,389,137,41,deals::all,c->text(c,"Ver todas  ›",18,27,17,109,MINT));
+        Tile allDeals=new Tile("Ver todas",811,389,137,41,deals::all,c->text(c,"Ver todas  ›",18,27,17,109,MINT));
         for(int i=0;i<3;i++){
             int n=i;
             offers[i]=new Tile("Beneficios",12+315*i,439,306,88,()->{
                 if(n<deals.items.size())deals.select(deals.items.get(n));else deals.all();
             },c->offer(c,n));
+        }
+        countries.setNextFocusRightId(climate.getId());
+        climate.setNextFocusLeftId(countries.getId());
+        climate.setNextFocusDownId(shortcuts[3].getId());
+        for(int i=0;i<4;i++){
+            shortcuts[i].setNextFocusUpId(i<3?countries.getId():climate.getId());
+            shortcuts[i].setNextFocusDownId(i==3?allDeals.getId():offers[i].getId());
         }
         countries.setNextFocusUpId(getChildAt(1).getId());
         countries.setNextFocusDownId(shortcuts[0].getId());
@@ -179,7 +187,7 @@ final class HomeView extends FrameLayout implements WeatherStore.Listener {
         WeatherStore.Sample s=weather.sample();
         long now=System.currentTimeMillis();
         boolean ready=weather.enabled()&&s!=null&&s.usable(now);
-        String city=weather.chosen()?weather.city().label.split(",")[0]:weather.automatic()?"Ubicación por IP":"Buenos Aires · predeterminada";
+        String city=weather.chosen()?weather.city().label.split(",")[0]:weather.automatic()?"Ubicación por IP":"Buenos Aires · OK para cambiar";
         text(c,weather.enabled()?city:"Clima desactivado",18,32,19,296,WHITE);
         if(ready){
             text(c,Math.round(s.temperature)+"°",15,94,57,183,WHITE);
@@ -190,13 +198,15 @@ final class HomeView extends FrameLayout implements WeatherStore.Listener {
         }
         p.setColor(0xff365066);p.setStrokeWidth(1);c.drawLine(17,132,312,132,p);
         int count=0;
+        SimpleDateFormat localHour=new SimpleDateFormat("HH 'h'",locale);
+        localHour.setTimeZone(weather.zone());
         if(ready){
             JSONArray hours=weather.hours();
             for(int i=0;i<hours.length()&&count<4;i++){
                 JSONArray hr=hours.optJSONArray(i);
                 if(hr==null||hr.optLong(0)<=now)continue;
                 int x=26+76*count++;
-                text(c,new SimpleDateFormat("HH 'h'",locale).format(new Date(hr.optLong(0))),x,156,14,51,MUTED);
+                text(c,localHour.format(new Date(hr.optLong(0))),x,156,14,51,MUTED);
                 sky(c,hr.optInt(2),hr.optInt(3)==1,x+14,176,.42f);
                 text(c,hr.optInt(1)+"°",x,211,18,52,WHITE);
             }
