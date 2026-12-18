@@ -36,7 +36,7 @@ public final class Probe extends android.app.Activity {
                 plugin.init(getApplicationContext(),dir);
                 Log.i("KidsProbe","initialized "+plugin.pluginVersion());
                 JSONArray rows=KidsCatalog.fetch(plugin).getJSONArray("rows");
-                Set<String> ids=new HashSet<>();
+                Set<String> ids=new LinkedHashSet<>();
                 for(int i=0;i<rows.length();i++){
                     JSONObject row=rows.getJSONObject(i);
                     JSONArray items=row.getJSONArray("items");
@@ -50,7 +50,18 @@ public final class Probe extends android.app.Activity {
                         }
                     }
                 }
-                Log.i("KidsProbe","RESULT videos="+ids.size());
+                Log.i("KidsProbe","catalog videos="+ids.size());
+                int n=0;
+                for(String id:ids){
+                    if(n++>=3)break;
+                    JSONObject stream=new JSONObject(plugin.resolve(id));
+                    String url=stream.optString("url");
+                    boolean valid=id.equals(stream.optString("videoId"))&&!stream.optString("quality").equals("live")
+                        &&(url.startsWith("https://")||url.startsWith("file://"));
+                    Log.i("KidsProbe","sample "+id+" resolved="+valid);
+                    if(valid){Log.i("KidsProbe","RESULT videos="+ids.size());return;}
+                }
+                Log.i("KidsProbe","RESULT error");
             }catch(Throwable t){
                 for(int i=0;i<8&&t!=null;i++,t=t.getCause()){
                     Log.e("KidsProbe",t.getClass().getName()+" "+(t.getStackTrace().length>0?t.getStackTrace()[0]:""));
