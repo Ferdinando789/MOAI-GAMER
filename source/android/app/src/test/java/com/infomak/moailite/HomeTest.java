@@ -34,7 +34,8 @@ public class HomeTest {
         Shadows.shadowOf(android.os.Looper.getMainLooper()).idleFor(100,java.util.concurrent.TimeUnit.MILLISECONDS);
         v.focusHome();assertTrue(v.countries.hasFocus());assertNotNull(v.art);
         v.countries.performClick();v.climate.performClick();
-        for(int i=7;i<=10;i++)v.getChildAt(i).performClick();
+        assertEquals(v.shortcuts[0].getId(),v.countries.getNextFocusDownId());
+        for(View shortcut:v.shortcuts)shortcut.performClick();
         assertEquals(java.util.Arrays.asList("countries","weather","YouTube","MOAI Kids","Arcade","Dreamcast"),calls);
         v.close();
     }

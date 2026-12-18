@@ -17,6 +17,7 @@ final class HomeView extends FrameLayout implements WeatherStore.Listener {
     final HomeDeals deals;
     final Navigate nav;
     final Tile[] offers=new Tile[3];
+    final Tile[] shortcuts=new Tile[4];
     final Tile countries,climate,time;
     final Paint p=new Paint(Paint.ANTI_ALIAS_FLAG|Paint.FILTER_BITMAP_FLAG);
     final Typeface bold=Typeface.create("sans-serif",Typeface.BOLD);
@@ -122,7 +123,7 @@ final class HomeView extends FrameLayout implements WeatherStore.Listener {
         String[] games={"YouTube","MOAI Kids","Arcade","Dreamcast"};
         for(int i=0;i<4;i++){
             int index=i;
-            new Tile(games[i],12+i*236,295,228,86,()->nav.open(games[index]),c->{
+            shortcuts[i]=new Tile(games[i],12+i*236,295,228,86,()->nav.open(games[index]),c->{
                 picture(c,index,228,86);text(c,games[index],12,51,22,122,WHITE);
             });
         }
@@ -138,7 +139,7 @@ final class HomeView extends FrameLayout implements WeatherStore.Listener {
             },c->offer(c,n));
         }
         countries.setNextFocusUpId(getChildAt(1).getId());
-        countries.setNextFocusDownId(getChildAt(7).getId());
+        countries.setNextFocusDownId(shortcuts[0].getId());
     }
     void offer(Canvas c,int n){
         int color=new int[]{MINT,0xffffbd67,0xffde9aff}[n];
