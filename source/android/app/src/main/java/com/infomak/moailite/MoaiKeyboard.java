@@ -14,7 +14,7 @@ import java.util.function.Consumer;
 
 /** In-app TV keyboard. Only the input mode is persisted. */
 final class MoaiKeyboard {
-    private static final int CYAN=0xff52f6da, WHITE=0xfff3f8ff, INK=0xff081529;
+    private static final int BLUE=0xff0067b9, WHITE=0xffffffff, INK=0xff142a40;
     private static final String[] LETTERS={"1234567890","qwertyuiop","asdfghjklñ","zxcvbnm"};
     private static final String[] SYMBOLS={"áéíóúü¿?¡!",".,:;/@#%&+","()-_=*'$<>","[]{}|~\""};
     private static SharedPreferences prefs(Activity a){
@@ -63,31 +63,33 @@ final class MoaiKeyboard {
         host=a;
         pin=secure;
         DisplayMetrics m=a.getResources().getDisplayMetrics();
-        scale=Math.min(m.widthPixels/(pin?420f:860f),m.heightPixels/480f);
+        // On 16:9 televisions the search panel occupies 59% of the width.
+        // Keep a wider relative layout on narrow touch screens.
+        scale=Math.min(m.widthPixels/(pin?350f:562f),m.heightPixels/510f);
         dialog=new Dialog(a,android.R.style.Theme_Material_Dialog_NoActionBar);
         Window w=dialog.getWindow();
         w.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
-        w.setDimAmount(.78f);
+        w.setDimAmount(.48f);
         w.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN);
         if(pin)w.addFlags(WindowManager.LayoutParams.FLAG_SECURE);
         panel=new LinearLayout(a);
         panel.setOrientation(LinearLayout.VERTICAL);
-        panel.setPadding(u(18),u(14),u(18),u(14));
-        GradientDrawable bg=new GradientDrawable(GradientDrawable.Orientation.TL_BR,new int[]{0xff142b46,INK,0xff1e183b});
-        bg.setCornerRadius(u(20));
-        bg.setStroke(u(1),0xff41647e);
+        panel.setPadding(u(14),u(13),u(14),u(13));
+        GradientDrawable bg=new GradientDrawable(GradientDrawable.Orientation.TL_BR,new int[]{0xfaf8fbff,0xf5e6edf7,0xf5ccedef});
+        bg.setCornerRadius(u(24));
+        bg.setStroke(1,0xdaffffff);
         panel.setBackground(bg);
     }
     private int u(int n){return Math.max(1,Math.round(n*scale));}
     private GradientDrawable tile(int color,int border){
         GradientDrawable d=new GradientDrawable();
-        d.setColor(color);d.setStroke(u(1),border);d.setCornerRadius(u(9));
+        d.setColor(color);d.setStroke(1,border);d.setCornerRadius(u(13));
         return d;
     }
     private TextView label(String text,int size,int color){
         TextView t=new TextView(host);
         t.setSingleLine(true);t.setIncludeFontPadding(false);
-        t.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL));
+        t.setTypeface(Typeface.create("sans-serif",Typeface.NORMAL));
         t.setTextSize(TypedValue.COMPLEX_UNIT_PX,u(size));t.setTextColor(color);
         t.setText(text);t.setGravity(Gravity.CENTER);
         return t;
@@ -99,17 +101,19 @@ final class MoaiKeyboard {
         return r;
     }
     private TextView key(LinearLayout r,String name,float weight,boolean primary,Runnable action){
-        TextView t=label(name,weight==1?21:16,WHITE);
+        boolean letter=weight==1&&name.length()<=1;
+        TextView t=label(name,letter?16:13,INK);
+        if(primary)t.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL));
         int[] focus={android.R.attr.state_focused},press={android.R.attr.state_pressed},normal={};
         StateListDrawable states=new StateListDrawable();
-        states.addState(press,tile(WHITE,CYAN));
-        states.addState(focus,tile(CYAN,WHITE));
-        states.addState(normal,tile(primary?0xff6542cd:weight==1?0xff20344e:0xff30365a,primary?0xffad97ff:0xff425876));
+        states.addState(press,tile(0xff004887,BLUE));
+        states.addState(focus,tile(BLUE,0xff0056a8));
+        states.addState(normal,tile(primary?0xd9ffffff:0x70ffffff,0xaaffffff));
         t.setBackground(states);
-        t.setTextColor(new ColorStateList(new int[][]{press,focus,normal},new int[]{INK,INK,WHITE}));
+        t.setTextColor(new ColorStateList(new int[][]{press,focus,normal},new int[]{WHITE,WHITE,primary?0xff00509a:INK}));
         t.setFocusable(true);t.setOnClickListener(v->action.run());
         LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(0,-1,weight);
-        int g=u(3);p.setMargins(g,g,g,g);r.addView(t,p);
+        int g=u(2);p.setMargins(g,g,g,g);r.addView(t,p);
         return t;
     }
     private void labels(){
@@ -122,7 +126,7 @@ final class MoaiKeyboard {
     private void refresh(){
         if(pin){
             field.setText("● ● ● ● ● ● ● ●".substring(0,Math.max(0,buffer.length()*2-1)));
-        }else field.setText(buffer.toString()+"│");
+        }else field.setText(buffer.length()==0?"":buffer.toString()+"│");
     }
     private void add(String s){
         if(!pin||buffer.length()<8)buffer.append(s);
@@ -134,21 +138,21 @@ final class MoaiKeyboard {
     }
     private void digits(){
         for(String line:new String[]{"123","456","789"}){
-            LinearLayout r=row(54);
+            LinearLayout r=row(42);
             for(char c:line.toCharArray()){
                 String value=String.valueOf(c);
                 TextView k=key(r,value,1,false,()->add(value));
                 if(first==null)first=k;
             }
         }
-        LinearLayout r=row(54);
+        LinearLayout r=row(42);
         key(r,"Limpiar",1,false,()->{buffer.setLength(0);refresh();});
         key(r,"0",1,false,()->add("0"));
         key(r,"Borrar",1,false,this::erase);
     }
     private void alphabet(){
         for(int i=0;i<LETTERS.length;i++){
-            LinearLayout r=row(49);
+            LinearLayout r=row(38);
             if(i==3)shift=key(r,"",1.5f,false,()->{caps=!caps;labels();});
             for(int n=0;n<LETTERS[i].length();n++){
                 int index=chars.size();
@@ -157,46 +161,42 @@ final class MoaiKeyboard {
             if(i==3)key(r,"Borrar",1.5f,false,this::erase);
         }
         first=chars.get(10);
-        LinearLayout r=row(49);
+        LinearLayout r=row(38);
         layer=key(r,"",2,false,()->{symbols=!symbols;labels();});
         key(r,"Espacio",5,false,()->add(" "));
         key(r,"Borrar todo",3,false,()->{buffer.setLength(0);refresh();});
         labels();
     }
     private Dialog show(String title,String value,Runnable voice,Consumer<String> submit){
-        LinearLayout header=row(37);
-        TextView name=label(title,20,WHITE);
-        name.setGravity(Gravity.START|Gravity.CENTER_VERTICAL);
-        header.addView(name,new LinearLayout.LayoutParams(0,-1,1));
-        TextView brand=label(pin?"PIN":"MOAI  /  GAMER",13,CYAN);
-        brand.setLetterSpacing(.12f);header.addView(brand);
-        field=label("",23,WHITE);
-        field.setBackground(tile(0xff061326,0xff387d95));
-        field.setHint(pin?"4 a 8 dígitos":"");
-        field.setHintTextColor(0xffa9bdd8);
+        panel.addView(label(title,13,0xff41556c),-1,u(22));
+        field=label("",19,INK);
+        field.setBackground(tile(0x66ffffff,0x99ffffff));
+        field.setHint(pin?"4 a 8 dígitos":voice==null?"Escribí acá":
+                title.contains("YouTube")?"Video o canal":"Nombre del canal");
+        field.setHintTextColor(0xff374e65);
         field.setPadding(u(14),0,u(14),0);
         if(!pin){
-            field.setGravity(Gravity.CENTER_VERTICAL|Gravity.START);
+            field.setGravity(Gravity.CENTER);
             field.setEllipsize(android.text.TextUtils.TruncateAt.START);
             buffer.append(value);
         }
-        panel.addView(field,-1,u(48));
+        panel.addView(field,-1,u(39));
         refresh();
         row(8);
         if(pin)digits();else alphabet();
-        LinearLayout actions=row(53);
+        row(6);
+        LinearLayout actions=row(42);
         key(actions,"Cancelar",2,false,dialog::cancel);
         if(voice!=null)key(actions,"Buscar por voz",3,false,()->{dialog.dismiss();voice.run();});
         key(actions,voice==null?"Aceptar":"Buscar",3,true,()->{
             String result=buffer.toString();
             dialog.dismiss();submit.accept(result);
         });
-        panel.addView(label("Flechas   Mover      OK   Elegir      Atrás   Salir",12,0xffacc3df),-1,u(25));
         dialog.setContentView(panel);
         dialog.setOnKeyListener((d,code,event)->handle(code,event));
         dialog.show();
         Window w=dialog.getWindow();
-        w.setLayout(u(pin?378:802),WindowManager.LayoutParams.WRAP_CONTENT);
+        w.setLayout(u(pin?310:532),WindowManager.LayoutParams.WRAP_CONTENT);
         w.getDecorView().setSystemUiVisibility(host.getWindow().getDecorView().getSystemUiVisibility());
         first.requestFocusFromTouch();
         first.post(()->{if(dialog.isShowing())first.requestFocusFromTouch();});
