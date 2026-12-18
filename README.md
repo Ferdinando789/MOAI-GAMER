@@ -1,11 +1,11 @@
 # MOAI GAMER para Android TV
 
-## Descargas de prueba v0.1.115
+## Descargas de prueba v0.1.116
 
 | Edición | Compatibilidad de Android | Canal |
 | --- | --- | --- |
-| [ARM32](https://github.com/Ferdinando789/MOAI-GAMER/releases/download/v0.1.115-arm32-test/MOAI-GAMER-v0.1.115-FULL.apk) | armeabi-v7a | [32 bits](updates/latest.json) |
-| [ARM64](https://github.com/Ferdinando789/MOAI-GAMER/releases/download/v0.1.115-arm64-test/MOAI-GAMER-v0.1.115-ARM64.apk) | arm64-v8a | [64 bits](updates/latest-arm64.json) |
+| [ARM32](https://github.com/Ferdinando789/MOAI-GAMER/releases/download/v0.1.116-arm32-test/MOAI-GAMER-v0.1.116-FULL.apk) | armeabi-v7a | [32 bits](updates/latest.json) |
+| [ARM64](https://github.com/Ferdinando789/MOAI-GAMER/releases/download/v0.1.116-arm64-test/MOAI-GAMER-v0.1.116-ARM64.apk) | arm64-v8a | [64 bits](updates/latest-arm64.json) |
 
 Requiere Android 7 o superior. Elegí según las aplicaciones que admite Android. Algunos TV Box con procesador de 64 bits ejecutan Android de 32 bits. Las instalaciones anteriores siguen en ARM32. Para cambiar a ARM64 en un equipo compatible instalá manualmente esa edición. Ambas usan el mismo paquete y no se instalan en paralelo.
 
@@ -15,7 +15,12 @@ Actualizá sobre tu instalación sin desinstalar ni borrar los datos. Las versio
 
 ### YouTube opcional · Android 8 o superior
 
-En la v0.1.115, usá el menú lateral para ir a **Inicio**, **Buscar** o **Guardados**. Seleccioná un video con **OK** para ver su portada, título y opciones. Desde el reproductor, **Atrás** regresa a la selección. Desde la grilla, **Atrás** lleva al menú lateral.
+Al recorrer **Inicio** con la cruceta, la portada cambia con el video seleccionado. Pulsá **OK** para ver las opciones. Desde el reproductor, **Atrás** regresa a la selección. Desde la grilla, vuelve al menú lateral.
+
+- **Continuar** muestra videos pendientes. Elegí retomar desde el tiempo indicado o empezar de nuevo. El avance se guarda cada 15 segundos, al pausar y al salir. Los vivos y los videos terminados quedan fuera de esta lista.
+- **Historial** conserva hasta 150 videos en el dispositivo, del más reciente al más antiguo. **Borrar historial** también elimina el avance después de pedir confirmación. Los guardados y las suscripciones se conservan.
+- **Suscribirme** desde las opciones de un video guarda el canal sin cuenta de Google. En **Suscripciones** podés ver novedades. **Mis canales** permite abrir un canal o dejar de seguirlo.
+- **Buscar → Buscar por voz** usa el servicio de reconocimiento de Android en español de Argentina. Según el equipo, ese servicio puede procesar el audio en línea. Si no está disponible, usá el teclado.
 
 Si todavía no tenés el complemento, entrá a **YouTube → Descargar y abrir**. MOAI obtiene [Moai Tube de Darío](https://github.com/dariomadeira/moai_tube/releases/tag/v1.0.14) desde GitHub y verifica sus archivos. La primera descarga ocupa unos 28,2 MB en ARM32 o 36,1 MB en ARM64. Podés buscar, reproducir y guardar referencias a videos. Necesitás Internet para verlos.
 
@@ -33,7 +38,7 @@ Con la opción **Buscar y descargar automáticamente** activada, la aplicación 
 
 ## Compilación
 
-El [flujo de compilación de la v0.1.115](.github/workflows/build-v0115.yml) parte de [la base Android](source/android) y ejecuta los scripts de [integración](source/integration). Los valores originales de la base se sustituyen durante el proceso. La compilación de ambas variantes usa Java 17, Gradle 8.11.1 y una revisión fija de Flycast. Se excluye XuPER.
+El [flujo de compilación de la v0.1.116](.github/workflows/build-v0116.yml) parte de [la base Android](source/android) y ejecuta los scripts de [integración](source/integration). Los valores originales de la base se sustituyen durante el proceso. La compilación de ambas variantes usa Java 17, Gradle 8.11.1 y una revisión fija de Flycast. Se excluye XuPER.
 
 El flujo aplica [el cliente del canal](tools/AppRelease.java), ejecuta las pruebas de actualizaciones y biblioteca Flycast, comprueba el paquete, la versión y la ausencia de núcleos incluidos y la reutilización del motor descargado, y compara el certificado con la APK publicada de la v0.1.110 antes de entregar el artefacto.
 
@@ -43,6 +48,6 @@ La compilación usa [los recursos y la firma cifrados](vault) de este repositori
 
 GitHub Actions utiliza el secreto de repositorio `MOAI_BUILD_KEY` para abrir ambos archivos mediante scrypt y AES-256-GCM. Guardá una copia segura de la clave fuera de GitHub. GitHub no permite volver a leer el secreto. Para cambiarlo hay que volver a cifrar ambos archivos con la clave nueva antes de sustituir el secreto. Nunca publiques la clave ni los archivos descifrados.
 
-Para comprobar el proceso, ejecutá **Compilar MOAI GAMER 0.1.115 ARM32 y ARM64** desde Actions en `main`. Se genera un artefacto por arquitectura. La ejecución no modifica Releases ni el canal de actualizaciones.
+Para comprobar el proceso, ejecutá **Compilar MOAI GAMER 0.1.116 ARM32 y ARM64** desde Actions en `main`. Se genera un artefacto por arquitectura. La ejecución no modifica Releases ni el canal de actualizaciones.
 
 Para versiones posteriores hay que incrementar la versión y el código, compilar, comprobar la firma y subir la APK ligera a Releases. Después ejecutar [Publicar canal de actualizaciones](.github/workflows/publish-auto-update.yml) desde main con la versión numérica y la arquitectura de destino, una vez por canal.
