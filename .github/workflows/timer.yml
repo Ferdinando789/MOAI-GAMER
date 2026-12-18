@@ -1,0 +1,62 @@
+name: Control remoto · temporizador Kids
+on:
+  push:
+    branches: [test/timer-118]
+permissions:
+  contents: read
+jobs:
+  android:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Probar selección de duración en Android
+        run: |
+          set -euo pipefail
+          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$ANDROID_HOME/build-tools/35.0.0:$PATH"
+          sudo chmod 666 /dev/kvm
+          sdkmanager 'system-images;android-30;default;x86_64' 'emulator' > /tmp/sdk.log
+          export ANDROID_USER_HOME="$HOME/.android"
+          export ANDROID_AVD_HOME="$ANDROID_USER_HOME/avd"
+          mkdir -p "$ANDROID_AVD_HOME"
+          echo no | avdmanager create avd -n clean -k 'system-images;android-30;default;x86_64'
+          if ! test -s "$ANDROID_AVD_HOME/clean.ini"; then
+            ini=$(find "$HOME" /tmp /usr/local/lib/android -name clean.ini -print -quit)
+            test -n "$ini"
+            export ANDROID_AVD_HOME="$(dirname "$ini")"
+          fi
+          emulator -list-avds
+          adb start-server
+          emulator -avd clean -no-window -no-snapshot -noaudio -no-boot-anim -gpu swiftshader_indirect -wipe-data > /tmp/emulog 2>&1 &
+          pid=$!
+          sleep 3
+          kill -0 "$pid" || { tail -30 /tmp/emulog; exit 1; }
+          cp source/android/app/src/main/java/com/infomak/moailite/{TubeUi,ImageLoader,KidsSession}.java source/integration/library/MoaiArcadeUi.java tools/timer
+          cd tools/timer
+          echo '<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.infomak.timer"><uses-sdk android:minSdkVersion="26" android:targetSdkVersion="30"/><application><activity android:name="com.infomak.moailite.Probe" android:screenOrientation="landscape" android:exported="true"/></application></manifest>' > AndroidManifest.xml
+          curl -fsSL https://dl.google.com/dl/android/maven2/androidx/core/core/1.13.1/core-1.13.1.aar -o core.aar
+          unzip -q core.aar classes.jar
+          unzip -q classes.jar 'androidx/core/graphics/PathParser*.class'
+          mkdir classes
+          jarpath="$ANDROID_HOME/platforms/android-35/android.jar"
+          javac -source 8 -target 8 -cp "$jarpath:classes.jar" -d classes *.java
+          d8 --min-api 26 --lib "$jarpath" --output . $(find classes androidx -name '*.class')
+          aapt2 link -I "$jarpath" --manifest AndroidManifest.xml -o test.apk
+          zip -q test.apk classes.dex
+          zipalign -f 4 test.apk aligned.apk
+          keytool -genkeypair -keystore tmp.jks -storepass android -keypass android -alias probe -keyalg RSA -dname CN=Probe -validity 1
+          apksigner sign --ks tmp.jks --ks-pass pass:android aligned.apk
+          timeout 90 adb wait-for-device
+          timeout 120 bash -c 'until adb shell getprop sys.boot_completed | grep -q 1; do sleep 2; done'
+          adb install aligned.apk
+          adb shell input keyevent 82
+          adb shell am start -n com.infomak.timer/com.infomak.moailite.Probe
+          sleep 5
+          adb shell input keyevent 20 20 19 23
+          sleep 2
+          adb logcat -d -s TimerTest:I AndroidRuntime:E | tee /tmp/log
+          grep 'initial 15 minutos' /tmp/log
+          grep 'focus 60 minutos' /tmp/log
+          grep 'started 30' /tmp/log
