@@ -15,7 +15,7 @@ jobs:
       - name: Ejecutar Moai Tube en Android sin servicios de Google
         run: |
           set -euo pipefail
-          export PATH="$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$ANDROID_HOME/build-tools/35.0.0:$PATH"
+          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$ANDROID_HOME/build-tools/35.0.0:$PATH"
           sudo chmod 666 /dev/kvm
           sdkmanager 'system-images;android-30;default;x86_64' 'emulator' > /tmp/sdk.log
           echo no | avdmanager create avd -n clean -k 'system-images;android-30;default;x86_64'
