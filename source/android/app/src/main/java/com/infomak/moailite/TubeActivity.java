@@ -74,14 +74,14 @@ public final class TubeActivity extends Activity {
                 .setPositiveButton("Crear PIN",(d,w)->PinGate.configure(this)).setNegativeButton("Cancelar",null).show();
             return;
         }
-        PinGate.require(this,()->{
-            TubeUi.Menu m=ui.new Menu("MOAI Kids",null);
-            m.actions.addView(ui.label("Catálogo infantil de YouTube. Usalo con supervisión. El tiempo corre aunque pauses. Para salir se pide el PIN de MOAI.",16,MUTED,6));
-            for(int minutes:new int[]{15,30,60})m.add(minutes+" minutos",CLOCK,()->{
+        // Let the PIN window finish dismissing before the timer takes focus.
+        PinGate.require(this,()->root.post(()->{
+            if(isFinishing()||isDestroyed()||kids)return;
+            ui.kidsTimer(minutes->{
                 if(PinGate.configured(this)&&session.begin(minutes))recreate();
-            });
-            m.show();
-        });
+                else status.setText("No se pudo iniciar Kids. Revisá el PIN e intentá otra vez.");
+            }).show();
+        }));
     }
     private void leaveKids(){
         if(!PinGate.configured(this)){

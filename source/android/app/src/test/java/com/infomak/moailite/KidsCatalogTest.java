@@ -57,4 +57,43 @@ public class KidsCatalogTest {
         assertEquals(0,restored.remaining());assertTrue(restored.locked());
         assertFalse(restored.begin(30));assertTrue(restored.end());assertFalse(s.locked());
     }
+    private void press(android.app.Dialog dialog,int code){
+        dialog.dispatchKeyEvent(new android.view.KeyEvent(android.view.KeyEvent.ACTION_DOWN,code));
+        dialog.dispatchKeyEvent(new android.view.KeyEvent(android.view.KeyEvent.ACTION_UP,code));
+    }
+    @Test @Config(qualifiers="w960dp-h540dp-land-mdpi")
+    public void timerAfterPinUsesOnlyFocusableRows(){
+        android.app.Activity a=org.robolectric.Robolectric.buildActivity(android.app.Activity.class).setup().get();
+        ImageLoader loader=new ImageLoader();
+        try{
+            TubeUi ui=new TubeUi(a,loader);
+            int[] keys={android.view.KeyEvent.KEYCODE_DPAD_CENTER,android.view.KeyEvent.KEYCODE_ENTER,
+                android.view.KeyEvent.KEYCODE_BUTTON_A,android.view.KeyEvent.KEYCODE_DPAD_CENTER};
+            int[] times={15,30,60,0};
+            for(int row=0;row<times.length;row++){
+                KidsSession session=new KidsSession(a);
+                List<Integer> selected=new ArrayList<>();
+                TubeUi.Menu menu=ui.kidsTimer(n->{selected.add(n);assertTrue(session.begin(n));});
+                menu.show();
+                assertSame(menu.actions.getChildAt(2),menu.actions.findFocus());
+                assertEquals("15 minutos",((android.widget.TextView)menu.actions.findFocus()).getText().toString());
+                press(menu.dialog,android.view.KeyEvent.KEYCODE_DPAD_DOWN);
+                press(menu.dialog,android.view.KeyEvent.KEYCODE_DPAD_UP);
+                for(int i=0;i<row;i++)press(menu.dialog,android.view.KeyEvent.KEYCODE_DPAD_DOWN);
+                assertSame(menu.actions.getChildAt(2+row),menu.actions.findFocus());
+                press(menu.dialog,keys[row]);
+                assertFalse(menu.dialog.isShowing());
+                assertEquals(times[row]>0,session.locked());
+                if(row==3)assertTrue(selected.isEmpty());
+                else assertEquals(Collections.singletonList(times[row]),selected);
+                session.end();
+            }
+            TubeUi.Menu search=ui.new Menu("Buscar",null);
+            android.widget.EditText input=new android.widget.EditText(a);
+            search.actions.addView(input);
+            search.show();
+            assertTrue(input.hasFocus());
+            search.dialog.dismiss();
+        }finally{loader.close();a.finish();}
+    }
 }

@@ -180,6 +180,12 @@ final class TubeUi {
             if(!url.equals(photo.getTag()))images.load(url,photo);
         }
     }
+    Menu kidsTimer(java.util.function.IntConsumer start){
+        Menu m=new Menu("MOAI Kids",null);
+        m.actions.addView(label("Elegí el tiempo con las flechas y confirmá con OK. El tiempo corre aunque pauses. Se requiere supervisión y PIN para salir.",16,MUTED,6));
+        for(int minutes:new int[]{15,30,60})m.add(minutes+" minutos",CLOCK,()->start.accept(minutes));
+        return m;
+    }
     final class Menu {
         final Dialog dialog=new Dialog(a,android.R.style.Theme_Material_Dialog_NoActionBar);
         final LinearLayout actions=stack(true);
@@ -200,13 +206,53 @@ final class TubeUi {
             w.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
             w.setLayout(-1,-1);w.getDecorView().setSystemUiVisibility(a.getWindow().getDecorView().getSystemUiVisibility());
             overlay.setOnClickListener(v->dialog.dismiss());box.setClickable(true);
+            overlay.setFocusable(false);box.setFocusable(false);
         }
         void add(String title,String path,Runnable r){
             button(actions,title,path,()->{dialog.dismiss();r.run();});
         }
         void show(){
             add("Volver",BACK,()->{});
-            dialog.show();actions.getChildAt(1).requestFocus();
+            java.util.ArrayList<View> choices=new java.util.ArrayList<>();
+            for(int i=0;i<actions.getChildCount();i++){
+                View v=actions.getChildAt(i);
+                if(v.isFocusable()&&v.isEnabled()&&v.getVisibility()==View.VISIBLE)choices.add(v);
+            }
+            View first=choices.get(0);
+            if(!(first instanceof EditText)){
+                dialog.getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN);
+                dialog.setOnKeyListener(new android.content.DialogInterface.OnKeyListener(){
+                    private int pending=KeyEvent.KEYCODE_UNKNOWN;
+                    @Override public boolean onKey(android.content.DialogInterface d,int code,KeyEvent event){
+                        boolean up=code==KeyEvent.KEYCODE_DPAD_UP;
+                        boolean down=code==KeyEvent.KEYCODE_DPAD_DOWN;
+                        boolean ok=code==KeyEvent.KEYCODE_DPAD_CENTER||code==KeyEvent.KEYCODE_ENTER
+                            ||code==KeyEvent.KEYCODE_NUMPAD_ENTER||code==KeyEvent.KEYCODE_BUTTON_A;
+                        if(!up&&!down&&!ok)return false;
+                        int index=choices.indexOf(actions.findFocus());
+                        if(event.getAction()==KeyEvent.ACTION_DOWN){
+                            if(ok){
+                                if(event.getRepeatCount()==0)pending=code;
+                                if(index<0)first.requestFocusFromTouch();
+                            }else{
+                                pending=KeyEvent.KEYCODE_UNKNOWN;
+                                int next=index<0?0:Math.max(0,Math.min(choices.size()-1,index+(up?-1:1)));
+                                choices.get(next).requestFocusFromTouch();
+                            }
+                        }else if(ok&&event.getAction()==KeyEvent.ACTION_UP&&pending==code){
+                            pending=KeyEvent.KEYCODE_UNKNOWN;
+                            if(!event.isCanceled())choices.get(Math.max(index,0)).performClick();
+                        }
+                        return true;
+                    }
+                });
+            }
+            dialog.show();
+            if(first instanceof EditText)first.requestFocus();
+            else first.requestFocusFromTouch();
+            actions.post(()->{
+                if(dialog.isShowing()&&!actions.hasFocus())first.requestFocusFromTouch();
+            });
         }
     }
 }
