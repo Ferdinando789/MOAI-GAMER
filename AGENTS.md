@@ -21,14 +21,14 @@ Estas instrucciones se aplican a todo [Ferdinando789/MOAI-GAMER](https://github.
 
 MOAI GAMER es una aplicación Android TV para TV en vivo, YouTube opcional, FinalBurn Neo, Flycast y prueba de mandos. Conservá el foco visible, la navegación con cruceta, Aceptar y Atrás, la compatibilidad táctil y el regreso al menú. XuPER queda excluido. El proyecto se compila independientemente de MOAI-Lite-Deluxe.
 
-La referencia de esta guía es **v0.1.120**, código 120, Android 7 o superior (API 24). Ambas variantes comparten el identificador `com.infomak.moailite.flycastnative` y el certificado. Son alternativas de instalación. El espacio de nombres Java sigue siendo `com.infomak.moailite`.
+La referencia de esta guía es **v0.1.121**, código 121, Android 7 o superior (API 24). Ambas variantes comparten el identificador `com.infomak.moailite.flycastnative` y el certificado. Son alternativas de instalación. El espacio de nombres Java sigue siendo `com.infomak.moailite`.
 
 | Edición | ABI de Android | Canal en main | Etiqueta de Release | Archivo |
 | --- | --- | --- | --- | --- |
 | ARM32 | armeabi-v7a | [latest.json](updates/latest.json) | `v{versión}-arm32-test` | `MOAI-GAMER-v{versión}-FULL.apk` |
 | ARM64 | arm64-v8a | [latest-arm64.json](updates/latest-arm64.json) | `v{versión}-arm64-test` | `MOAI-GAMER-v{versión}-ARM64.apk` |
 
-Sustituí `{versión}` por un número como `0.1.120`. El sufijo histórico `FULL` permite que los clientes ARM32 anteriores reconozcan la actualización ligera. Conservá las URL que ya validan los clientes instalados. La actualización automática mantiene la arquitectura. Para pasar a ARM64 hay que instalar esa edición manualmente en un Android compatible. Un procesador de 64 bits puede ejecutar Android de 32 bits.
+Sustituí `{versión}` por un número como `0.1.121`. El sufijo histórico `FULL` permite que los clientes ARM32 anteriores reconozcan la actualización ligera. Conservá las URL que ya validan los clientes instalados. La actualización automática mantiene la arquitectura. Para pasar a ARM64 hay que instalar esa edición manualmente en un Android compatible. Un procesador de 64 bits puede ejecutar Android de 32 bits.
 
 ## Dónde hacer cada cambio
 
@@ -41,7 +41,7 @@ Sustituí `{versión}` por un número como `0.1.120`. El sufijo histórico `FULL
 | Variante final, FinalBurn Neo y canal por arquitectura | [tools/select_arm.py](tools/select_arm.py) y `ArcadeStore.java` |
 | Actualizaciones | [tools/AppRelease.java](tools/AppRelease.java), [tools/apply_update_channel.py](tools/apply_update_channel.py), `AppUpdates.java`, `AppUpdateActivity.java`, `MainActivity.java` y [updates](updates) |
 
-La base Android se transforma durante la compilación. Seguí el orden del [flujo de compilación](.github/workflows/build-v0120.yml). Se copian la base y la integración, se añaden los recursos privados y la revisión fijada de Flycast, y se aplican los scripts de integración, versión, actualización y arquitectura. El directorio temporal llamado `MoaiLiteDeluxe` es un nombre local del proceso.
+La base Android se transforma durante la compilación. Seguí el orden del [flujo de compilación](.github/workflows/build-v0121.yml). Se copian la base y la integración, se añaden los recursos privados y la revisión fijada de Flycast, y se aplican los scripts de integración, versión, actualización y arquitectura. El directorio temporal llamado `MoaiLiteDeluxe` es un nombre local del proceso.
 
 Editá la fuente o plantilla que produce el resultado final. Varios scripts copian clases completas o reemplazan texto exacto. Si cambiás esos fragmentos, revisá también sus reemplazos, aserciones y controles del flujo. Por ejemplo, el cliente final usa el archivo AppRelease de tools y ARM64 recibe cambios adicionales en select_arm.py. Los flujos de [archive/workflows](archive/workflows) son históricos.
 
@@ -52,6 +52,13 @@ Editá la fuente o plantilla que produce el resultado final. Varios scripts copi
 - Flycast se descarga con consentimiento al jugar o desde **Arcade → Flycast → Núcleo**. ARM32 usa el módulo `flycast-vulkan-arm32-r1` de 39,5 MB. ARM64 usa el paquete oficial [Flycast 2.7](https://github.com/flyinghead/flycast/releases/tag/v2.7) de 36,3 MB y extrae solo las bibliotecas ARM64.
 - Conservá el núcleo en `getNoBackupFilesDir()` bajo su propia revisión, independiente de `versionCode`. Reutilizá la copia válida sin red. Una actualización normal de la app no debe descargarla otra vez. Un cambio de arquitectura o motor, una eliminación o daños pueden requerir otra descarga.
 - Mantené HTTPS, los orígenes permitidos, los límites de tamaño, las huellas SHA-256 del paquete y de ambas bibliotecas, la preparación temporal y la verificación antes de cargar. Al cambiar un motor, revisá también la compatibilidad JNI, las licencias, la matriz de CI y las pruebas. Preservá juegos, partidas y preferencias.
+
+## Inicio de TV desde v0.1.121
+
+- Revisá `HomeView`, `MainActivity`, `WeatherStore`, `HomeDeals` y `assets/home121.png`. Conservá el control de activación, el bloqueo de Kids, la calibración y el arranque opcional en el último canal.
+- No solicites IP a ipwho.is sin activar la opción. La selección manual cancela la detección. Verificá red desconectada, respuesta inválida, vencimiento de pronóstico, horario por ciudad y cambios de ubicación.
+- Las promociones provienen de la web pública de Cuenta DNI y sus detalles por identificador. Comprobá las fechas, el identificador y el enlace del beneficio antes de mostrar porcentajes. Si cambia el sitio, revisá el lector y el acceso al banco. No solicites datos bancarios.
+- Probá Inicio → Países → Inicio con el control, la navegación por accesos, PIN, ofertas y actualización sobre la APK anterior. La prueba aislada en la rama `test/home-121` usa la vista de Inicio y registra los destinos de los botones sin abrir las demás actividades.
 
 ## Teclado desde v0.1.119
 
@@ -92,15 +99,15 @@ python tools/test_build_vault.py
 
 Usá `python3` o `py -3` según el equipo. La prueba del cifrado no sustituye la compilación Android. La base sola carece de los recursos privados y de la integración generada.
 
-Para compilar ambas variantes, usá GitHub Actions con el flujo vigente en la rama que contiene los cambios. El flujo v0.1.120 admite ejecución manual y pushes filtrados a `build/gamer-120`. Un push a otra rama puede no iniciarlo. Con GitHub CLI autenticado, reemplazá RAMA por una rama ya subida.
+Para compilar ambas variantes, usá GitHub Actions con el flujo vigente en la rama que contiene los cambios. El flujo v0.1.121 admite ejecución manual y pushes filtrados a `build/gamer-121`. Un push a otra rama puede no iniciarlo. Con GitHub CLI autenticado, reemplazá RAMA por una rama ya subida.
 
 ```sh
-gh workflow run build-v0120.yml --ref RAMA
-gh run list --workflow build-v0120.yml --branch RAMA --limit 3
+gh workflow run build-v0121.yml --ref RAMA
+gh run list --workflow build-v0121.yml --branch RAMA --limit 3
 gh run watch ID --exit-status
 ```
 
-Sustituí ID por la ejecución correspondiente al commit. CI usa Java 17, Gradle 8.11.1, SDK 35 y Python. Ejecuta `:app:assembleDebug` con la firma histórica y `:app:testDebugUnitTest` con filtros para `MoaiFlycastLibraryTest`, `AppUpdatesTest`, `FlycastPersistenceTest`, `TubeStoreTest`, `TubeLibraryTest`, `KidsCatalogTest` y `MoaiKeyboardTest`. Si agregás pruebas, incluí sus filtros. La prueba de persistencia usa el archivo real descargado por CI. Comprobá el resultado de los dos trabajos, el paquete, la versión, la ABI, el tamaño y el certificado de referencia de v0.1.110.
+Sustituí ID por la ejecución correspondiente al commit. CI usa Java 17, Gradle 8.11.1, SDK 35 y Python. Ejecuta `:app:assembleDebug` con la firma histórica y `:app:testDebugUnitTest` con filtros para `MoaiFlycastLibraryTest`, `AppUpdatesTest`, `FlycastPersistenceTest`, `TubeStoreTest`, `TubeLibraryTest`, `KidsCatalogTest`, `MoaiKeyboardTest` y `HomeTest`. Si agregás pruebas, incluí sus filtros. La prueba de persistencia usa el archivo real descargado por CI. Comprobá el resultado de los dos trabajos, el paquete, la versión, la ABI, el tamaño y el certificado de referencia de v0.1.110.
 
 En Android TV físico probá el inicio, TV, navegación, mandos, Arcade y la carga real de Flycast en ambas arquitecturas. Con un juego local, comprobá que funciona sin red después de reiniciar y de actualizar sobre una instalación anterior. Verificá que las partidas se conservan. Indicá qué pruebas se ejecutaron y cuáles siguen pendientes.
 
