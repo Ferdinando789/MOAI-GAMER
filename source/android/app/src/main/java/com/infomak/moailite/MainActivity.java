@@ -56,6 +56,11 @@ public class MainActivity extends Activity {
 
     @Override protected void onCreate(Bundle state){
         if(!ActivationState.activated(this)){super.onCreate(state);ActivationActivity.open(this);return;}
+        if(new KidsSession(this).locked()){
+            super.onCreate(state);
+            startActivity(new Intent(this,TubeActivity.class).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP));
+            finish();return;
+        }
         autoStart=state==null;
         if(state==null&&PinGate.configured(this))AppOptions.adult(this,false);
         if(state==null)Appearance.launch(this);
@@ -345,7 +350,11 @@ public class MainActivity extends Activity {
             ScreenCalibration.apply(this,findViewById(R.id.safeArea));if(!loadStarted)load();
         }
     }
-    @Override protected void onResume(){super.onResume();resumed=true;if(grid!=null){configureHeader();ScreenCalibration.apply(this,findViewById(R.id.safeArea));if(loaded)rebuild(false);AppUpdates updates=AppUpdates.get(this);updates.listen(updateReady);if(ScreenCalibration.configured(this)){updateReady.run();updates.checkStartup();}}}
+    @Override protected void onResume(){super.onResume();
+        if(!isFinishing()&&new KidsSession(this).locked()){
+            startActivity(new Intent(this,TubeActivity.class).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP));return;
+        }
+        resumed=true;if(grid!=null){configureHeader();ScreenCalibration.apply(this,findViewById(R.id.safeArea));if(loaded)rebuild(false);AppUpdates updates=AppUpdates.get(this);updates.listen(updateReady);if(ScreenCalibration.configured(this)){updateReady.run();updates.checkStartup();}}}
     @Override protected void onPause(){resumed=false;AppUpdates.get(this).unlisten(updateReady);if(updateDialog!=null)updateDialog.dismiss();super.onPause();}
     @Override public void onWindowFocusChanged(boolean focus){super.onWindowFocusChanged(focus);if(focus)ScreenCalibration.fullscreen(this);}
     @Override protected void onStart(){super.onStart();if(preview!=null)preview.start();}

@@ -49,17 +49,121 @@ public final class TubeActivity extends Activity {
     private int px(int n){return u(this,n);}
     private interface Job {Runnable run() throws Exception;}
 
+    private KidsSession session;
+    private boolean kids;
+    private KidsCatalog catalog;
+    private TextView kidsTime;
+    private final Runnable tick=new Runnable(){
+        @Override public void run(){
+            if(!kids||isFinishing()||isDestroyed())return;
+            long left=session.remaining();
+            if(left<=0){
+                stopVideo();
+                recreate();
+                return;
+            }
+            if(kidsTime!=null)kidsTime.setText("Quedan "+TubeUi.time(left+999));
+            timer.postDelayed(this,Math.min(1000,left));
+        }
+    };
+    private void enterKids(){
+        if(busy||kids)return;
+        if(!PinGate.configured(this)){
+            new AlertDialog.Builder(this).setTitle("Preparar MOAI Kids")
+                .setMessage("Creá el PIN de adultos de MOAI. Después volvé a Kids para elegir el tiempo. Necesitás el PIN para salir.")
+                .setPositiveButton("Crear PIN",(d,w)->PinGate.configure(this)).setNegativeButton("Cancelar",null).show();
+            return;
+        }
+        PinGate.require(this,()->{
+            TubeUi.Menu m=ui.new Menu("MOAI Kids",null);
+            m.actions.addView(ui.label("Catálogo infantil de YouTube. Usalo con supervisión. El tiempo corre aunque pauses. Para salir se pide el PIN de MOAI.",16,MUTED,6));
+            for(int minutes:new int[]{15,30,60})m.add(minutes+" minutos",CLOCK,()->{
+                if(PinGate.configured(this)&&session.begin(minutes))recreate();
+            });
+            m.show();
+        });
+    }
+    private void leaveKids(){
+        if(!PinGate.configured(this)){
+            PinGate.configure(this);
+            return;
+        }
+        PinGate.require(this,()->{
+            if(!session.end())return;
+            timer.removeCallbacks(tick);
+            startActivity(new Intent(this,MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP|Intent.FLAG_ACTIVITY_SINGLE_TOP));
+            finish();
+        });
+    }
+    private void kidsWelcome(){
+        root.setGravity(Gravity.CENTER);
+        LinearLayout panel=ui.stack(true);
+        panel.setBackground(ui.surface(0xff23305a,22));panel.setPadding(px(29),px(25),px(29),px(24));
+        root.addView(panel,px(495),-2);
+        panel.addView(ui.label("MOAI Kids",30,0xffffdd73,1));
+        boolean expired=session.remaining()==0;
+        status=ui.label(expired?"¡Terminó el tiempo! Pedile a un adulto que ingrese el PIN.":"Abriendo el catálogo infantil…",18,WHITE,3);
+        panel.addView(status,-1,px(88));
+        if(!expired)ui.button(panel,"Reintentar",REFRESH,this::loadKids);
+        ui.button(panel,"Salir con PIN",BACK,this::leaveKids).requestFocus();
+        if(!expired){
+            timer.post(tick);
+            loadKids();
+        }
+    }
+    private void loadKids(){
+        if(session.remaining()==0)return;
+        task("Buscando videos para vos…",()->{
+            IYouTubePlugin child=store.open(t->{});
+            KidsCatalog result=new KidsCatalog(KidsCatalog.fetch(child));
+            return ()->{
+                if(session.remaining()==0)return;
+                plugin=child;catalog=result;browse();
+            };
+        });
+    }
+    private void kidsRail(LinearLayout rail){
+        rail.addView(ui.label("MOAI Kids",28,0xffffdd73,1),-1,px(43));
+        kidsTime=ui.label("",16,ACCENT,1);
+        rail.addView(kidsTime,-1,px(26));
+        homeTab=ui.button(rail,"Para vos",HOME,()->show("Para vos",START,new ArrayList<>(catalog.allowed.values())));
+        searchTab=ui.button(rail,"Secciones",MORE,()->sections(0));
+        savedTab=ui.button(rail,"Favoritos",SAVE,this::saved);
+        historyTab=ui.button(rail,"Historial",CLOCK,()->history(false));
+        continueTab=ui.button(rail,"Continuar",PLAY,()->history(true));
+        ui.space(rail);
+        ui.button(rail,"Salir con PIN",BACK,this::leaveKids);
+    }
+    private void sections(int offset){
+        if(busy)return;
+        TubeUi.Menu menu=ui.new Menu("¿Qué querés ver?",null);
+        ArrayList<String> names=new ArrayList<>(catalog.sections.keySet());
+        for(int i=offset;i<Math.min(offset+5,names.size());i++){
+            String name=names.get(i);
+            menu.add(name,PLAY,()->show(name,FIND,catalog.sections.get(name)));
+        }
+        if(offset>0)menu.add("Anteriores",BACK,()->sections(offset-5));
+        if(offset+5<names.size())menu.add("Siguientes",MORE,()->sections(offset+5));
+        menu.show();
+    }
+    private boolean permitted(JSONObject item){
+        return !kids||session.remaining()>0&&catalog!=null&&catalog.permits(item);
+    }
+
     @Override public void onCreate(Bundle bundle){
         super.onCreate(bundle);
         ScreenCalibration.fullscreen(this);
         ui=new TubeUi(this,images);
-        library=new TubeLibrary(this);
+        session=new KidsSession(this);
+        kids=session.locked();
+        library=new TubeLibrary(this,kids);
         root=ui.stack(false);
-        root.setBackgroundColor(INK);
+        root.setBackgroundColor(kids?0xff14183a:INK);
         root.setPadding(Math.max(px(26),ScreenCalibration.horizontal(this)),Math.max(px(14),ScreenCalibration.vertical(this)),
             Math.max(px(26),ScreenCalibration.horizontal(this)),Math.max(px(14),ScreenCalibration.vertical(this)));
         setContentView(root);
         store=new TubeStore(getApplicationContext());
+        if(kids){kidsWelcome();return;}
         welcome();
         if(Build.VERSION.SDK_INT>=26&&!store.version().isEmpty())connect(false,false);
     }
@@ -97,7 +201,7 @@ public final class TubeActivity extends Activity {
                 runOnUiThread(()->{
                     busy=false;
                     if(isFinishing()||isDestroyed())return;
-                    status.setText(e instanceof IOException && e.getMessage()!=null?e.getMessage():
+                    status.setText(kids?"No pudimos cargar Kids. Revisá la conexión y Moai Tube 1.0.14.":e instanceof IOException && e.getMessage()!=null?e.getMessage():
                         "No se pudo completar la operación. Revisá Internet o actualizá Moai Tube.");
                 });
             }
@@ -120,16 +224,20 @@ public final class TubeActivity extends Activity {
         root.removeAllViews();root.setGravity(Gravity.CENTER_VERTICAL);
         LinearLayout rail=ui.stack(true);
         root.addView(rail,px(186),-1);
-        ui.logo(rail);rail.addView(new Space(this),1,px(8));
-        homeTab=ui.button(rail,"Inicio",HOME,()->list("Recomendados",START,()->plugin.home(null)));
-        searchTab=ui.button(rail,"Buscar",SEARCH,this::search);
-        continueTab=ui.button(rail,"Continuar",PLAY,()->history(true));
-        subsTab=ui.button(rail,"Suscripciones",FOLLOW,this::subscriptions);
-        historyTab=ui.button(rail,"Historial",CLOCK,()->history(false));
-        savedTab=ui.button(rail,"Guardados",SAVE,this::saved);
-        ui.space(rail);
-        ui.button(rail,"Plugin",TOOLS,this::manage);
-        ui.button(rail,"Volver",BACK,this::finish);
+        if(kids)kidsRail(rail);
+        else {
+            ui.logo(rail);rail.addView(new Space(this),1,px(8));
+            homeTab=ui.button(rail,"Inicio",HOME,()->list("Recomendados",START,()->plugin.home(null)));
+            searchTab=ui.button(rail,"Buscar",SEARCH,this::search);
+            continueTab=ui.button(rail,"Continuar",PLAY,()->history(true));
+            subsTab=ui.button(rail,"Suscripciones",FOLLOW,this::subscriptions);
+            historyTab=ui.button(rail,"Historial",CLOCK,()->history(false));
+            savedTab=ui.button(rail,"Guardados",SAVE,this::saved);
+            ui.button(rail,"MOAI Kids",STAR,this::enterKids).setActivated(true);
+            ui.space(rail);
+            ui.button(rail,"Plugin",TOOLS,this::manage);
+            ui.button(rail,"Volver",BACK,this::finish);
+        }
         root.addView(new Space(this),px(23),1);
         LinearLayout content=ui.stack(true);
         root.addView(content,new LinearLayout.LayoutParams(0,-1,1));
@@ -163,7 +271,8 @@ public final class TubeActivity extends Activity {
         status=ui.label("",14,ACCENT,2);status.setGravity(Gravity.CENTER_VERTICAL);
         content.addView(status,-1,px(36));
         homeTab.requestFocus();
-        list("Recomendados",START,()->plugin.home(null));
+        if(kids)show("Para vos",START,new ArrayList<>(catalog.allowed.values()));
+        else list("Recomendados",START,()->plugin.home(null));
     }
     private void manage(){
         if(busy)return;
@@ -221,16 +330,21 @@ public final class TubeActivity extends Activity {
         });
     }
     private void show(String title,int target,List<JSONObject> result){
+        if(kids){
+            if(catalog==null||session.remaining()==0)return;
+            result=catalog.filter(result);
+        }
         tab=target;heading.setText(title);
         items.clear();items.addAll(result);
         for(TextView t:new TextView[]{homeTab,savedTab,searchTab,continueTab,historyTab,subsTab})
-            t.setActivated(t==currentTab()&&tab!=DETAIL);
-        boolean tools=tab==HISTORY&&!items.isEmpty()||tab==SUBS&&!library.ids().isEmpty();
+            if(t!=null)t.setActivated(t==currentTab()&&tab!=DETAIL);
+        boolean tools=!kids&&(tab==HISTORY&&!items.isEmpty()||tab==SUBS&&!library.ids().isEmpty());
         extra.setText(tab==HISTORY?"Borrar historial":"Mis canales");
         extra.setVisibility(tools?View.VISIBLE:View.GONE);hint.setVisibility(tools?View.GONE:View.VISIBLE);
         feature.setVisibility((tab==START||tab==CONTINUE)&&!items.isEmpty()?View.VISIBLE:View.GONE);
         feature(0);
         empty.setText(tab==BOOKMARKS?"Todavía no guardaste videos. Elegí uno y usá Guardar para después.":"No encontramos videos.");
+        if(kids&&tab==BOOKMARKS)empty.setText("Elegí un video y usá Agregar a favoritos.");
         if(tab==CONTINUE)empty.setText("Los videos que dejes a medias aparecerán acá.");
         if(tab==HISTORY)empty.setText("Todavía no viste videos en este equipo.");
         if(tab==SUBS)empty.setText(library.ids().isEmpty()?"Elegí un video y seleccioná Suscribirme para seguir al canal.":"Sin novedades. Visitá Mis canales.");
@@ -251,9 +365,9 @@ public final class TubeActivity extends Activity {
         status.setText(items.isEmpty()?"":items.size()+(items.size()==1?" video":" videos"));
     }
     private void saved(){
-        list("Guardados",BOOKMARKS,()->{
+        list(kids?"Favoritos":"Guardados",BOOKMARKS,()->{
             JSONArray a=new JSONArray();
-            for(Object v:getSharedPreferences("tube-saved",0).getAll().values())a.put(new JSONObject((String)v));
+            for(Object v:getSharedPreferences(kids?"tube-kids-saved":"tube-saved",0).getAll().values())a.put(new JSONObject((String)v));
             return new JSONObject().put("items",a).toString();
         });
     }
@@ -278,7 +392,7 @@ public final class TubeActivity extends Activity {
     }
     @Override protected void onActivityResult(int request,int result,Intent data){
         super.onActivityResult(request,result,data);
-        if(request!=VOICE||isFinishing()||grid==null)return;
+        if(kids||request!=VOICE||isFinishing()||grid==null)return;
         String value=result==RESULT_OK?spoken(data):"";
         if(value.isEmpty()){search();return;}
         term=value;
@@ -357,6 +471,7 @@ public final class TubeActivity extends Activity {
         else status.setText(library.follows(id)?"Suscripción guardada en este equipo":"Suscripción eliminada");
     }
     private void resolve(JSONObject item,long start){
+        if(!permitted(item))return;
         String id=item.optString("videoId");
         task("Preparando video…",()->{
             JSONObject stream=new JSONObject(plugin.resolve(id));
@@ -378,25 +493,31 @@ public final class TubeActivity extends Activity {
             playing.optBoolean("live")||player.isCurrentMediaItemLive(),end||player.getPlaybackState()==Player.STATE_ENDED);
     }
     private void options(JSONObject item){
+        if(!permitted(item))return;
         String id=item.optString("videoId"),channel=item.optString("channelId");
-        android.content.SharedPreferences saved=getSharedPreferences("tube-saved",0);
+        android.content.SharedPreferences saved=getSharedPreferences(kids?"tube-kids-saved":"tube-saved",0);
         boolean marked=saved.contains(id);
         TubeUi.Menu menu=ui.new Menu("Opciones del video",item);
         long start=library.position(item);
         menu.add(start>0?"Continuar en "+TubeUi.time(start):"Reproducir",PLAY,()->resolve(item,start));
         if(start>0)menu.add("Desde el principio",REFRESH,()->resolve(item,0));
-        menu.add(library.follows(channel)?"Dejar de seguir":"Suscribirme",FOLLOW,()->follow(item));
-        menu.add(marked?"Quitar de guardados":"Guardar para después",marked?REMOVE:SAVE,()->{
+        if(!kids)menu.add(library.follows(channel)?"Dejar de seguir":"Suscribirme",FOLLOW,()->follow(item));
+        menu.add(kids?(marked?"Quitar de favoritos":"Agregar a favoritos"):(marked?"Quitar de guardados":"Guardar para después"),marked?REMOVE:SAVE,()->{
             if(marked)saved.edit().remove(id).apply();else saved.edit().putString(id,item.toString()).apply();
             if(tab==BOOKMARKS)saved();
             else status.setText(marked?"Video eliminado de guardados":"Video guardado");
         });
+        if(kids){menu.show();return;}
         menu.add("Videos relacionados",MORE,()->list("Relacionados",DETAIL,()->plugin.suggestions(id)));
         if(!channel.isEmpty())menu.add("Ver canal",CHANNEL,()->list(item.optString("author"),DETAIL,()->plugin.channelVideos(channel)));
         menu.show();
     }
     private void play(JSONObject stream,JSONObject source,long start){
+        if(!permitted(source))return;
         String id=source.optString("videoId");
+        if(kids&&(!id.equals(stream.optString("videoId"))||"live".equals(stream.optString("quality")))){
+            status.setText("Este video no está disponible en Kids.");return;
+        }
         try{
             Uri uri=Uri.parse(stream.getString("url"));
             String kind=stream.optString("kind");
@@ -430,6 +551,9 @@ public final class TubeActivity extends Activity {
                     else record(false);
                 }
                 @Override public void onPlaybackStateChanged(int state){
+                    if(kids&&state==Player.STATE_READY&&player!=null&&player.isCurrentMediaItemLive()){
+                        stopVideo();status.setText("Los vivos están desactivados en Kids.");return;
+                    }
                     if(state==Player.STATE_ENDED)record(true);
                 }
                 @Override public void onPlayerError(PlaybackException error){stopVideo();status.setText("No se pudo reproducir el video. Probá otro o revisá el plugin.");}
@@ -461,6 +585,7 @@ public final class TubeActivity extends Activity {
     @Override protected void onPause(){active=false;record(false);if(player!=null)player.pause();super.onPause();}
     @Override public void onBackPressed(){if(video!=null)stopVideo();
         else if(grid!=null&&grid.hasFocus())currentTab().requestFocus();
+        else if(kids)leaveKids();
         else super.onBackPressed();}
-    @Override protected void onDestroy(){stopVideo();images.close();super.onDestroy();}
+    @Override protected void onDestroy(){timer.removeCallbacks(tick);stopVideo();images.close();super.onDestroy();}
 }

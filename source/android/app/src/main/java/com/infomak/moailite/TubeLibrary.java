@@ -11,9 +11,11 @@ final class TubeLibrary {
     static final int LIMIT=150;
     private final LinkedHashMap<String,JSONObject> recent=new LinkedHashMap<>();
 
-    TubeLibrary(Context c){
-        history=c.getSharedPreferences("tube-history",0);
-        channels=c.getSharedPreferences("tube-channels",0);
+    TubeLibrary(Context c){this(c,false);}
+    TubeLibrary(Context c,boolean kids){
+        String prefix=kids?"tube-kids-":"tube-";
+        history=c.getSharedPreferences(prefix+"history",0);
+        channels=c.getSharedPreferences(prefix+"channels",0);
         JSONArray rows;
         try{rows=new JSONArray(history.getString("videos","[]"));}
         catch(JSONException e){rows=new JSONArray();}
