@@ -61,6 +61,7 @@ final class WeatherStore {
             });
         });
     }
+    TimeZone zone(){return TimeZone.getTimeZone(prefs.getString("zone",TimeZone.getDefault().getID()));}
     JSONArray hours(){
         try{return new JSONArray(prefs.getString("forecast","[]"));}catch(Exception e){return new JSONArray();}
     }
@@ -110,11 +111,13 @@ final class WeatherStore {
         if(!force&&s!=null&&s.usable(now)&&now>=s.fetched&&now-s.fetched<REFRESH_MS)return;
         if(lastAttempt>0&&now>=lastAttempt&&now-lastAttempt<(force?60_000L:RETRY_MS))return;
         City requested=city();lastAttempt=now;busy=true;notifyChanged();
-        worker.execute(()->{Sample result=null;String failure="";String hours="[]";try{
+        worker.execute(()->{Sample result=null;String failure="";String hours="[]",zoneId=TimeZone.getDefault().getID();try{
                 String json=transport.read(forecastUrl(requested));
                 result=parse(json,requested,System.currentTimeMillis());
-                hours=forecast(new JSONObject(json),result.fetched).toString();}catch(Exception e){failure="No se pudo actualizar";}
-            final String next=hours;final Sample received=result;final String message=failure;main.post(()->{busy=false;if(!requested.key().equals(city().key())){refresh(false);return;}if(!enabled())return;if(received!=null){cached=received;prefs.edit().putString("forecast",next).apply();save(received);error="";}else error=message;notifyChanged();});});
+                JSONObject response=new JSONObject(json);
+                zoneId=response.optString("timezone",zoneId);
+                hours=forecast(response,result.fetched).toString();}catch(Exception e){failure="No se pudo actualizar";}
+            final String next=hours,zoneName=zoneId;final Sample received=result;final String message=failure;main.post(()->{busy=false;if(!requested.key().equals(city().key())){refresh(false);return;}if(!enabled())return;if(received!=null){cached=received;prefs.edit().putString("forecast",next).putString("zone",zoneName).apply();save(received);error="";}else error=message;notifyChanged();});});
     }
     private void save(Sample s){try{JSONObject j=new JSONObject();j.put("t",s.temperature).put("code",s.code).put("day",s.day).put("observed",s.observed).put("fetched",s.fetched).put("city",s.cityKey);prefs.edit().putString("cache",j.toString()).apply();}catch(Exception ignored){}}
     static boolean valid(double lat,double lon){return Double.isFinite(lat)&&Double.isFinite(lon)&&lat>=-90&&lat<=90&&lon>=-180&&lon<=180;}
