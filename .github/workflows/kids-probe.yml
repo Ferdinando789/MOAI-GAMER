@@ -18,8 +18,21 @@ jobs:
           export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$ANDROID_HOME/build-tools/35.0.0:$PATH"
           sudo chmod 666 /dev/kvm
           sdkmanager 'system-images;android-30;default;x86_64' 'emulator' > /tmp/sdk.log
+          export ANDROID_USER_HOME="$HOME/.android"
+          export ANDROID_AVD_HOME="$ANDROID_USER_HOME/avd"
+          mkdir -p "$ANDROID_AVD_HOME"
           echo no | avdmanager create avd -n clean -k 'system-images;android-30;default;x86_64'
+          if ! test -s "$ANDROID_AVD_HOME/clean.ini"; then
+            ini=$(find "$HOME" /tmp /usr/local/lib/android -name clean.ini -print -quit)
+            test -n "$ini"
+            export ANDROID_AVD_HOME="$(dirname "$ini")"
+          fi
+          emulator -list-avds
+          adb start-server
           emulator -avd clean -no-window -no-snapshot -noaudio -no-boot-anim -gpu swiftshader_indirect -wipe-data > /tmp/emulog 2>&1 &
+          pid=$!
+          sleep 3
+          kill -0 "$pid" || { tail -30 /tmp/emulog; exit 1; }
           cp source/android/app/src/main/java/com/infomak/moai/tube/contract/IYouTubePlugin.java tools/kids-probe/
           cd tools/kids-probe
           mkdir assets classes
@@ -39,13 +52,14 @@ jobs:
           zipalign -f 4 test.apk aligned.apk
           keytool -genkeypair -keystore tmp.jks -storepass android -keypass android -alias probe -keyalg RSA -dname CN=Probe -validity 1
           apksigner sign --ks tmp.jks --ks-pass pass:android aligned.apk
-          timeout 150 adb wait-for-device || { tail /tmp/emulog; exit 1; }
+          timeout 60 adb wait-for-device || { tail /tmp/emulog; exit 1; }
           timeout 150 bash -c 'until adb shell getprop sys.boot_completed | grep -q 1; do sleep 2; done'
           adb install aligned.apk
           adb shell am start -n com.infomak.kidsprobe/com.infomak.moailite.Probe
           for i in {1..75}; do
             adb logcat -d -s KidsProbe:I > /tmp/output
             if grep -q RESULT /tmp/output; then break; fi
+            if grep -q initialized /tmp/output; then :; elif [[ "$i" -gt 12 ]]; then adb logcat -d -s AndroidRuntime:E | tail -20; break; fi
             sleep 2
           done
           cat /tmp/output
