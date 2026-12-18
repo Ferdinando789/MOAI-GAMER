@@ -54,12 +54,16 @@ public final class Probe extends android.app.Activity {
                 Log.i("KidsProbe","catalog videos="+ids.size());
                 int n=0;
                 for(String id:ids){
-                    if(n++>=3)break;
+                    if(n++>=5)break;
                     JSONObject stream=new JSONObject(plugin.resolve(id));
                     String url=stream.optString("url");
                     boolean valid=id.equals(stream.optString("videoId"))&&!stream.optString("quality").equals("live")
                         &&(url.startsWith("https://")||url.startsWith("file://"));
                     Log.i("KidsProbe","sample "+id+" resolved="+valid);
+                    if(!valid){
+                        String reason=stream.optString("error","").replaceAll("https?://[^ ]+", "URL");
+                        Log.i("KidsProbe","diagnostic idMatch="+id.equals(stream.optString("videoId"))+" urlPresent="+!url.isEmpty()+" reason="+reason.substring(0,Math.min(140,reason.length())));
+                    }
                     if(valid){Log.i("KidsProbe","RESULT videos="+ids.size());return;}
                 }
                 Log.i("KidsProbe","RESULT error");
