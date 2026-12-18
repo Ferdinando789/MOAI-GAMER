@@ -2,6 +2,8 @@
 
 ## Descargas de prueba v0.1.117
 
+**Estado de MOAI Kids.** El catálogo cargó sin cuenta. En la [prueba de reproducción en el emulador de GitHub](https://github.com/Ferdinando789/MOAI-GAMER/actions/runs/50330883575), YouTube exigió iniciar sesión para verificar que no era un bot en los cinco videos consultados. La reproducción sin cuenta en un televisor físico está pendiente de verificación.
+
 | Edición | Compatibilidad de Android | Canal |
 | --- | --- | --- |
 | [ARM32](https://github.com/Ferdinando789/MOAI-GAMER/releases/download/v0.1.117-arm32-test/MOAI-GAMER-v0.1.117-FULL.apk) | armeabi-v7a | [32 bits](updates/latest.json) |
