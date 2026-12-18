@@ -6,6 +6,7 @@
                     case "appearance":startActivityForResult(new Intent(MainActivity.this,AppearanceActivity.class),42);break;
                     case "weather":startActivity(new Intent(MainActivity.this,WeatherSettingsActivity.class));break;
                     case "guide":ToolsActivity.guide(MainActivity.this,visibleChannels());break;
+                    case "keyboard":MoaiKeyboard.settings(MainActivity.this);break;
                     case "favorites":showCollection("favorites");break;
                     case "recent":showCollection("recent");break;
                     case "tools":startActivityForResult(new Intent(MainActivity.this,ToolsActivity.class),43);break;

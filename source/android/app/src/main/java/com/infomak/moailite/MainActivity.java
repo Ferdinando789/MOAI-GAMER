@@ -121,7 +121,9 @@ public class MainActivity extends Activity {
         menu.setOnClickListener(v->showMenu());back.setOnClickListener(v->countries.focusSelected());
         home.setOnClickListener(v->chooseCountry(null));favorites.setOnClickListener(v->showCollection("favorites"));
         watch.setOnClickListener(v->{if(preview.current()!=null){List<PluginChannel> queue=browserChannels();boolean included=false;for(PluginChannel c:queue)if(c.getId().equals(preview.current().getId())){included=true;break;}open(preview.current(),included?queue:visibleChannels());}});
-        findViewById(R.id.searchButton).setOnClickListener(v->{search.setVisibility(search.getVisibility()==View.VISIBLE?View.GONE:View.VISIBLE);if(search.getVisibility()==View.VISIBLE)search.requestFocus();else{search.setQuery("",false);focusGrid();}});
+        findViewById(R.id.searchButton).setOnClickListener(v->{
+            if(MoaiKeyboard.enabled(this)){channelKeyboard();return;}
+            search.setVisibility(search.getVisibility()==View.VISIBLE?View.GONE:View.VISIBLE);if(search.getVisibility()==View.VISIBLE)search.requestFocus();else{search.setQuery("",false);focusGrid();}});
         previewFavorite.setOnClickListener(v->{if(preview.current()!=null){new ChannelMemory(this).toggle(preview.current());refreshFavorites();}});
         search.setOnQueryTextListener(new SearchView.OnQueryTextListener(){
             public boolean onQueryTextSubmit(String q){rebuild(true);return true;}
@@ -197,6 +199,25 @@ public class MainActivity extends Activity {
                 });
             }catch(Exception error){runOnUiThread(()->{if(!isDestroyed()&&request==browserRequest)status.setText("No se pudo preparar la lista: "+error.getClass().getSimpleName());});}
         });
+    }
+    private static final int CHANNEL_VOICE=719;
+    private void channelKeyboard(){
+        MoaiKeyboard.search(this,"Buscar canales",search.getQuery().toString(),()->{
+            try{
+                Intent intent=TubeActivity.voiceIntent().putExtra(android.speech.RecognizerIntent.EXTRA_PROMPT,"¿Qué canal querés buscar?");
+                startActivityForResult(intent,CHANNEL_VOICE);
+            }catch(android.content.ActivityNotFoundException|SecurityException e){
+                android.widget.Toast.makeText(this,"Reconocimiento de voz no disponible",android.widget.Toast.LENGTH_SHORT).show();
+                channelKeyboard();
+            }
+        },this::applyChannelQuery);
+    }
+    private void applyChannelQuery(String value){
+        changingView=true;
+        search.setQuery(value.trim(),false);
+        search.setVisibility(View.GONE);
+        changingView=false;
+        rebuild(true);
     }
     private void filter(){rebuild(false);}
     private void previewChannel(PluginChannel c,boolean immediate){
@@ -343,6 +364,12 @@ public class MainActivity extends Activity {
     }
     @Override protected void onActivityResult(int request,int result,Intent data){
         super.onActivityResult(request,result,data);
+        if(request==CHANNEL_VOICE){
+            if(search==null||isFinishing()||new KidsSession(this).locked())return;
+            String value=result==RESULT_OK?TubeActivity.spoken(data):"";
+            if(value.isEmpty())channelKeyboard();else applyChannelQuery(value);
+            return;
+        }
         if(request==70&&result==RESULT_OK&&data!=null){String tab=data.getStringExtra("tab");if("favorites".equals(tab))showCollection("favorites");else if("home".equals(tab))chooseCountry(null);else countries.focusSelected();return;}
         if(request==42||request==43){recreate();return;}
         if(request==CALIBRATE){

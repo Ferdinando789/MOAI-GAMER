@@ -92,7 +92,7 @@ final class FavoritesStrip {
         FavoriteGroups groups=new FavoriteGroups(activity);
         if(groups.names().size()>=40){Toast.makeText(activity,"Podés guardar hasta 40 grupos",Toast.LENGTH_SHORT).show();return;}
         if(favorites.isEmpty()){Toast.makeText(activity,"Agregá canales con el corazón antes de crear un grupo",Toast.LENGTH_LONG).show();return;}
-        EditText name=new EditText(activity);name.setSingleLine();name.setHint("Por ejemplo: Deportes");name.setFilters(new InputFilter[]{new InputFilter.LengthFilter(40)});
+        EditText name=new EditText(activity);MoaiKeyboard.bind(activity,name,"Nombre del grupo");name.setSingleLine();name.setHint("Por ejemplo: Deportes");name.setFilters(new InputFilter[]{new InputFilter.LengthFilter(40)});
         AlertDialog dialog=new AlertDialog.Builder(activity).setTitle("Crear grupo de favoritos").setView(name).setPositiveButton("Elegir canales",null).setNegativeButton("Cancelar",null).create();
         dialog.setOnShowListener(d->dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v->{
             String value=name.getText().toString().trim();if(value.isEmpty()||groups.names().contains(value)){name.setError("Escribí un nombre nuevo");return;}

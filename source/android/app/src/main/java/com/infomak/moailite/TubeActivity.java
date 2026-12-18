@@ -282,7 +282,16 @@ public final class TubeActivity extends Activity {
         menu.show();
     }
     private void search(){
-        if(busy)return;
+        if(busy||kids)return;
+        if(MoaiKeyboard.enabled(this)){
+            MoaiKeyboard.search(this,"Buscar en YouTube",term,this::voice,raw->{
+                String value=raw.trim();
+                if(kids||busy||value.isEmpty())return;
+                term=value;
+                list("Resultados para “"+value+"”",FIND,()->plugin.search(value));
+            });
+            return;
+        }
         TubeUi.Menu menu=ui.new Menu("Buscar en YouTube",null);
         EditText query=new EditText(this);
         query.setSingleLine();query.setTextColor(WHITE);query.setText(term);query.selectAll();

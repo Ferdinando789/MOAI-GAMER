@@ -157,3 +157,10 @@ p.write_text(s)
 # Apply the shared settings design after reconstructing the original sources.
 import subprocess
 subprocess.run([sys.executable,str(patch/"apply_settings.py"),str(root),str(patch)],check=True)
+
+# Preserve the vault's PIN verification, retry limits and hashing.
+pin=java/'PinGate.java'
+s=pin.read_text()
+marker='private static void ask(Activity a,String title,Answer answer){'
+assert s.count(marker)==1, 'Check PIN entry signature'
+pin.write_text(s.replace(marker,marker+'if(MoaiKeyboard.enabled(a)){MoaiKeyboard.pin(a,title,answer::accept);return;}'))

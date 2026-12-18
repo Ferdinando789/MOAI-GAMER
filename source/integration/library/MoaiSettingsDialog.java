@@ -35,6 +35,7 @@ public final class MoaiSettingsDialog {
         row(left,leftRows,"appearance","Pantalla y apariencia","Colores, diseño y ajuste de pantalla",0xff71d1ff);
         row(left,leftRows,"weather","Hora y clima","Reloj y pronóstico en la pantalla principal",0xffffcc75);
         row(left,leftRows,"guide","Guía de programación","Consultá la programación de tus canales",0xffa395ff);
+        row(left,leftRows,"keyboard","Teclado","Automático, MOAI Gamer o Android",0xff52f6da);
         View adultRow=row(left,leftRows,"adult","Canales para adultos","Elegí qué contenido se muestra",0xff72dcbd);
         LinearLayout adultContent=(LinearLayout)adultRow;
         adultContent.removeViewAt(adultContent.getChildCount()-1);
@@ -88,6 +89,7 @@ public final class MoaiSettingsDialog {
             if(kind.equals("appearance")){c.drawRoundRect(2,3,22,17,2,2,p);c.drawLine(12,17,12,21,p);c.drawLine(7,21,17,21,p);}
             else if(kind.equals("favorites")){Path path=new Path();path.moveTo(12,21);path.cubicTo(-5,10,5,-1,12,6);path.cubicTo(19,-1,29,10,12,21);c.drawPath(path,p);}
             else if(kind.equals("weather")||kind.equals("recent")){c.drawCircle(12,12,9,p);c.drawLine(12,6,12,12,p);c.drawLine(12,12,16,14,p);}
+            else if(kind.equals("keyboard")){c.drawRoundRect(1,5,23,19,2,2,p);for(int y=9;y<=12;y+=3)for(int x=5;x<21;x+=4)c.drawPoint(x,y,p);c.drawLine(8,16,16,16,p);}
             else if(kind.equals("adult")){c.drawRoundRect(5,10,19,22,2,2,p);c.drawArc(8,2,16,15,180,180,false,p);c.drawCircle(12,15,1,p);c.drawLine(12,16,12,18,p);}
             else if(kind.equals("updates")){c.drawArc(3,3,21,21,40,285,false,p);c.drawLine(20,3,20,9,p);c.drawLine(20,9,14,9,p);c.drawLine(12,7,12,16,p);c.drawLine(9,13,12,16,p);c.drawLine(15,13,12,16,p);}
             else if(kind.equals("guide")||kind.equals("report")){c.drawRoundRect(4,2,20,22,2,2,p);for(int y=7;y<=17;y+=5)c.drawLine(8,y,16,y,p);}
