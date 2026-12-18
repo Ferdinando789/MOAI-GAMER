@@ -1,0 +1,67 @@
+name: Control remoto · Inicio MOAI
+on:
+  push:
+    branches: [test/home-121]
+permissions:
+  contents: read
+jobs:
+  android:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - name: Descargar código del commit exacto
+        run: |
+          set -euo pipefail
+          archive() {
+            curl --retry 5 --retry-all-errors -fsSL "https://codeload.github.com/$1/tar.gz/$2" -o /tmp/src.tar.gz
+            test "$(gzip -dc /tmp/src.tar.gz | git get-tar-commit-id; true)" = "$2"
+            mkdir -p "$3"
+            tar -xzf /tmp/src.tar.gz --strip-components=1 -C "$3"
+          }
+          archive "$GITHUB_REPOSITORY" "$GITHUB_SHA" .
+      - name: Probar Inicio y clima en Android
+        run: |
+          set -euo pipefail
+          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$ANDROID_HOME/build-tools/35.0.0:$PATH"
+          sudo chmod 666 /dev/kvm
+          sdkmanager 'system-images;android-30;default;x86_64' 'emulator' > /tmp/sdk.log
+          export ANDROID_USER_HOME="$HOME/.android"
+          export ANDROID_AVD_HOME="$ANDROID_USER_HOME/avd"
+          mkdir -p "$ANDROID_AVD_HOME"
+          echo no | avdmanager create avd -n clean -k 'system-images;android-30;default;x86_64'
+          if ! test -s "$ANDROID_AVD_HOME/clean.ini"; then
+            ini=$(find "$HOME" /tmp /usr/local/lib/android -name clean.ini -print -quit)
+            test -n "$ini"
+            export ANDROID_AVD_HOME="$(dirname "$ini")"
+          fi
+          emulator -list-avds
+          adb start-server
+          emulator -avd clean -no-window -no-snapshot -noaudio -no-boot-anim -gpu swiftshader_indirect -wipe-data > /tmp/emulog 2>&1 &
+          pid=$!
+          sleep 3
+          kill -0 "$pid" || { tail -30 /tmp/emulog; exit 1; }
+          cp source/android/app/src/main/java/com/infomak/moailite/{HomeView,HomeDeals,WeatherStore,ScreenCalibration}.java tools/home
+          cd tools/home
+          echo '<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.infomak.timer"><uses-permission android:name="android.permission.INTERNET"/><uses-sdk android:minSdkVersion="26" android:targetSdkVersion="30"/><application><activity android:name="com.infomak.moailite.Probe" android:screenOrientation="landscape" android:exported="true"/></application></manifest>' > AndroidManifest.xml
+          mkdir classes
+          jarpath="$ANDROID_HOME/platforms/android-35/android.jar"
+          javac -source 8 -target 8 -cp "$jarpath" -d classes *.java
+          d8 --min-api 26 --lib "$jarpath" --output . $(find classes -name '*.class')
+          aapt2 link -A ../../source/android/app/src/main/assets -I "$jarpath" --manifest AndroidManifest.xml -o test.apk
+          zip -q test.apk classes.dex
+          zipalign -f 4 test.apk aligned.apk
+          keytool -genkeypair -keystore tmp.jks -storepass android -keypass android -alias probe -keyalg RSA -dname CN=Probe -validity 1
+          apksigner sign --ks tmp.jks --ks-pass pass:android aligned.apk
+          timeout 90 adb wait-for-device
+          timeout 120 bash -c 'until adb shell getprop sys.boot_completed | grep -q 1; do sleep 2; done'
+          adb install aligned.apk
+          adb shell input keyevent 82
+          adb shell wm size 720x1280
+          adb shell am start -n com.infomak.timer/com.infomak.moailite.Probe
+          sleep 23
+          adb exec-out screencap -p > /tmp/keyboard.png
+          base64 -w 600 /tmp/keyboard.png | sed "s/^/TVSCREEN /"
+          adb shell input keyevent 23 22 23 21 20 23 22 23 22 23 22 23
+          sleep 2
+          adb logcat -d -s HomeTest:I AndroidRuntime:E | tee /tmp/log
+          for item in countries weather YouTube 'MOAI Kids' Arcade Dreamcast; do grep "selected=$item" /tmp/log; done
