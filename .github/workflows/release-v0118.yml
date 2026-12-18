@@ -1,0 +1,29 @@
+name: Publicar pruebas MOAI GAMER ARM32 y ARM64
+on:
+  push:
+    branches: [release/gamer-118]
+    paths: ['.github/workflows/release-v0118.yml']
+permissions:
+  actions: read
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    env:
+      GH_TOKEN: ${{ github.token }}
+      BUILD_RUN: '50333015916'
+      BUILD_SHA: 'f1deb0c49722dd6e7d599c5c5f18223ba8924529'
+    steps:
+      - name: Comprobar compilación y publicar por separado
+        run: |
+          set -euo pipefail
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$BUILD_RUN" | jq -e --arg sha "$BUILD_SHA" '.head_sha == $sha and .conclusion == "success" and .path == ".github/workflows/build-v0118.yml"'
+          for suffix in FULL ARM64; do
+            gh run download "$BUILD_RUN" -R "$GITHUB_REPOSITORY" -n "MOAI-GAMER-v0.1.118-$suffix"
+          done
+          sha256sum *.apk
+          for arch in arm32 arm64; do
+            suffix=FULL
+            if [[ "$arch" == arm64 ]]; then suffix=ARM64; fi
+            gh release create "v0.1.118-$arch-test" "MOAI-GAMER-v0.1.118-$suffix.apk" --repo "$GITHUB_REPOSITORY" --target "$BUILD_SHA" --prerelease --title "MOAI GAMER 0.1.118 · ${arch^^}" --notes "Edición de prueba ${arch^^}. Corrección del selector de tiempo de MOAI Kids tras el PIN. Se resalta 15 minutos al abrir. Usá arriba, abajo y OK. Requiere supervisión adulta. Es una integración independiente de la app oficial. Conservá la arquitectura al actualizar. Moai Tube requiere Android 8 o superior."
+          done
