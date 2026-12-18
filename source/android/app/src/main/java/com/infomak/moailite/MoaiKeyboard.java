@@ -198,8 +198,8 @@ final class MoaiKeyboard {
         Window w=dialog.getWindow();
         w.setLayout(u(pin?378:802),WindowManager.LayoutParams.WRAP_CONTENT);
         w.getDecorView().setSystemUiVisibility(host.getWindow().getDecorView().getSystemUiVisibility());
-        first.requestFocus();
-        first.post(()->{if(dialog.isShowing()&&dialog.getCurrentFocus()==null)first.requestFocusFromTouch();});
+        first.requestFocusFromTouch();
+        first.post(()->{if(dialog.isShowing())first.requestFocusFromTouch();});
         return dialog;
     }
     private boolean handle(int code,KeyEvent event){
