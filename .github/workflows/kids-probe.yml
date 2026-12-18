@@ -59,6 +59,10 @@ jobs:
           for i in {1..75}; do
             adb logcat -d -s KidsProbe:I > /tmp/output
             if grep -q RESULT /tmp/output; then break; fi
+            if adb logcat -d -s AndroidRuntime:E | grep -q "FATAL EXCEPTION"; then
+              adb logcat -d -s AndroidRuntime:E | sed -E 's|https?://[^ ]+|URL|g' | tail -45
+              break
+            fi
             if grep -q initialized /tmp/output; then :; elif [[ "$i" -gt 12 ]]; then adb logcat -d -s AndroidRuntime:E | tail -20; break; fi
             sleep 2
           done
