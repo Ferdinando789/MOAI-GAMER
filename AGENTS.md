@@ -21,14 +21,14 @@ Estas instrucciones se aplican a todo [Ferdinando789/MOAI-GAMER](https://github.
 
 MOAI GAMER es una aplicación Android TV para TV en vivo, YouTube opcional, FinalBurn Neo, Flycast y prueba de mandos. Conservá el foco visible, la navegación con cruceta, Aceptar y Atrás, la compatibilidad táctil y el regreso al menú. XuPER queda excluido. El proyecto se compila independientemente de MOAI-Lite-Deluxe.
 
-La referencia de esta guía es **v0.1.119**, código 119, Android 7 o superior (API 24). Ambas variantes comparten el identificador `com.infomak.moailite.flycastnative` y el certificado. Son alternativas de instalación. El espacio de nombres Java sigue siendo `com.infomak.moailite`.
+La referencia de esta guía es **v0.1.120**, código 120, Android 7 o superior (API 24). Ambas variantes comparten el identificador `com.infomak.moailite.flycastnative` y el certificado. Son alternativas de instalación. El espacio de nombres Java sigue siendo `com.infomak.moailite`.
 
 | Edición | ABI de Android | Canal en main | Etiqueta de Release | Archivo |
 | --- | --- | --- | --- | --- |
 | ARM32 | armeabi-v7a | [latest.json](updates/latest.json) | `v{versión}-arm32-test` | `MOAI-GAMER-v{versión}-FULL.apk` |
 | ARM64 | arm64-v8a | [latest-arm64.json](updates/latest-arm64.json) | `v{versión}-arm64-test` | `MOAI-GAMER-v{versión}-ARM64.apk` |
 
-Sustituí `{versión}` por un número como `0.1.119`. El sufijo histórico `FULL` permite que los clientes ARM32 anteriores reconozcan la actualización ligera. Conservá las URL que ya validan los clientes instalados. La actualización automática mantiene la arquitectura. Para pasar a ARM64 hay que instalar esa edición manualmente en un Android compatible. Un procesador de 64 bits puede ejecutar Android de 32 bits.
+Sustituí `{versión}` por un número como `0.1.120`. El sufijo histórico `FULL` permite que los clientes ARM32 anteriores reconozcan la actualización ligera. Conservá las URL que ya validan los clientes instalados. La actualización automática mantiene la arquitectura. Para pasar a ARM64 hay que instalar esa edición manualmente en un Android compatible. Un procesador de 64 bits puede ejecutar Android de 32 bits.
 
 ## Dónde hacer cada cambio
 
@@ -41,7 +41,7 @@ Sustituí `{versión}` por un número como `0.1.119`. El sufijo histórico `FULL
 | Variante final, FinalBurn Neo y canal por arquitectura | [tools/select_arm.py](tools/select_arm.py) y `ArcadeStore.java` |
 | Actualizaciones | [tools/AppRelease.java](tools/AppRelease.java), [tools/apply_update_channel.py](tools/apply_update_channel.py), `AppUpdates.java`, `AppUpdateActivity.java`, `MainActivity.java` y [updates](updates) |
 
-La base Android se transforma durante la compilación. Seguí el orden del [flujo de compilación](.github/workflows/build-v0119.yml). Se copian la base y la integración, se añaden los recursos privados y la revisión fijada de Flycast, y se aplican los scripts de integración, versión, actualización y arquitectura. El directorio temporal llamado `MoaiLiteDeluxe` es un nombre local del proceso.
+La base Android se transforma durante la compilación. Seguí el orden del [flujo de compilación](.github/workflows/build-v0120.yml). Se copian la base y la integración, se añaden los recursos privados y la revisión fijada de Flycast, y se aplican los scripts de integración, versión, actualización y arquitectura. El directorio temporal llamado `MoaiLiteDeluxe` es un nombre local del proceso.
 
 Editá la fuente o plantilla que produce el resultado final. Varios scripts copian clases completas o reemplazan texto exacto. Si cambiás esos fragmentos, revisá también sus reemplazos, aserciones y controles del flujo. Por ejemplo, el cliente final usa el archivo AppRelease de tools y ARM64 recibe cambios adicionales en select_arm.py. Los flujos de [archive/workflows](archive/workflows) son históricos.
 
@@ -54,6 +54,8 @@ Editá la fuente o plantilla que produce el resultado final. Varios scripts copi
 - Mantené HTTPS, los orígenes permitidos, los límites de tamaño, las huellas SHA-256 del paquete y de ambas bibliotecas, la preparación temporal y la verificación antes de cargar. Al cambiar un motor, revisá también la compatibilidad JNI, las licencias, la matriz de CI y las pruebas. Preservá juegos, partidas y preferencias.
 
 ## Teclado desde v0.1.119
+
+- Desde v0.1.120, comprobá que el panel ocupe cerca del 59 % del ancho en 16:9. La [prueba aislada con control remoto](https://github.com/Ferdinando789/MOAI-GAMER/actions/runs/50382138625) usa un fondo de prueba y valida el foco inicial, la escritura y el PIN.
 
 - `MoaiKeyboard.java` ofrece Automático, MOAI Gamer y Android. Verificá flechas, OK, Atrás, mando y táctil al editar canales, YouTube, ciudades, filtros y grupos. El dictado depende del servicio Android.
 - `apply_library.py` conecta el panel numérico con `PinGate`. Conservá la validación y los límites de intentos originales. No registres el PIN ni permitas voz, historial o búsquedas libres en Kids.
@@ -90,11 +92,11 @@ python tools/test_build_vault.py
 
 Usá `python3` o `py -3` según el equipo. La prueba del cifrado no sustituye la compilación Android. La base sola carece de los recursos privados y de la integración generada.
 
-Para compilar ambas variantes, usá GitHub Actions con el flujo vigente en la rama que contiene los cambios. El flujo v0.1.119 admite ejecución manual y pushes filtrados a `build/gamer-119`. Un push a otra rama puede no iniciarlo. Con GitHub CLI autenticado, reemplazá RAMA por una rama ya subida.
+Para compilar ambas variantes, usá GitHub Actions con el flujo vigente en la rama que contiene los cambios. El flujo v0.1.120 admite ejecución manual y pushes filtrados a `build/gamer-120`. Un push a otra rama puede no iniciarlo. Con GitHub CLI autenticado, reemplazá RAMA por una rama ya subida.
 
 ```sh
-gh workflow run build-v0119.yml --ref RAMA
-gh run list --workflow build-v0119.yml --branch RAMA --limit 3
+gh workflow run build-v0120.yml --ref RAMA
+gh run list --workflow build-v0120.yml --branch RAMA --limit 3
 gh run watch ID --exit-status
 ```
 
