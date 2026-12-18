@@ -46,7 +46,7 @@ final class FavoritesStrip {
         shown=new ArrayList<>(favorites);if(group!=null){Set<String> ids=groups.ids(group);shown.removeIf(c->!ids.contains(c.getId()));}
         page=Math.max(0,Math.min(page,Math.max(0,(shown.size()-1)/PAGE_SIZE)));
         ViewGroup.LayoutParams size=host.getLayoutParams();if(size!=null){boolean compact=activity.getResources().getConfiguration().screenHeightDp<480;size.height=dp(shown.isEmpty()?44:100);host.setLayoutParams(size);}
-        heading.setText((group==null?"Tus favoritos":group)+" · "+shown.size()+"  ▾");row.removeAllViews();
+        heading.setText((group==null?"Tus Favoritos":group)+" · "+shown.size()+"  ▾");row.removeAllViews();
         int start=page*PAGE_SIZE,end=Math.min(shown.size(),start+PAGE_SIZE);
         if(page>0)action("‹\nAnteriores",()->{page--;render();focusFirst();});
         for(int i=start;i<end;i++){

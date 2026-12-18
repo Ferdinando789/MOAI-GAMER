@@ -61,7 +61,7 @@ public class MainActivity extends Activity {
             startActivity(new Intent(this,TubeActivity.class).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP));
             finish();return;
         }
-        autoStart=state==null;
+        autoStart=state==null&&AppOptions.prefs(this).getBoolean("start_last",false);
         if(state==null&&PinGate.configured(this))AppOptions.adult(this,false);
         if(state==null)Appearance.launch(this);
         Appearance.theme(this);super.onCreate(state);
@@ -119,7 +119,7 @@ public class MainActivity extends Activity {
         findViewById(R.id.tubeButton).setOnClickListener(v->startActivity(new Intent(this,TubeActivity.class)));
         findViewById(R.id.arcadeButton).setOnClickListener(v->startActivityForResult(new Intent(this,ArcadeHubActivity.class),70));
         menu.setOnClickListener(v->showMenu());back.setOnClickListener(v->countries.focusSelected());
-        home.setOnClickListener(v->chooseCountry(null));favorites.setOnClickListener(v->showCollection("favorites"));
+        home.setOnClickListener(v->showDashboard());favorites.setOnClickListener(v->showCollection("favorites"));
         watch.setOnClickListener(v->{if(preview.current()!=null){List<PluginChannel> queue=browserChannels();boolean included=false;for(PluginChannel c:queue)if(c.getId().equals(preview.current().getId())){included=true;break;}open(preview.current(),included?queue:visibleChannels());}});
         findViewById(R.id.searchButton).setOnClickListener(v->{
             if(MoaiKeyboard.enabled(this)){channelKeyboard();return;}
@@ -138,9 +138,45 @@ public class MainActivity extends Activity {
             if(key==KeyEvent.KEYCODE_DPAD_DOWN&&position+columns>=grid.getCount()){favoritesStrip.focusFirst();return true;}
             return false;
         });
+        if(state==null?!autoStart:state.getBoolean("dashboard",true))showDashboard();
         rebuild(false);
         if(ScreenCalibration.configured(this))load();
         else if(state==null)startActivityForResult(new Intent(this,CalibrationActivity.class),CALIBRATE);
+    }
+    private HomeView dashboard;
+    private boolean atHome(){return dashboard!=null&&dashboard.getVisibility()==View.VISIBLE;}
+    private void showDashboard(){
+        autoStart=false;
+        clearPreview();
+        findViewById(R.id.safeArea).setVisibility(View.GONE);
+        if(dashboard==null){
+            dashboard=new HomeView(this,this::navigate);
+            addContentView(dashboard,new ViewGroup.LayoutParams(-1,-1));
+        }
+        dashboard.setVisibility(View.VISIBLE);
+        ScreenCalibration.apply(this,dashboard);
+        if(resumed)dashboard.start();
+        dashboard.post(()->{if(atHome())dashboard.focusHome();});
+    }
+    private void navigate(String section){
+        if(new KidsSession(this).locked()){
+            startActivity(new Intent(this,TubeActivity.class).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP));return;
+        }
+        switch(section){
+            case "favorites":
+            case "countries":
+                dashboard.stop();dashboard.setVisibility(View.GONE);
+                findViewById(R.id.safeArea).setVisibility(View.VISIBLE);
+                if(section.equals("favorites"))showCollection("favorites");
+                else chooseCountry(SidebarAdapter.collection(selectedCountry)?null:selectedCountry);
+                break;
+            case "settings":showMenu();break;
+            case "weather":startActivity(new Intent(this,WeatherSettingsActivity.class));break;
+            case "YouTube":
+            case "MOAI Kids":startActivity(new Intent(this,TubeActivity.class).putExtra("openKids",section.equals("MOAI Kids")));break;
+            case "Arcade":startActivityForResult(new Intent(this,ArcadeHubActivity.class),70);break;
+            case "Dreamcast":startActivity(new Intent(this,MoaiFlycastNativeActivity.class));break;
+        }
     }
     private void load(){
         if(loadStarted)return;loadStarted=true;status.setText("Actualizando canales…");
@@ -153,7 +189,7 @@ public class MainActivity extends Activity {
                 runOnUiThread(()->{
                     if(isFinishing()||isDestroyed())return;
                     all.clear();all.addAll(list);loaded=true;
-                    if(!manager.getWarning().isEmpty())new AlertDialog.Builder(this).setTitle("Extensiones").setMessage(manager.getWarning()).setPositiveButton("Continuar",null).show();
+                    if(!atHome()&&!manager.getWarning().isEmpty())new AlertDialog.Builder(this).setTitle("Extensiones").setMessage(manager.getWarning()).setPositiveButton("Continuar",null).show();
                     changingView=true;search.setQuery(pendingQuery,false);changingView=false;
                     rebuild(selectedCountry!=null);
                 });
@@ -190,7 +226,7 @@ public class MainActivity extends Activity {
                     empty.setText(!ready?"Cargando canales…":selectedCountry==null?"Elegí un país arriba":"No hay canales para esta búsqueda.");
                     if(preview.current()!=null){boolean keep=false;for(PluginChannel c:data.channels)if(c.getId().equals(preview.current().getId())){keep=true;break;}if(!keep)for(PluginChannel c:data.favorites)if(c.getId().equals(preview.current().getId())){keep=true;break;}if(!keep)clearPreview();}
                     updatePreviewButtons();
-                    if(focus||preview.current()==null&&!data.channels.isEmpty())focusGrid();
+                    if(!atHome()&&(focus||preview.current()==null&&!data.channels.isEmpty()))focusGrid();
                     if(ready)CrashReport.step(this,"Lista preparada: "+(selectedCountry==null?"Países":selectedCountry)+" · "+channels.getCount()+" canales");
                     if(ready&&autoStart){autoStart=false;if(AppOptions.prefs(this).getBoolean("start_last",false)){
                         List<PluginChannel> recent=new ChannelMemory(this).read("recent");
@@ -221,6 +257,7 @@ public class MainActivity extends Activity {
     }
     private void filter(){rebuild(false);}
     private void previewChannel(PluginChannel c,boolean immediate){
+        if(atHome())return;
         final int request=++guideRequest;
         final String label=CountryCatalog.country(c)+" · "+CountryCatalog.category(c);
         previewTitle.setText(c.getNombre());previewInfo.setText(label);images.load(c.getLogo(),findViewById(R.id.previewLogo));
@@ -338,9 +375,12 @@ public class MainActivity extends Activity {
     }
     @Override public void onBackPressed(){
         if(search==null){super.onBackPressed();return;}
+        if(atHome()){
+            new AlertDialog.Builder(this).setTitle("¿Salir de MOAI GAMER?").setPositiveButton("Salir",(d,w)->finish()).setNegativeButton("Cancelar",null).show();return;
+        }
         if(search.getQuery().length()>0){search.setQuery("",false);return;}
         if(!countries.hasFocus()){countries.focusSelected();return;}
-        new AlertDialog.Builder(this).setTitle("¿Salir de MOAI Lite Deluxe?").setPositiveButton("Salir",(d,w)->finish()).setNegativeButton("Seguir viendo",null).show();
+        showDashboard();
     }
     private void open(PluginChannel channel){
         List<PluginChannel> queue=selectedCountry==null?visibleChannels():browserChannels();
@@ -358,6 +398,7 @@ public class MainActivity extends Activity {
     }
     @Override protected void onSaveInstanceState(Bundle state){
         if(search==null||grid==null){super.onSaveInstanceState(state);return;}
+        state.putBoolean("dashboard",atHome());
         state.putString("country",selectedCountry);state.putString("category",selectedCategory);
         state.putString("query",search.getQuery().toString());state.putInt("position",Math.max(0,grid.getSelectedItemPosition()));
         super.onSaveInstanceState(state);
@@ -370,7 +411,7 @@ public class MainActivity extends Activity {
             if(value.isEmpty())channelKeyboard();else applyChannelQuery(value);
             return;
         }
-        if(request==70&&result==RESULT_OK&&data!=null){String tab=data.getStringExtra("tab");if("favorites".equals(tab))showCollection("favorites");else if("home".equals(tab))chooseCountry(null);else countries.focusSelected();return;}
+        if(request==70&&result==RESULT_OK&&data!=null){String tab=data.getStringExtra("tab");if("favorites".equals(tab)){if(atHome())navigate("favorites");else showCollection("favorites");}else if("home".equals(tab))showDashboard();else if(!atHome())countries.focusSelected();return;}
         if(request==42||request==43){recreate();return;}
         if(request==CALIBRATE){
             if(!ScreenCalibration.configured(this)){finish();return;}
@@ -381,11 +422,12 @@ public class MainActivity extends Activity {
         if(!isFinishing()&&new KidsSession(this).locked()){
             startActivity(new Intent(this,TubeActivity.class).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP));return;
         }
+        if(atHome()){ScreenCalibration.apply(this,dashboard);dashboard.start();}
         resumed=true;if(grid!=null){configureHeader();ScreenCalibration.apply(this,findViewById(R.id.safeArea));if(loaded)rebuild(false);AppUpdates updates=AppUpdates.get(this);updates.listen(updateReady);if(ScreenCalibration.configured(this)){updateReady.run();updates.checkStartup();}}}
-    @Override protected void onPause(){resumed=false;AppUpdates.get(this).unlisten(updateReady);if(updateDialog!=null)updateDialog.dismiss();super.onPause();}
+    @Override protected void onPause(){if(dashboard!=null)dashboard.stop();resumed=false;AppUpdates.get(this).unlisten(updateReady);if(updateDialog!=null)updateDialog.dismiss();super.onPause();}
     @Override public void onWindowFocusChanged(boolean focus){super.onWindowFocusChanged(focus);if(focus)ScreenCalibration.fullscreen(this);}
     @Override protected void onStart(){super.onStart();if(preview!=null)preview.start();}
     @Override protected void onStop(){if(preview!=null)preview.stop();super.onStop();}
-    @Override protected void onDestroy(){if(preview!=null)preview.close();images.close();browserRequest++;guideRequest++;browserWorker.shutdownNow();guideWorker.shutdownNow();worker.shutdownNow();super.onDestroy();}
+    @Override protected void onDestroy(){if(dashboard!=null)dashboard.close();if(preview!=null)preview.close();images.close();browserRequest++;guideRequest++;browserWorker.shutdownNow();guideWorker.shutdownNow();worker.shutdownNow();super.onDestroy();}
     private int dp(int value){return Math.round(value*getResources().getDisplayMetrics().density);}
 }

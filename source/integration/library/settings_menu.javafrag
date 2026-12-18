@@ -7,8 +7,8 @@
                     case "weather":startActivity(new Intent(MainActivity.this,WeatherSettingsActivity.class));break;
                     case "guide":ToolsActivity.guide(MainActivity.this,visibleChannels());break;
                     case "keyboard":MoaiKeyboard.settings(MainActivity.this);break;
-                    case "favorites":showCollection("favorites");break;
-                    case "recent":showCollection("recent");break;
+                    case "favorites":if(atHome()){navigate("favorites");break;}showCollection("favorites");break;
+                    case "recent":if(atHome()){dashboard.stop();dashboard.setVisibility(View.GONE);findViewById(R.id.safeArea).setVisibility(View.VISIBLE);}showCollection("recent");break;
                     case "tools":startActivityForResult(new Intent(MainActivity.this,ToolsActivity.class),43);break;
                     case "updates":startActivity(new Intent(MainActivity.this,AppUpdateActivity.class));break;
                     case "report":CrashReport.show(MainActivity.this,false);break;

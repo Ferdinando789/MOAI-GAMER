@@ -8,12 +8,22 @@ import java.util.*;
 import java.util.concurrent.*;
 
 public final class WeatherSettingsActivity extends Activity implements WeatherStore.Listener {
+    private Button detectButton;
     private WeatherStore store;private TextView current,status;private EditText query;private Button search;private LinearLayout results;
     private final ExecutorService worker=Executors.newSingleThreadExecutor();
     @Override public void onCreate(Bundle b){Appearance.theme(this);super.onCreate(b);ScreenCalibration.fullscreen(this);store=WeatherStore.get(this);
         ScrollView scroll=new ScrollView(this);scroll.setBackgroundColor(Appearance.background(this));ScreenCalibration.apply(this,scroll);LinearLayout panel=new LinearLayout(this);panel.setOrientation(1);panel.setPadding(dp(24),dp(12),dp(24),dp(12));scroll.addView(panel);setContentView(scroll);
         text(panel,"Hora y clima",24);Switch show=new Switch(this);show.setText("Mostrar hora y clima en la barra superior");show.setChecked(store.enabled());Appearance.control(show);show.setThumbTintList(ColorStateList.valueOf(Appearance.accent(this)));add(panel,show);show.setOnCheckedChangeListener((v,on)->store.enabled(on));
-        current=text(panel,"",17);status=text(panel,"",14);text(panel,"La hora usa el reloj del dispositivo. Elegí la ciudad para el clima.",14);
+        current=text(panel,"",17);status=text(panel,"",14);text(panel,"La hora usa el reloj del dispositivo. La detección por IP es aproximada. Si elegís una ciudad se desactiva.",14);
+        Button detect=button(panel,store.automatic()?"Desactivar ubicación por IP":"Detectar mi ciudad por IP");
+        detect.setOnClickListener(v->{
+            if(store.automatic()){store.automatic(false);detect.setText("Detectar mi ciudad por IP");return;}
+            new AlertDialog.Builder(this).setTitle("Clima según tu ubicación")
+                .setMessage("ipwho.is verá tu IP pública para estimar la ciudad al abrir la app y cada hora. Open-Meteo recibirá coordenadas aproximadas. Una VPN puede cambiar el resultado.")
+                .setPositiveButton("Activar",(dialog,which)->{store.enabled(true);show.setChecked(true);store.automatic(true);detect.setText("Desactivar ubicación por IP");})
+                .setNegativeButton("Cancelar",null).show();
+        });
+        detectButton=detect;
         query=new EditText(this);MoaiKeyboard.bind(this,query,"Buscar ciudad");query.setSingleLine();query.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(100)});query.setHint("Buscar ciudad, por ejemplo San Justo");query.setTextColor(Appearance.text(this));query.setHintTextColor(Appearance.text(this));add(panel,query);
         search=button(panel,"Buscar ciudad");search.setOnClickListener(v->search());query.setOnEditorActionListener((v,action,event)->{search();return true;});
         results=new LinearLayout(this);results.setOrientation(1);panel.addView(results);
@@ -24,7 +34,7 @@ public final class WeatherSettingsActivity extends Activity implements WeatherSt
     private void search(){String q=query.getText().toString().trim();if(q.length()<2){status.setText("Ingresá al menos dos letras");return;}search.setEnabled(false);status.setText("Buscando ciudades…");results.removeAllViews();
         worker.execute(()->{List<WeatherStore.City> cities=null;try{cities=WeatherStore.search(q);}catch(Exception ignored){}final List<WeatherStore.City> found=cities;runOnUiThread(()->{if(isFinishing()||isDestroyed())return;search.setEnabled(true);status.setText(found==null?"No se pudo buscar. Revisá la conexión.":found.isEmpty()?"No se encontraron ciudades":"Elegí tu ciudad:");if(found!=null)for(WeatherStore.City city:found){Button b=button(results,city.label);b.setOnClickListener(v->{store.city(city);results.removeAllViews();changed();});}Typography.apply(results);});});
     }
-    @Override public void changed(){if(current!=null){current.setText("Ciudad: "+store.city().label);status.setText(store.status());}}
+    @Override public void changed(){if(detectButton!=null)detectButton.setText(store.automatic()?"Desactivar ubicación por IP":"Detectar mi ciudad por IP");if(current!=null){current.setText("Ciudad: "+store.city().label);status.setText(store.status());}}
     private int dp(int v){return Math.round(v*getResources().getDisplayMetrics().density);}
     private TextView text(LinearLayout p,String value,int size){TextView t=new TextView(this);t.setText(value);t.setTextSize(size);t.setTextColor(Appearance.text(this));t.setPadding(0,dp(6),0,dp(6));p.addView(t);return t;}
     private void add(LinearLayout p,View v){LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,dp(52));lp.topMargin=dp(8);p.addView(v,lp);}

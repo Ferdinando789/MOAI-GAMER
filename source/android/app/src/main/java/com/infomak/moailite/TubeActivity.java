@@ -272,7 +272,10 @@ public final class TubeActivity extends Activity {
         content.addView(status,-1,px(36));
         homeTab.requestFocus();
         if(kids)show("Para vos",START,new ArrayList<>(catalog.allowed.values()));
-        else list("Recomendados",START,()->plugin.home(null));
+        else if(getIntent().getBooleanExtra("openKids",false)){
+            getIntent().removeExtra("openKids");
+            root.post(this::enterKids);
+        }else list("Recomendados",START,()->plugin.home(null));
     }
     private void manage(){
         if(busy)return;
