@@ -81,20 +81,60 @@ final class TubeUi {
         t.setCompoundDrawableTintList(fg);t.setCompoundDrawablePadding(p(11));
         t.setPadding(p(13),0,p(8),0);t.setFocusable(true);
         t.setOnClickListener(v->click.run());
-        LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,p(44));
-        lp.topMargin=p(7);parent.addView(t,lp);
+        LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,p(40));
+        lp.topMargin=p(6);parent.addView(t,lp);
         return t;
     }
     static String duration(JSONObject item){
         if(item.optBoolean("live"))return "EN VIVO";
-        long s=item.optLong("durationMs")/1000;
-        if(s<=0)return "";
+        long ms=item.optLong("durationMs");
+        return ms<1000?"":time(ms);
+    }
+    static final String MIC="M9 5A3 3 0 0 1 15 5V11A3 3 0 0 1 9 11ZM5 11A7 7 0 0 0 19 11M12 18V22M9 22H15";
+    static final String CLOCK="M22 12A10 10 0 1 1 2 12A10 10 0 1 1 22 12M12 6V12L16 15";
+    static final String FOLLOW="M2 8H22V21H2ZM5 4H19M10 12L15 15L10 18Z";
+    static String time(long millis){
+        long s=millis/1000;
         return s>=3600?String.format(Locale.ROOT,"%d:%02d:%02d",s/3600,s/60%60,s%60):
             String.format(Locale.ROOT,"%d:%02d",s/60,s%60);
+    }
+    static String thumbnail(JSONObject item){
+        String url=item.optString("thumb");
+        return url.startsWith("https://")?url:"https://i.ytimg.com/vi/"+item.optString("videoId")+"/mqdefault.jpg";
+    }
+    final class Feature extends FrameLayout {
+        final ImageView art=new ImageView(a);
+        final TextView tag=label("",13,ACCENT,1),title=label("",26,WHITE,3),meta=label("",15,WHITE,1);
+        Feature(){
+            super(a);
+            setBackground(surface(0xff112037,16));setClipToOutline(true);
+            art.setScaleType(ImageView.ScaleType.CENTER_CROP);
+            addView(art,new FrameLayout.LayoutParams(p(371),-1,Gravity.END));
+            View shade=new View(a);
+            shade.setBackground(new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
+                new int[]{0xff112037,0xff112037,0xfb112037,0x57112037,0x10112037}));
+            addView(shade,-1,-1);
+            LinearLayout copy=stack(true);
+            copy.setPadding(p(21),p(9),p(12),p(9));
+            tag.setLetterSpacing(.11f);
+            title.setTypeface(Typeface.DEFAULT_BOLD);
+            title.setPadding(0,p(8),0,p(9));
+            copy.addView(tag,-1,-2);copy.addView(title,-1,-2);copy.addView(meta,-1,-2);
+            addView(copy,p(379),-1);
+        }
+        void bind(JSONObject item,long resume){
+            String url=thumbnail(item);
+            if(!url.equals(art.getTag()))images.load(url,art);
+            title.setText(item.optString("title"));
+            tag.setText(resume>0?"CONTINUAR  ·  "+time(resume):item.optBoolean("live")?"EN VIVO":"SELECCIÓN  /  MOAI");
+            String length=duration(item);
+            meta.setText(item.optString("author")+(length.isEmpty()||item.optBoolean("live")?"":"   ·   "+length));
+        }
     }
     final class Card extends LinearLayout {
         final TextView name,author,badge;
         final ImageView photo;
+        final View progress=new View(a);
         Card(boolean preview){
             super(a);setOrientation(VERTICAL);
             setPadding(p(5),p(5),p(5),p(7));
@@ -115,6 +155,8 @@ final class TubeUi {
             badge.setPadding(p(6),p(2),p(6),p(2));
             FrameLayout.LayoutParams pos=new FrameLayout.LayoutParams(-2,-2,Gravity.END|Gravity.BOTTOM);
             pos.setMargins(0,0,p(6),p(6));frame.addView(badge,pos);
+            progress.setBackgroundColor(RED);progress.setPivotX(0);progress.setScaleX(0);
+            frame.addView(progress,new FrameLayout.LayoutParams(-1,p(4),Gravity.BOTTOM));
             addView(frame,-1,-2);
             name=label("",preview?19:16,WHITE,preview?3:2);
             name.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL));
@@ -125,13 +167,15 @@ final class TubeUi {
             name.setTextColor(new ColorStateList(states,new int[]{INK,INK,WHITE}));
             author.setTextColor(new ColorStateList(states,new int[]{0xff37455a,INK,0xffafbed1}));
         }
-        void bind(JSONObject item){
+        void bind(JSONObject item){bind(item,0);}
+        void bind(JSONObject item,long position){
+            long duration=item.optLong("durationMs");
+            progress.setScaleX(duration>0?Math.min(1f,(float)position/duration):0);
             name.setText(item.optString("title"));author.setText(item.optString("author"));
             String time=duration(item);
             badge.setVisibility(time.isEmpty()?GONE:VISIBLE);badge.setText(time);
             badge.setBackground(surface(item.optBoolean("live")?RED:0xe0070a11,5));
-            String url=item.optString("thumb");
-            if(!url.startsWith("https://"))url="https://i.ytimg.com/vi/"+item.optString("videoId")+"/mqdefault.jpg";
+            String url=thumbnail(item);
             if(!url.equals(photo.getTag()))images.load(url,photo);
         }
     }
