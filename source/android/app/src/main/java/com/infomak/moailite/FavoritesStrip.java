@@ -16,23 +16,26 @@ final class FavoritesStrip {
     private final ImageLoader images;
     private final Listener listener;
     private final LinearLayout host,row;
-    private final Button heading;
+    private final LivePanel.Section heading;
+    private final LivePanel panel;
     private final HorizontalScrollView scroll;
     private List<PluginChannel> favorites=Collections.emptyList();
     private List<PluginChannel> shown=Collections.emptyList();
     private String group=null;
     private int page;
-    FavoritesStrip(Activity activity,LinearLayout host,ImageLoader images,Listener listener){
-        this.activity=activity;this.host=host;this.images=images;this.listener=listener;
-        host.setBackground(Appearance.shape(activity,Appearance.background(activity),Appearance.background(activity)));host.setPadding(dp(8),0,dp(8),dp(4));
-        heading=new Button(activity);heading.setId(View.generateViewId());heading.setSingleLine(true);heading.setEllipsize(android.text.TextUtils.TruncateAt.END);heading.setTextSize(16);heading.setAllCaps(false);heading.setTypeface(Typography.face(activity,true,true));heading.setGravity(Gravity.START|Gravity.CENTER_VERTICAL);heading.setPadding(dp(8),0,0,0);heading.setMinHeight(0);
-        heading.setNextFocusUpId(R.id.channelGrid);Typography.apply(heading);heading.setTextColor(Appearance.colors(activity));
-        android.graphics.drawable.StateListDrawable headingStates=new android.graphics.drawable.StateListDrawable();
-        headingStates.addState(new int[]{android.R.attr.state_focused},Appearance.shape(activity,Appearance.selection(activity),Appearance.selection(activity)));
-        headingStates.addState(new int[]{android.R.attr.state_pressed},Appearance.shape(activity,Appearance.selection(activity),Appearance.selection(activity)));
-        headingStates.addState(new int[]{},new android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT));heading.setBackground(headingStates);
-        host.addView(heading,new LinearLayout.LayoutParams(-1,dp(activity.getResources().getConfiguration().screenHeightDp<480?24:24)));
-        heading.setOnKeyListener((v,key,event)->{if(event.getAction()==KeyEvent.ACTION_DOWN&&key==KeyEvent.KEYCODE_DPAD_DOWN){focusFirst();return true;}return false;});
+    FavoritesStrip(Activity activity,LivePanel panel,ImageLoader images,Listener listener){
+        this.activity=activity;this.panel=panel;host=panel.favorites;this.images=images;this.listener=listener;
+        heading=panel.favoriteTitle;
+        heading.setOnKeyListener((v,key,event)->{
+            if(event.getAction()!=KeyEvent.ACTION_DOWN)return false;
+            if(key==KeyEvent.KEYCODE_DPAD_UP){panel.focusFilters();return true;}
+            if(key==KeyEvent.KEYCODE_DPAD_DOWN){
+                if(shown.isEmpty())activity.findViewById(R.id.channelGrid).requestFocus();
+                else focusFirst();
+                return true;
+            }
+            return false;
+        });
         heading.setOnClickListener(v->chooseGroup());heading.setOnLongClickListener(v->{editGroup();return true;});
         scroll=new HorizontalScrollView(activity);scroll.setHorizontalScrollBarEnabled(false);
         row=new LinearLayout(activity);row.setOrientation(LinearLayout.HORIZONTAL);scroll.addView(row);
@@ -45,8 +48,7 @@ final class FavoritesStrip {
         if(group!=null&&!groups.names().contains(group))group=null;
         shown=new ArrayList<>(favorites);if(group!=null){Set<String> ids=groups.ids(group);shown.removeIf(c->!ids.contains(c.getId()));}
         page=Math.max(0,Math.min(page,Math.max(0,(shown.size()-1)/PAGE_SIZE)));
-        ViewGroup.LayoutParams size=host.getLayoutParams();if(size!=null){boolean compact=activity.getResources().getConfiguration().screenHeightDp<480;size.height=dp(shown.isEmpty()?44:100);host.setLayoutParams(size);}
-        heading.setText((group==null?"Tus Favoritos":group)+" · "+shown.size()+"  ▾");row.removeAllViews();
+        panel.favorites(group,shown.size());row.removeAllViews();
         int start=page*PAGE_SIZE,end=Math.min(shown.size(),start+PAGE_SIZE);
         if(page>0)action("‹\nAnteriores",()->{page--;render();focusFirst();});
         for(int i=start;i<end;i++){
@@ -67,15 +69,13 @@ final class FavoritesStrip {
             }).setNegativeButton("Cancelar",null).show();return true;});
         }
         if(end<shown.size())action("›\nSiguientes",()->{page++;render();focusFirst();});
-        if(shown.isEmpty()){TextView empty=new TextView(activity);empty.setText("Usá el corazón para agregar favoritos");empty.setTextSize(11);empty.setSingleLine(true);empty.setEllipsize(android.text.TextUtils.TruncateAt.END);empty.setGravity(Gravity.CENTER);empty.setTextColor(Appearance.text(activity));row.addView(empty,new LinearLayout.LayoutParams(dp(280),-1));}
-
         boolean foundFocusable=false;
         for(int i=0;i<row.getChildCount();i++){
             View child=row.getChildAt(i);final boolean first=!foundFocusable&&child.isFocusable()&&child.isEnabled();if(first)foundFocusable=true;
             child.setNextFocusUpId(heading.getId());
             child.setOnKeyListener((v,key,event)->{
                 if(event.getAction()!=KeyEvent.ACTION_DOWN)return false;
-                if(key==KeyEvent.KEYCODE_DPAD_LEFT&&first){activity.findViewById(R.id.channelGrid).requestFocus();return true;}
+                if(key==KeyEvent.KEYCODE_DPAD_DOWN||key==KeyEvent.KEYCODE_DPAD_LEFT&&first){activity.findViewById(R.id.channelGrid).requestFocus();return true;}
                 return false;
             });
         }

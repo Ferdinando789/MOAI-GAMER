@@ -1,0 +1,5 @@
+<resources>
+    <item type="id" name="pageTitle"/>
+    <item type="id" name="statusText"/>
+    <item type="id" name="categoryStrip"/>
+</resources>

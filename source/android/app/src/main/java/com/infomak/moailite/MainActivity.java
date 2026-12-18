@@ -24,10 +24,11 @@ public class MainActivity extends Activity {
     private final ImageLoader images=new ImageLoader();
     private ChannelAdapter channels;
     private BrowseStrip countries,categories;
+    private LivePanel live;
     private GridView grid;
 
     private FavoritesStrip favoritesStrip;
-    private TextView title,status,empty,previewTitle,previewInfo;
+    private TextView status,empty,previewTitle,previewInfo;
     private SearchView search;
     private Button menu,back,previewFavorite,home,favorites,watch;
     private PreviewPlayback preview;
@@ -67,7 +68,8 @@ public class MainActivity extends Activity {
         Appearance.theme(this);super.onCreate(state);
         ScreenCalibration.fullscreen(this);setContentView(R.layout.activity_main);
         ScreenCalibration.apply(this,findViewById(R.id.safeArea));
-        title=findViewById(R.id.pageTitle);status=findViewById(R.id.statusText);
+        live=findViewById(R.id.channelPanel);
+        status=findViewById(R.id.statusText);
         empty=findViewById(R.id.emptyText);search=findViewById(R.id.searchView);
         grid=findViewById(R.id.channelGrid);countries=findViewById(R.id.navigationList);categories=findViewById(R.id.categoryStrip);
         menu=findViewById(R.id.menuButton);back=findViewById(R.id.countriesButton);
@@ -81,7 +83,7 @@ public class MainActivity extends Activity {
             findViewById(R.id.previewStatus).setVisibility(playing?View.GONE:View.VISIBLE);
         });
         applyAppearance();
-        favoritesStrip=new FavoritesStrip(this,findViewById(R.id.favoritesHost),images,new FavoritesStrip.Listener(){
+        favoritesStrip=new FavoritesStrip(this,live,images,new FavoritesStrip.Listener(){
             public void preview(PluginChannel c){previewChannel(c,false);}
             public void open(PluginChannel c,List<PluginChannel> queue){MainActivity.this.open(c,queue);}
             public void changed(){refreshFavorites();}
@@ -94,12 +96,12 @@ public class MainActivity extends Activity {
         countries.configure(true,new BrowseStrip.Listener(){
             public void choose(String country){chooseCountry(country);}
             public void hide(String country){if(CountryCatalog.ALL.equals(country))return;new AlertDialog.Builder(MainActivity.this).setTitle(country).setItems(new String[]{"Ocultar país"},(d,w)->{AppOptions.hide(MainActivity.this,"hidden_countries",country);rebuild(false);}).setNegativeButton("Cancelar",null).show();}
-            public void down(){if(categories.getVisibility()==View.VISIBLE)categories.focusSelected();else focusGrid();}
+            public void down(){if(categories.getVisibility()==View.VISIBLE)categories.focusSelected();else live.favoriteTitle.requestFocus();}
         });
         categories.configure(false,new BrowseStrip.Listener(){
             public void choose(String category){selectedCategory=category;rebuild(true);}
             public void hide(String category){}
-            public void down(){focusGrid();}
+            public void down(){live.favoriteTitle.requestFocus();}
         });
         grid.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener(){
             public void onItemSelected(AdapterView<?> p,View v,int pos,long id){if(!changingView&&grid.hasFocus()&&pos>=0&&pos<channels.getCount())previewChannel(channels.getItem(pos),false);}
@@ -134,8 +136,8 @@ public class MainActivity extends Activity {
             int columns=grid.getNumColumns(),position=grid.getSelectedItemPosition();
             if(key==KeyEvent.KEYCODE_DPAD_LEFT&&position%columns==0){countries.focusSelected();return true;}
             if(key==KeyEvent.KEYCODE_DPAD_RIGHT&&(position%columns==columns-1||position==grid.getCount()-1)&&previewFavorite.isEnabled()){if(position>=0&&position<channels.getCount())previewChannel(channels.getItem(position),false);previewFavorite.requestFocus();return true;}
-            if(key==KeyEvent.KEYCODE_DPAD_UP&&position<columns){if(search.getVisibility()==View.VISIBLE)search.requestFocus();else if(categories.getVisibility()==View.VISIBLE)categories.focusSelected();else countries.focusSelected();return true;}
-            if(key==KeyEvent.KEYCODE_DPAD_DOWN&&position+columns>=grid.getCount()){favoritesStrip.focusFirst();return true;}
+            if(key==KeyEvent.KEYCODE_DPAD_UP&&position<columns){if(search.getVisibility()==View.VISIBLE)search.requestFocus();else favoritesStrip.focusFirst();return true;}
+
             return false;
         });
         if(state==null?!autoStart:state.getBoolean("dashboard",true))showDashboard();
@@ -214,7 +216,8 @@ public class MainActivity extends Activity {
                 runOnUiThread(()->{
                     if(isFinishing()||isDestroyed()||request!=browserRequest)return;
                     visible=data.visible;selectedCountry=data.country;selectedCategory=data.category;
-                    title.setText(selectedCountry==null?"MOAI Lite Deluxe":SidebarAdapter.collection(selectedCountry)?SidebarAdapter.heading(selectedCountry):CountryCatalog.ALL.equals(selectedCountry)?"Todos los países":selectedCountry);
+                    live.bind(ready, data.channels.size(), SidebarAdapter.collection(selectedCountry)
+                        ? SidebarAdapter.heading(selectedCountry).replace("♥ Favoritos","Tus Favoritos") : "TV EN VIVO");
                     changingView=true;
                     countries.setItems(data.countries,selectedCountry);categories.setItems(data.categories,selectedCategory);
                     channels.setFavorites(data.favorites);channels.setItems(data.channels);
@@ -320,7 +323,7 @@ public class MainActivity extends Activity {
     private void applyAppearance(){
         findViewById(R.id.safeArea).setBackground(Appearance.backgroundDrawable(this));
         findViewById(R.id.mainHeader).setBackgroundColor(android.graphics.Color.TRANSPARENT);
-        title.setTextColor(Appearance.text(this));status.setTextColor(Appearance.secondary(this));
+        status.setTextColor(Appearance.secondary(this));
         ((TextView)findViewById(R.id.brandTitle)).setTextColor(Appearance.text(this));
         empty.setTextColor(Appearance.text(this));Appearance.control(menu);Appearance.control(back);Appearance.control(home);Appearance.control(favorites);Appearance.control(watch);Appearance.control((TextView)findViewById(R.id.searchButton));
         search.setBackground(Appearance.selector(this));Appearance.texts(search,Appearance.text(this));
@@ -341,10 +344,10 @@ public class MainActivity extends Activity {
     private void configureHeader(){HeaderLayout.apply(this);}
     private void compactLayout(){
         if(getResources().getConfiguration().screenHeightDp>=480)return;
-        for(int id:new int[]{R.id.mainHeader,R.id.navigationList,R.id.pageTitle,R.id.categoryStrip,R.id.browseHint}){
-            View v=findViewById(id);ViewGroup.LayoutParams size=v.getLayoutParams();size.height=dp(id==R.id.mainHeader?48:id==R.id.pageTitle?32:id==R.id.browseHint?24:36);v.setLayoutParams(size);
+        for(int id:new int[]{R.id.mainHeader,R.id.browseHint}){
+            View v=findViewById(id);ViewGroup.LayoutParams size=v.getLayoutParams();size.height=dp(id==R.id.mainHeader?48:24);v.setLayoutParams(size);
         }
-        previewTitle.setTextSize(16);title.setTextSize(25);previewInfo.setTextSize(11);
+        previewTitle.setTextSize(16);previewInfo.setTextSize(11);
         findViewById(R.id.statusText).setVisibility(View.GONE);findViewById(R.id.liveLabel).setVisibility(View.GONE);
         ViewGroup.LayoutParams details=findViewById(R.id.previewDetails).getLayoutParams();details.height=dp(56);findViewById(R.id.previewDetails).setLayoutParams(details);
         ViewGroup.LayoutParams logo=findViewById(R.id.previewLogo).getLayoutParams();logo.width=dp(38);findViewById(R.id.previewLogo).setLayoutParams(logo);

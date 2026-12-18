@@ -61,18 +61,6 @@ new = '''if(key==KeyEvent.KEYCODE_DPAD_LEFT&&position<=0){
             }'''
 assert old in main_text, 'Channel D-pad navigation has changed'
 main_text = main_text.replace(old,new,1)
-# Show the live channel count beside the selected country, not on a second line.
-# The underlying status still updates for diagnostics, but it is visually hidden.
-count_needle = 'if(ready)status.setText(selectedCountry==null?data.countryCount+" países disponibles":channels.getCount()+" canales · "+selectedCategory);'
-assert count_needle in main_text, 'Channel-count binding changed; review MainActivity'
-count_replacement = '''if(ready){
-                        status.setText(selectedCountry==null?data.countryCount+" países disponibles":channels.getCount()+" canales · "+selectedCategory);
-                        if(selectedCountry!=null&&!SidebarAdapter.collection(selectedCountry)){
-                            title.setText((CountryCatalog.ALL.equals(selectedCountry)?"Todos los países":selectedCountry)
-                                +"  ·  "+channels.getCount()+" canales");
-                        }
-                    }'''
-main_text = main_text.replace(count_needle, count_replacement, 1)
 main_java.write_text(main_text, encoding='utf-8')
 
 manifest = app / 'AndroidManifest.xml'
@@ -93,46 +81,6 @@ for view_id, width in [('homeButton', 72), ('countriesButton', 78),
                       lambda m: m.group(1) + str(width) + 'dp', text, count=1)
     assert n == 1, 'Could not size header: ' + view_id
 layout.write_text(text, encoding='utf-8')
-
-# The All countries chip uses a colorful Earth; real country flags are unchanged.
-strip = java / 'BrowseStrip.java'
-text = strip.read_text(encoding='utf-8')
-needle = 'if(countries){CountryBadge badge=new CountryBadge(getContext(),value);'
-replacement = '''if(countries&&CountryCatalog.ALL.equals(value)){
-                TextView earth=new TextView(getContext());earth.setText("🌎");earth.setTextSize(21);
-                earth.setGravity(Gravity.CENTER);LayoutParams bp=new LayoutParams(dp(26),dp(26));
-                bp.setMargins(0,0,dp(6),0);card.addView(earth,bp);
-            }else if(countries){CountryBadge badge=new CountryBadge(getContext(),value);'''
-assert needle in text
-# Three wider country chips per page, so names remain readable on TV.
-# Keep category pagination unchanged.
-text = text.replace(
-    'return countries?Math.max(2,Math.min(4,width/110)):Math.max(2,Math.min(4,width/110));',
-    'return countries?3:Math.max(2,Math.min(4,width/110));'
-)
-assert 'return countries?3:' in text, 'Country paging source changed'
-# Save width for full labels: smaller flag and reduced chip padding.
-text = text.replace('card.setPadding(dp(8),0,dp(8),0);',
-                    'card.setPadding(dp(countries?4:8),0,dp(countries?4:8),0);')
-text = text.replace('new LayoutParams(dp(26),dp(18))',
-                    'new LayoutParams(dp(22),dp(16))')
-text = text.replace('bp.setMargins(0,0,dp(8),0);',
-                    'bp.setMargins(0,0,dp(4),0);')
-text = text.replace('text.setTextSize(countries?13:13);',
-                    'text.setTextSize(countries?12:13);')
-# For country names use full label; allow a second line instead of truncating.
-text = text.replace('text.setMaxLines(1);text.setEllipsize(android.text.TextUtils.TruncateAt.END);',
-                    'text.setMaxLines(countries?2:1);if(!countries)text.setEllipsize(android.text.TextUtils.TruncateAt.END);')
-strip.write_text(text.replace(needle,replacement,1),encoding='utf-8')
-
-# Give the favorite tiles their own usable height after compacting the
-# country/category headings; preserve their original paging and remote controls.
-favorite_java = java / 'FavoritesStrip.java'
-favorite_text = favorite_java.read_text(encoding='utf-8')
-favorite_needle = 'shown.isEmpty()?44:100'
-assert favorite_needle in favorite_text, 'Favorites height binding changed; review FavoritesStrip'
-favorite_text = favorite_text.replace(favorite_needle, 'shown.isEmpty()?54:108', 1)
-favorite_java.write_text(favorite_text, encoding='utf-8')
 
 # The hint is custom-drawn, so replacing only its XML label does not change
 # the words visible on the television. Put the small channel caption beside OK.
@@ -161,10 +109,6 @@ subprocess.run([sys.executable, str(patch / 'launcher_assets.py'), str(root), st
 # Integrate the two official Darío Madeira live-TV plugins as independently
 # refreshed sources; this does not bundle any channel URLs or plugin .dex.
 subprocess.run([sys.executable,str(patch/'apply_tv_sources.py'),str(root)],check=True)
-# Country and category ribbons: native HorizontalScrollView for touch,
-# and continuous arrow-free D-pad navigation on Android TV.
-shutil.copy2(patch/'BrowseStripContinuous.java.src', java/'BrowseStrip.java')
-print('Continuous touch-and-D-pad country/category ribbons installed')
 print('MOAI GAMER v0.1.82 branding, launcher and 3-second intro applied')
 
 # TV movies/series entry point; does not touch Flycast or the live-TV catalog.

@@ -76,37 +76,9 @@
             </com.infomak.moailite.RoundedPreviewFrame>
         </LinearLayout>
 
-        <!-- Real country, category and status controls: no fictional sections. -->
-        <LinearLayout android:id="@+id/channelPanel" android:layout_width="0dp"
-            android:layout_weight="50" android:layout_height="match_parent"
-            android:orientation="vertical" android:padding="5dp" android:background="#081E3A">
-            <TextView android:layout_width="match_parent" android:layout_height="28dp"
-                android:text="▣  TV EN VIVO" android:textColor="#FFFFFF"
-                android:textSize="18sp" android:textStyle="bold" android:gravity="center_vertical"/>
-            <TextView android:layout_width="match_parent" android:layout_height="21dp"
-                android:text="Países" android:textColor="#EAF5FF" android:textSize="16sp"
-                android:textStyle="bold"/>
-            <com.infomak.moailite.BrowseStrip android:id="@id/navigationList"
-                android:layout_width="match_parent" android:layout_height="42dp"
-                android:orientation="horizontal" android:nextFocusDown="@id/categoryStrip"/>
-            <TextView android:id="@+id/pageTitle" android:layout_width="match_parent"
-                android:layout_height="29dp" android:gravity="center_vertical"
-                android:text="Argentina" android:textColor="#FFFFFF" android:textSize="19sp"
-                android:textStyle="bold" android:maxLines="1" android:ellipsize="end"/>
-            <TextView android:id="@+id/statusText" android:layout_width="match_parent"
-                android:layout_height="19dp" android:visibility="gone" android:text="Cargando canales…"
-                android:textSize="12sp" android:maxLines="1"/>
-            <TextView android:layout_width="match_parent" android:layout_height="20dp"
-                android:text="Categorías" android:textColor="#EAF5FF"
-                android:textSize="15sp" android:textStyle="bold"/>
-            <com.infomak.moailite.BrowseStrip android:id="@+id/categoryStrip"
-                android:layout_width="match_parent" android:layout_height="42dp"
-                android:orientation="horizontal" android:nextFocusUp="@id/navigationList"
-                android:nextFocusDown="@id/channelGrid"/>
-            <LinearLayout android:id="@+id/favoritesHost" android:layout_width="match_parent"
-                android:layout_height="0dp" android:layout_weight="1"
-                android:orientation="vertical" android:layout_marginTop="3dp"/>
-        </LinearLayout>
+        <com.infomak.moailite.LivePanel android:id="@+id/channelPanel"
+            android:layout_width="0dp" android:layout_weight="50"
+            android:layout_height="match_parent"/>
     </LinearLayout>
 
     <!-- The grid has guaranteed height, so channel cards never disappear
