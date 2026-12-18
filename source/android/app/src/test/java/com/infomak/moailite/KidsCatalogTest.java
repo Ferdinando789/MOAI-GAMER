@@ -75,6 +75,7 @@ public class KidsCatalogTest {
                 List<Integer> selected=new ArrayList<>();
                 TubeUi.Menu menu=ui.kidsTimer(n->{selected.add(n);assertTrue(session.begin(n));});
                 menu.show();
+                org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idleFor(100,java.util.concurrent.TimeUnit.MILLISECONDS);
                 assertSame(menu.actions.getChildAt(2),menu.actions.findFocus());
                 assertEquals("15 minutos",((android.widget.TextView)menu.actions.findFocus()).getText().toString());
                 press(menu.dialog,android.view.KeyEvent.KEYCODE_DPAD_DOWN);
@@ -92,6 +93,7 @@ public class KidsCatalogTest {
             android.widget.EditText input=new android.widget.EditText(a);
             search.actions.addView(input);
             search.show();
+            org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idleFor(100,java.util.concurrent.TimeUnit.MILLISECONDS);
             assertTrue(input.hasFocus());
             search.dialog.dismiss();
         }finally{loader.close();a.finish();}
