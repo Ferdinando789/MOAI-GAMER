@@ -16,7 +16,7 @@ jobs:
             abi: armeabi-v7a
             suffix: FULL
             url: https://github.com/Ferdinando789/MOAI-Flycast-Catalogo/releases/download/flycast-vulkan-arm32-r1/flycast_core_arm32.apk
-            digest: 9080fb182d2e23a895bdf0e8d1d565b5f98d7f01eb4620490c6ebc421249c522
+            digest: 9080fb182d2e23a895bdf0e8d1d565b5f98d7f01eb4620490c6ebc421239c522
           - arch: arm64
             abi: arm64-v8a
             suffix: ARM64
