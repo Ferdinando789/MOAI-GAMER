@@ -37,7 +37,7 @@ final class FavoritesStrip {
             return false;
         });
         heading.setOnClickListener(v->chooseGroup());heading.setOnLongClickListener(v->{editGroup();return true;});
-        scroll=new HorizontalScrollView(activity);scroll.setHorizontalScrollBarEnabled(false);
+        scroll=new HorizontalScrollView(activity);scroll.setFillViewport(true);scroll.setFocusable(false);scroll.setHorizontalScrollBarEnabled(false);
         row=new LinearLayout(activity);row.setOrientation(LinearLayout.HORIZONTAL);scroll.addView(row);
         host.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));render();
     }
