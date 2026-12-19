@@ -11,6 +11,28 @@
 
 Requiere Android 7 o superior. Elegí según las aplicaciones que admite Android. Algunos TV Box con procesador de 64 bits ejecutan Android de 32 bits. Las instalaciones anteriores siguen en ARM32. Para cambiar a ARM64 en un equipo compatible instalá manualmente esa edición. Ambas usan el mismo paquete y no se instalan en paralelo.
 
+## Punto Play Plus en la rama de prueba v0.1.124
+
+En **Ajustes → Canales, extensiones y copias → Fuentes de canales**, activá **Punto Play Plus** y elegí **Importar M3U o JSON**. Seleccioná un archivo autorizado desde el almacenamiento local o USB, confirmá y volvé a **Países**. El televisor necesita un selector de archivos. La fuente funciona sin instalar otra APK. El catálogo inicial está vacío.
+
+Para actualizar solo esta fuente, importá el archivo nuevo. MOAI guarda la lista en el almacenamiento privado del dispositivo y conserva la anterior si el archivo no pasa la validación. Si la señal requiere iniciar sesión o permisos del proveedor, pedí una integración compatible. El importador admite señales HLS y DASH directas por HTTPS, hasta 2 MiB y 5000 canales. No interpreta instrucciones de reproductores externos. Las categorías y países provienen de la lista. Revisá las etiquetas de contenido antes de habilitarla para menores.
+
+Ejemplo de estructura M3U con una dirección ficticia
+
+```m3u
+#EXTM3U
+#EXTINF:-1 tvg-id="canal1" tvg-country="Argentina" group-title="Aire",Ejemplo
+https://example.org/canal1.m3u8
+```
+
+Ejemplo JSON equivalente
+
+```json
+{"canales":[{"id":"canal1","nombre":"Ejemplo","pais":"Argentina","categoria":"Aire","url":"https://example.org/canal1.m3u8"}]}
+```
+
+Usá un identificador único y estable para conservar los favoritos al renovar enlaces. Para consultar fallos de carga usá **Diagnóstico de plugins**.
+
 ## Informes con el control remoto
 
 En **Ajustes → Canales, extensiones y copias → Diagnóstico de plugins**, usá ↑ y ↓ para recorrer el historial y ← y → para elegir un botón. Con **Exportar TXT** guardás el diagnóstico. Las flechas también funcionan en **Informe del último cierre**.
@@ -80,7 +102,7 @@ Con la opción **Buscar y descargar automáticamente** activada, la aplicación 
 
 ## Compilación
 
-El [flujo de compilación de la v0.1.123](.github/workflows/build-v0123.yml) parte de [la base Android](source/android) y ejecuta los scripts de [integración](source/integration). Los valores originales de la base se sustituyen durante el proceso. La compilación de ambas variantes usa Java 17, Gradle 8.11.1 y una revisión fija de Flycast. Se excluye XuPER.
+El [flujo de compilación de la v0.1.124](.github/workflows/build-v0124.yml) parte de [la base Android](source/android) y ejecuta los scripts de [integración](source/integration). Los valores originales de la base se sustituyen durante el proceso. La compilación de ambas variantes usa Java 17, Gradle 8.11.1 y una revisión fija de Flycast. Se excluye XuPER.
 
 El flujo aplica [el cliente del canal](tools/AppRelease.java), ejecuta las pruebas de actualizaciones y biblioteca Flycast, comprueba el paquete, la versión y la ausencia de núcleos incluidos y la reutilización del motor descargado, y compara el certificado con la APK publicada de la v0.1.110 antes de entregar el artefacto.
 

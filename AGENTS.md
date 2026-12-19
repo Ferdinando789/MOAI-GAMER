@@ -41,7 +41,7 @@ Sustituí `{versión}` por un número como `0.1.123`. El sufijo histórico `FULL
 | Variante final, FinalBurn Neo y canal por arquitectura | [tools/select_arm.py](tools/select_arm.py) y `ArcadeStore.java` |
 | Actualizaciones | [tools/AppRelease.java](tools/AppRelease.java), [tools/apply_update_channel.py](tools/apply_update_channel.py), `AppUpdates.java`, `AppUpdateActivity.java`, `MainActivity.java` y [updates](updates) |
 
-La base Android se transforma durante la compilación. Seguí el orden del [flujo de compilación](.github/workflows/build-v0123.yml). Se copian la base y la integración, se añaden los recursos privados y la revisión fijada de Flycast, y se aplican los scripts de integración, versión, actualización y arquitectura. El directorio temporal llamado `MoaiLiteDeluxe` es un nombre local del proceso.
+La base Android se transforma durante la compilación. Seguí el orden del [flujo de compilación](.github/workflows/build-v0124.yml). Se copian la base y la integración, se añaden los recursos privados y la revisión fijada de Flycast, y se aplican los scripts de integración, versión, actualización y arquitectura. El directorio temporal llamado `MoaiLiteDeluxe` es un nombre local del proceso.
 
 Editá la fuente o plantilla que produce el resultado final. Varios scripts copian clases completas o reemplazan texto exacto. Si cambiás esos fragmentos, revisá también sus reemplazos, aserciones y controles del flujo. Por ejemplo, el cliente final usa el archivo AppRelease de tools y ARM64 recibe cambios adicionales en select_arm.py. Los flujos de [archive/workflows](archive/workflows) son históricos.
 
@@ -52,6 +52,10 @@ Editá la fuente o plantilla que produce el resultado final. Varios scripts copi
 - Flycast se descarga con consentimiento al jugar o desde **Arcade → Flycast → Núcleo**. ARM32 usa el módulo `flycast-vulkan-arm32-r1` de 39,5 MB. ARM64 usa el paquete oficial [Flycast 2.7](https://github.com/flyinghead/flycast/releases/tag/v2.7) de 36,3 MB y extrae solo las bibliotecas ARM64.
 - Conservá el núcleo en `getNoBackupFilesDir()` bajo su propia revisión, independiente de `versionCode`. Reutilizá la copia válida sin red. Una actualización normal de la app no debe descargarla otra vez. Un cambio de arquitectura o motor, una eliminación o daños pueden requerir otra descarga.
 - Mantené HTTPS, los orígenes permitidos, los límites de tamaño, las huellas SHA-256 del paquete y de ambas bibliotecas, la preparación temporal y la verificación antes de cargar. Al cambiar un motor, revisá también la compatibilidad JNI, las licencias, la matriz de CI y las pruebas. Preservá juegos, partidas y preferencias.
+
+## Punto Play Plus en la rama de prueba v0.1.124
+
+La fuente opcional `punto_play` se implementa en `PuntoPlayPlugin.java` con catálogo local en `noBackupFilesDir`. Revisá `SourceManager`, `SourceChannels`, `ToolsActivity`, `apply_settings.py` y `PuntoPlayTest` al modificarla. No subas listas de usuarios ni APK externas al repositorio. Probá importación, reemplazo, desactivación y persistencia. Las descargas de prueba de la versión anterior se mantienen hasta publicar.
 
 ## Países desde v0.1.122
 
@@ -103,11 +107,11 @@ python tools/test_build_vault.py
 
 Usá `python3` o `py -3` según el equipo. La prueba del cifrado no sustituye la compilación Android. La base sola carece de los recursos privados y de la integración generada.
 
-Para compilar ambas variantes, usá GitHub Actions con el flujo vigente en la rama que contiene los cambios. El flujo v0.1.123 admite ejecución manual y pushes filtrados a `build/gamer-123`. Un push a otra rama puede no iniciarlo. Con GitHub CLI autenticado, reemplazá RAMA por una rama ya subida.
+Para compilar ambas variantes, usá GitHub Actions con el flujo vigente en la rama que contiene los cambios. El flujo v0.1.124 admite ejecución manual y pushes filtrados a `build/gamer-124`. Un push a otra rama puede no iniciarlo. Con GitHub CLI autenticado, reemplazá RAMA por una rama ya subida.
 
 ```sh
-gh workflow run build-v0123.yml --ref RAMA
-gh run list --workflow build-v0123.yml --branch RAMA --limit 3
+gh workflow run build-v0124.yml --ref RAMA
+gh run list --workflow build-v0124.yml --branch RAMA --limit 3
 gh run watch ID --exit-status
 ```
 
