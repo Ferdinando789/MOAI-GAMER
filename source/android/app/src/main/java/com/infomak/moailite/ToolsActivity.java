@@ -26,6 +26,10 @@ public final class ToolsActivity extends Activity {
         button("Ocultar países",()->{List<String> names=new ArrayList<>(CountryCatalog.countries(AppOptions.visible(this,manager().snapshot()),AppOptions.adult(this)).keySet());UiLists.choose(this,"Ocultar país",names,i->{AppOptions.hide(this,"hidden_countries",names.get(i));status.setText("País oculto: "+names.get(i));});});
         button("Mostrar elementos ocultos",this::unhide);
         for(String source:new String[]{"moai_ar","moai_daddylive"}){String name=source.equals("moai_ar")?"Moai Argentina":"DaddyLive";Switch sw=toggle(name,AppOptions.enabled(this,source));sw.setOnCheckedChangeListener((v,on)->AppOptions.prefs(this).edit().putBoolean(source,on).apply());button("Actualizar "+name,()->runJob(()->{manager().refresh(source);return name+" actualizada";}));}
+        Switch punto=toggle("Punto Play Plus",AppOptions.enabled(this,PuntoPlayPlugin.ID));
+        punto.setOnCheckedChangeListener((v,on)->AppOptions.prefs(this).edit().putBoolean(PuntoPlayPlugin.ID,on).apply());
+        button("Punto Play Plus · Importar M3U o JSON",()->launch(
+            new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*"),14));
         button("PIN para adultos",()->PinGate.configure(this));
         button("Exportar copia de seguridad",()->{Intent i=new Intent(Intent.ACTION_CREATE_DOCUMENT).setType("application/json").addCategory(Intent.CATEGORY_OPENABLE).putExtra(Intent.EXTRA_TITLE,"MOAI-copia.json");launch(i,10);});
         button("Restaurar copia de seguridad",()->PinGate.require(this,()->launch(new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("*/*").addCategory(Intent.CATEGORY_OPENABLE),11)));
@@ -54,6 +58,19 @@ public final class ToolsActivity extends Activity {
     private void runJob(Job job){if(busy)return;busy=true;status.setText("Procesando…");worker.execute(()->{String message;try{message=job.run();}catch(Exception e){message="Error: "+e.getMessage();}final String result=message;runOnUiThread(()->{busy=false;if(!isDestroyed())status.setText(result);});});}
     @Override protected void onActivityResult(int req,int result,Intent data){super.onActivityResult(req,result,data);if(result!=RESULT_OK||data==null||data.getData()==null)return;Uri uri=data.getData();
         if(req==10)runJob(()->{try(OutputStream out=getContentResolver().openOutputStream(uri,"wt")){if(out==null)throw new IOException("Sin acceso al archivo");out.write(BackupData.export(this).getBytes("UTF-8"));}return "Copia guardada";});
+        if(req==14){
+            new AlertDialog.Builder(this).setTitle("Importar Punto Play Plus")
+                .setMessage("La lista reemplazará la anterior de esta fuente. Usá solo canales autorizados con enlaces HTTPS directos.")
+                .setNegativeButton("Cancelar",null)
+                .setPositiveButton("Importar",(d,w)->runJob(()->{
+                    try(InputStream in=getContentResolver().openInputStream(uri)){
+                        if(in==null)throw new IOException("No se pudo abrir la lista");
+                        int count=manager().punto.install(in);
+                        return "Punto Play Plus · "+count+" canales. Volvé a Países.";
+                    }catch(SecurityException denied){throw new IOException("Sin permiso para leer la lista");}
+                })).show();
+            return;
+        }
         if(req==11)new AlertDialog.Builder(this).setTitle("Restaurar copia").setMessage("Reemplazará favoritos y ajustes. Se conserva el PIN actual y los adultos quedarán desactivados.").setPositiveButton("Restaurar",(d,w)->runJob(()->{try(InputStream in=getContentResolver().openInputStream(uri);ByteArrayOutputStream out=new ByteArrayOutputStream()){if(in==null)throw new IOException("Sin acceso al archivo");byte[] buf=new byte[8192];int n;while((n=in.read(buf))!=-1){if(out.size()+n>2*1024*1024)throw new IOException("Copia demasiado grande");out.write(buf,0,n);}BackupData.restore(this,out.toString("UTF-8"));}runOnUiThread(()->{setResult(RESULT_OK);finish();});return "Copia restaurada";})).setNegativeButton("Cancelar",null).show();
         if(req==12)runJob(()->{try(InputStream in=getContentResolver().openInputStream(uri)){if(in==null)throw new IOException("Sin acceso al archivo");return "Guía importada: "+EpgStore.importGuide(this,in)+" programas próximos";}});
     }

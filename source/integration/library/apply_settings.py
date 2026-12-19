@@ -95,6 +95,7 @@ public final class MoaiPluginDiagnostics {
  private static String source(String id){
   if(id==null)return "TV en vivo";
   String s=SourceChannels.source(id);
+  if(PuntoPlayPlugin.ID.equals(s))return "Punto Play Plus";
   return "moai_ar".equals(s)?"MOAI Argentina":"moai_daddylive".equals(s)?"DaddyLive":"TV en vivo";
  }
  private static synchronized void append(Context c,String entry){
