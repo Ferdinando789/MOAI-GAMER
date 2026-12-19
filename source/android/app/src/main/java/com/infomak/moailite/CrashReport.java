@@ -6,8 +6,6 @@ import android.app.ApplicationExitInfo;
 import android.app.AlertDialog;
 import android.content.Context;
 import android.os.Build;
-import android.widget.ScrollView;
-import android.widget.TextView;
 import java.io.*;
 import java.nio.charset.StandardCharsets;
 import java.text.DateFormat;
@@ -54,14 +52,14 @@ public final class CrashReport {
         String report=read(activity);
         if(report.isEmpty()&&onlyIfPresent)return;
         String system=systemReport(activity);
-        report="MOAI Lite Deluxe 0.1.28 · "+Build.MANUFACTURER+" "+Build.MODEL+" · Android "+Build.VERSION.RELEASE+
+        String version="";
+        try{version=activity.getPackageManager().getPackageInfo(activity.getPackageName(),0).versionName;}
+        catch(android.content.pm.PackageManager.NameNotFoundException ignored){}
+        report="MOAI GAMER "+version+" · "+Build.MANUFACTURER+" "+Build.MODEL+" · Android "+Build.VERSION.RELEASE+
             "\nÚltimo paso: "+activity.getSharedPreferences("diagnostics",0).getString("step","Sin navegación registrada")+
             "\n\n"+system+"\nÚltimos pasos:\n"+contextHistory(activity)+"\n\nRegistro Java:\n"+(report.isEmpty()?"No se capturó una excepción Java. Esto no descarta otros tipos de cierre.":report);
-        TextView text=new TextView(activity);text.setTextSize(15);text.setPadding(24,20,24,20);
-        text.setTextIsSelectable(true);
-        text.setText("Fotografiá este informe para revisar el cierre. Se guarda solo en este dispositivo.\n\n"+report);
-        ScrollView scroll=new ScrollView(activity);scroll.setFocusable(true);scroll.addView(text);
-        new AlertDialog.Builder(activity).setTitle("Informe del último cierre").setView(scroll)
+        ReportScroll.attach(new AlertDialog.Builder(activity).setTitle("Informe del último cierre · ↑ ↓ Desplazar"),
+            "Fotografiá este informe para revisar el cierre. Se guarda solo en este dispositivo.\n\n"+report)
             .setPositiveButton("Cerrar",null).setNeutralButton("Borrar registro Java",(d,w)->new File(activity.getFilesDir(),FILE).delete()).show();
     }
     private static String contextHistory(Context context){return context.getSharedPreferences("diagnostics",0).getString("history","");}

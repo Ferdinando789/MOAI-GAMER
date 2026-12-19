@@ -196,8 +196,8 @@ s=s.replace(needle,'button("Diagnóstico de plugins",this::pluginDiagnostics);'+
 needle='    private void launch('
 assert needle in s
 s=s.replace(needle,'''    private void pluginDiagnostics(){
-        new MoaiPremiumDialog.Builder(this).setTitle("Diagnóstico de plugins")
-          .setMessage(MoaiPluginDiagnostics.report(this))
+        ReportScroll.attach(new MoaiPremiumDialog.Builder(this).setTitle("Diagnóstico de plugins · ↑ ↓ Desplazar"),
+          MoaiPluginDiagnostics.report(this))
           .setNeutralButton("Limpiar historial",(d,w)->new MoaiPremiumDialog.Builder(this)
             .setTitle("¿Limpiar historial?").setMessage("Se borrarán los registros locales de diagnóstico.")
             .setNegativeButton("Cancelar",null).setPositiveButton("Limpiar",(dd,ww)->{MoaiPluginDiagnostics.clear(this);pluginDiagnostics();}).show())
