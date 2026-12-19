@@ -3,7 +3,7 @@ package com.infomak.moailite;
 import android.content.Context;
 import android.graphics.*;
 import android.graphics.drawable.*;
-import android.text.TextUtils;
+
 import android.util.AttributeSet;
 import android.view.*;
 import android.widget.*;

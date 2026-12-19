@@ -137,7 +137,7 @@ public final class BrowseStrip extends LinearLayout {
         if (track.getChildCount() == 0) return;
         int i = Math.max(0, Math.min(index, track.getChildCount() - 1));
         View target = track.getChildAt(i);
-        target.requestFocus();
+        target.requestFocusFromTouch();
         showCard(target, true);
     }
 
