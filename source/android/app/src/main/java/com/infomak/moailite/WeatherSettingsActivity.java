@@ -3,6 +3,8 @@ import android.app.*;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.content.res.ColorStateList;
 import android.view.*;
 import android.widget.*;
@@ -11,6 +13,14 @@ import java.util.concurrent.*;
 
 public final class WeatherSettingsActivity extends Activity implements WeatherStore.Listener {
     private Button detectButton;
+    private final Handler refreshHandler=new Handler(Looper.getMainLooper());
+    private final Runnable refreshTask=new Runnable(){
+        @Override public void run(){
+            store.refresh(false);
+            changed();
+            refreshHandler.postDelayed(this,60_000L);
+        }
+    };
     private WeatherStore store;private TextView current,status,alerts;private EditText query;private Button search;private LinearLayout results;
     private final ExecutorService worker=Executors.newSingleThreadExecutor();
     @Override public void onCreate(Bundle b){Appearance.theme(this);super.onCreate(b);ScreenCalibration.fullscreen(this);store=WeatherStore.get(this);
@@ -62,7 +72,7 @@ public final class WeatherSettingsActivity extends Activity implements WeatherSt
     private TextView text(LinearLayout p,String value,int size){TextView t=new TextView(this);t.setText(value);t.setTextSize(size);t.setTextColor(Appearance.text(this));t.setPadding(0,dp(6),0,dp(6));p.addView(t);return t;}
     private void add(LinearLayout p,View v){LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,dp(52));lp.topMargin=dp(8);p.addView(v,lp);}
     private Button button(LinearLayout p,String label){Button b=new Button(this);b.setText(label);b.setAllCaps(false);Appearance.control(b);add(p,b);return b;}
-    @Override protected void onResume(){super.onResume();store.attach(this);changed();store.refresh(false);}
-    @Override protected void onPause(){store.detach(this);super.onPause();}
+    @Override protected void onResume(){super.onResume();store.attach(this);refreshTask.run();}
+    @Override protected void onPause(){refreshHandler.removeCallbacks(refreshTask);store.detach(this);super.onPause();}
     @Override protected void onDestroy(){worker.shutdownNow();super.onDestroy();}
 }

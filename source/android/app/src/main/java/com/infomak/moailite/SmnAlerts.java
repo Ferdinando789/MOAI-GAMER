@@ -19,14 +19,20 @@ final class SmnAlerts {
     private final Handler main=new Handler(Looper.getMainLooper());
     private final ExecutorService worker=Executors.newSingleThreadExecutor();
     private final Map<String,List<Alert>> documents=new HashMap<>();
-    private volatile Snapshot snapshot=new Snapshot(Collections.emptyList(),0,false);
+    private volatile Snapshot snapshot=new Snapshot(Collections.emptyList(),0,false,0,0,"");
     private long lastAttempt;
+    private int cursor;
     private boolean busy;
     private static final class Snapshot {
         final List<Alert> alerts;
         final long fetched;
         final boolean complete;
-        Snapshot(List<Alert> alerts,long fetched,boolean complete){this.alerts=alerts;this.fetched=fetched;this.complete=complete;}
+        final int reviewed,total;
+        final String failure;
+        Snapshot(List<Alert> alerts,long fetched,boolean complete,int reviewed,int total,String failure){
+            this.alerts=alerts;this.fetched=fetched;this.complete=complete;
+            this.reviewed=reviewed;this.total=total;this.failure=failure;
+        }
     }
     static final class Alert {
         final String id,type,references,event,description,instructions,severity;
@@ -59,7 +65,7 @@ final class SmnAlerts {
         busy=true;lastAttempt=now;
         worker.execute(()->{
             Snapshot next;
-            try{next=fetch();}catch(Exception failure){next=new Snapshot(snapshot.alerts,snapshot.fetched,false);}
+            try{next=fetch();}catch(Exception failure){next=new Snapshot(snapshot.alerts,snapshot.fetched,false,snapshot.reviewed,snapshot.total,"Feed del SMN no disponible");}
             Snapshot result=next;
             main.post(()->{snapshot=result;busy=false;changed.run();});
         });
@@ -80,6 +86,9 @@ final class SmnAlerts {
             String text=(first.from>now?"Alerta SMN prevista · ":"Alerta SMN · ")+first.event;
             return now-snapshot.fetched>15*MINUTE||!snapshot.complete?text+" (consulta parcial)":text;
         }
+        if(!snapshot.failure.isEmpty())return "Alertas SMN · "+snapshot.failure;
+        if(snapshot.total>0&&!snapshot.complete)
+            return "Alertas SMN · Revisados "+snapshot.reviewed+" de "+snapshot.total+" boletines";
         if(busy)return "Alertas SMN · Consultando…";
         if(!snapshot.complete||snapshot.fetched<=0||now-snapshot.fetched>15*MINUTE)
             return "Alertas SMN · Sin confirmación para tu zona";
@@ -90,18 +99,27 @@ final class SmnAlerts {
         documents.keySet().retainAll(new HashSet<>(urls));
         int remaining=36;
         long deadline=android.os.SystemClock.elapsedRealtime()+45_000L;
-        for(String url:urls){
-            if(remaining<=0||android.os.SystemClock.elapsedRealtime()>=deadline)break;
+        String failure="";
+        int count=urls.size();
+        int index=count==0?0:cursor%count;
+        for(int visited=0;visited<count&&remaining>0&&android.os.SystemClock.elapsedRealtime()<deadline;visited++){
+            String url=urls.get(index);
+            index=(index+1)%count;
             if(documents.containsKey(url))continue;
             remaining--;
-            try{documents.put(url,parse(download(url)));}catch(IOException network){
-                // Resume with the next missing bulletin at the next scheduled refresh.
-                break;
-            }catch(Exception malformed){/* Keep this bulletin marked as unverified. */}
+            try{documents.put(url,parse(download(url)));}
+            catch(HttpFailure network){
+                if(network.code==429||network.code==503){
+                    failure="SMN temporalmente no disponible · revisados "+documents.size()+" de "+count;
+                    break;
+                }
+            }
+            catch(Exception unreadable){/* Other bulletins can still be checked. */}
         }
+        cursor=index;
         List<Alert> alerts=new ArrayList<>();
         for(String url:urls)alerts.addAll(documents.getOrDefault(url,Collections.emptyList()));
-        return new Snapshot(latest(alerts),System.currentTimeMillis(),documents.size()==urls.size());
+        return new Snapshot(latest(alerts),System.currentTimeMillis(),documents.size()==count,documents.size(),count,failure);
     }
     static List<Alert> latest(List<Alert> items){
         Set<String> replaced=new HashSet<>();
@@ -132,6 +150,10 @@ final class SmnAlerts {
     private static boolean isBulletin(String url){
         return url.matches("https://ssl\\.smn\\.gob\\.ar/(?:feeds/CAP/xml_generados|CAP)/[A-Za-z0-9_.-]+\\.xml");
     }
+    private static final class HttpFailure extends IOException {
+        final int code;
+        HttpFailure(int code){super("HTTP "+code+" del SMN");this.code=code;}
+    }
     private static byte[] download(String address)throws IOException{
         if(!FEED.equals(address)&&!isBulletin(address))throw new IOException("Origen inválido");
         HttpURLConnection con=(HttpURLConnection)new URL(address).openConnection();
@@ -140,7 +162,8 @@ final class SmnAlerts {
         con.setReadTimeout(5000);
         con.setRequestProperty("User-Agent","MOAI-GAMER/SMN");
         try{
-            if(con.getResponseCode()!=200)throw new IOException("SMN no disponible");
+            int code=con.getResponseCode();
+            if(code!=200)throw new HttpFailure(code);
             try(InputStream in=con.getInputStream();ByteArrayOutputStream out=new ByteArrayOutputStream()){
                 byte[] buf=new byte[8192];
                 for(int n;(n=in.read(buf))!=-1;){
