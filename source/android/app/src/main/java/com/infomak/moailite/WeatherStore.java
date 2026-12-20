@@ -88,6 +88,13 @@ final class WeatherStore {
     private final ExecutorService worker=Executors.newSingleThreadExecutor();
     private final Set<Listener> listeners=new HashSet<>();
     private final Transport transport;
+    private final SmnAlerts smn=new SmnAlerts(this::notifyChanged);
+    private City alertCity(){return enabled()&&chosen()?city():null;}
+    String alertStatus(){return smn.status(alertCity(),System.currentTimeMillis());}
+    List<SmnAlerts.Alert> alerts(long now){
+        City selected=alertCity();
+        return selected==null?Collections.emptyList():smn.forCity(selected,now);
+    }
     private boolean busy;
     private long lastAttempt;
     private Sample cached;
@@ -107,6 +114,7 @@ final class WeatherStore {
     void refresh(boolean force){
         if(force)locateAttempt=0;
         locate();
+        if(alertCity()!=null)smn.refresh();
         if(!enabled()||busy||automatic()&&!chosen())return;long now=System.currentTimeMillis();Sample s=sample();
         if(!force&&s!=null&&s.usable(now)&&now>=s.fetched&&now-s.fetched<REFRESH_MS)return;
         if(lastAttempt>0&&now>=lastAttempt&&now-lastAttempt<(force?60_000L:RETRY_MS))return;
