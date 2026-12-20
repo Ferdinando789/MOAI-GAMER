@@ -7,7 +7,7 @@ java = app / 'java/com/infomak/moailite'
 resources = app / 'res'
 
 shutil.copy2(patch / 'moai_gamer_logo.png', resources / 'drawable-nodpi/moai_gamer_logo.png')
-shutil.copy2(patch / 'moai_gamer_intro.mp4', resources / 'raw/moai_intro.mp4')
+shutil.copy2(patch / 'moai_gamer_navidad.mp4', resources / 'raw/moai_intro.mp4')
 shutil.copy2(patch / 'BrandTitleView.java', java / 'BrandTitleView.java')
 shutil.copy2(patch / 'IntroActivity.java', java / 'IntroActivity.java')
 shutil.copy2(patch / 'ChannelCarouselAdapter.java', java / 'ChannelCarouselAdapter.java')
