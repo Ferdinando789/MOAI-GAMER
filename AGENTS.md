@@ -2,6 +2,8 @@
 
 Estas instrucciones se aplican a todo [Ferdinando789/MOAI-GAMER](https://github.com/Ferdinando789/MOAI-GAMER). Trabajá desde la raíz del clon. Respondé en español y mantené los textos de la interfaz en español rioplatense.
 
+En Windows, sincronizá `main` en GitHub Desktop, abrí una terminal en la carpeta clonada y ejecutá `opencode`. OpenCode carga este archivo desde la raíz del proyecto.
+
 ## Al empezar o retomar una tarea
 
 1. Leé [README.md](README.md), revisá la rama y comprobá qué cambió desde la última sesión.
@@ -61,6 +63,7 @@ El panel derecho usa `LivePanel.java` y `BrowseStrip.java` directamente. El dise
 
 - Revisá `HomeView`, `MainActivity`, `WeatherStore`, `HomeDeals` y `assets/home121.png`. Conservá el control de activación, el bloqueo de Kids, la calibración y el arranque opcional en el último canal.
 - No solicites IP a ipwho.is sin activar la opción. La selección manual cancela la detección. Verificá red desconectada, respuesta inválida, vencimiento de pronóstico, horario por ciudad y cambios de ubicación.
+- Desde v0.1.131, `WeatherStore.java` consulta Open-Meteo primero y usa `MetNorway.java` como respaldo con las coordenadas de la misma ciudad. Conservá la caché HTTP de MET Norway, la atribución y el proveedor visible en **Hora y clima**. Las alertas del SMN se retiraron en esta versión. El flujo de compilación incluye `MetNorwayTest`.
 - Las promociones provienen de la web pública de Cuenta DNI y sus detalles por identificador. Comprobá las fechas, el identificador y el enlace del beneficio antes de mostrar porcentajes. Si cambia el sitio, revisá el lector y el acceso al banco. No solicites datos bancarios.
 - Probá Inicio → Países → Inicio con el control, la navegación por accesos, PIN, ofertas y actualización sobre la APK anterior. La prueba aislada en la rama `test/home-121` usa la vista de Inicio y registra los destinos de los botones sin abrir las demás actividades.
 
