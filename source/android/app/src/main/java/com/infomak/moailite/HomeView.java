@@ -169,6 +169,7 @@ final class HomeView extends FrameLayout implements WeatherStore.Listener {
         if(code==3)return "Nublado";
         if(code<50)return "Niebla";
         if(code>=95)return "Tormentas";
+        if(code==66||code==67)return "Aguanieve";
         if(code>=71&&code<=77||code==85||code==86)return "Nieve";
         return code<60?"Llovizna":"Lluvia";
     }
@@ -189,15 +190,12 @@ final class HomeView extends FrameLayout implements WeatherStore.Listener {
         boolean ready=weather.enabled()&&s!=null&&s.usable(now);
         String city=weather.chosen()?weather.city().label.split(",")[0]:weather.automatic()?"Ubicación por IP":"Buenos Aires · OK para cambiar";
         text(c,weather.enabled()?city:"Clima desactivado",18,32,19,296,WHITE);
-        List<SmnAlerts.Alert> alerts=weather.alerts(now);
         if(ready){
             text(c,Math.round(s.temperature)+"°",15,94,57,183,WHITE);
-            if(alerts.isEmpty())text(c,condition(s.code),19,119,17,190,WHITE);
-            else text(c,"SMN · "+alerts.get(0).event,19,119,16,290,0xffffd17a);
+            text(c,condition(s.code),19,119,17,190,WHITE);
             sky(c,s.code,s.day,251,72,1.64f);
         }else{
             text(c,weather.enabled()?weather.status():"OK para activar",17,82,17,300,MUTED);
-            if(!alerts.isEmpty())text(c,"SMN · "+alerts.get(0).event,19,119,16,290,0xffffd17a);
         }
         p.setColor(0xff365066);p.setStrokeWidth(1);c.drawLine(17,132,312,132,p);
         int count=0;
@@ -229,7 +227,7 @@ final class HomeView extends FrameLayout implements WeatherStore.Listener {
     void stop(){running=false;removeCallbacks(tick);weather.detach(this);}
     void close(){stop();deals.close();}
     public void changed(){
-        climate.invalidate();climate.setContentDescription("Clima · "+weather.city().label+" · "+weather.status()+". "+weather.alertStatus());
+        climate.invalidate();climate.setContentDescription("Clima · "+weather.city().label+" · "+weather.status());
         for(int i=0;i<3;i++){
             if(i<deals.items.size()){
                 HomeDeals.Item item=deals.items.get(i);

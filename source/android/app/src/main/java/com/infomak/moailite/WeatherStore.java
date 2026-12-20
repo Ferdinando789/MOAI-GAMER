@@ -88,44 +88,71 @@ final class WeatherStore {
     private final ExecutorService worker=Executors.newSingleThreadExecutor();
     private final Set<Listener> listeners=new HashSet<>();
     private final Transport transport;
-    private final SmnAlerts smn=new SmnAlerts(this::notifyChanged);
-    private City alertCity(){return enabled()&&chosen()?city():null;}
-    String alertStatus(){return smn.status(alertCity(),System.currentTimeMillis());}
-    List<SmnAlerts.Alert> alerts(long now){
-        City selected=alertCity();
-        return selected==null?Collections.emptyList():smn.forCity(selected,now);
-    }
+    private final MetNorway met;
     private boolean busy;
     private long lastAttempt;
     private Sample cached;
     private String error="";
     WeatherStore(Context c){this(c,WeatherStore::readHttps);}
-    WeatherStore(Context c,Transport transport){this.prefs=prefs(c);this.transport=transport;try{JSONObject j=new JSONObject(prefs.getString("cache",""));cached=new Sample(j.getDouble("t"),j.getInt("code"),j.getBoolean("day"),j.getLong("observed"),j.getLong("fetched"),j.getString("city"));}catch(Exception ignored){}}
+    WeatherStore(Context c,Transport transport){this.prefs=prefs(c);this.transport=transport;this.met=new MetNorway(prefs);try{JSONObject j=new JSONObject(prefs.getString("cache",""));cached=new Sample(j.getDouble("t"),j.getInt("code"),j.getBoolean("day"),j.getLong("observed"),j.getLong("fetched"),j.getString("city"));}catch(Exception ignored){}}
     boolean enabled(){return prefs.getBoolean("enabled",true);}
     void enabled(boolean on){prefs.edit().putBoolean("enabled",on).apply();notifyChanged();if(on)refresh(false);}
     City city(){try{return new City(prefs.getString("city","Buenos Aires, Argentina"),Double.parseDouble(prefs.getString("lat","-34.6037")),Double.parseDouble(prefs.getString("lon","-58.3816")));}catch(Exception e){return new City("Buenos Aires, Argentina",-34.6037,-58.3816);}}
     void city(City city){automatic(false);setCity(city);}
-    private void setCity(City city){prefs.edit().remove("forecast").putString("city",city.label).putString("lat",Double.toString(city.lat)).putString("lon",Double.toString(city.lon)).remove("cache").apply();cached=null;lastAttempt=0;error="";notifyChanged();refresh(false);}
+    private void setCity(City city){prefs.edit().remove("forecast").remove("zone").remove("source").putString("city",city.label).putString("lat",Double.toString(city.lat)).putString("lon",Double.toString(city.lon)).remove("cache").apply();cached=null;lastAttempt=0;error="";notifyChanged();refresh(false);}
     Sample sample(){return cached!=null&&cached.cityKey.equals(city().key())?cached:null;}
-    String status(){if(locating)return "Detectando ciudad…";if(!locationError.isEmpty())return locationError;Sample s=sample();long now=System.currentTimeMillis();if(!error.isEmpty())return s!=null&&s.usable(now)?"Sin conexión reciente · mostrando el último dato":"Clima no disponible · intentá nuevamente más tarde";if(busy)return "Actualizando clima…";return s==null?"Sin datos todavía":"Último dato: "+new java.text.SimpleDateFormat("HH:mm",Locale.getDefault()).format(new Date(s.observed));}
+    String status(){if(locating)return "Detectando ciudad…";if(!locationError.isEmpty())return locationError;Sample s=sample();long now=System.currentTimeMillis();if(!error.isEmpty())return s!=null&&s.usable(now)?"Sin conexión reciente · mostrando el último dato":"Clima no disponible · intentá nuevamente más tarde";if(busy)return "Actualizando clima…";return s==null?"Sin datos todavía":"Último dato: "+new java.text.SimpleDateFormat("HH:mm",Locale.getDefault()).format(new Date(s.observed))+" · "+prefs.getString("source","Open-Meteo");}
     void attach(Listener l){listeners.add(l);}
     void detach(Listener l){listeners.remove(l);}
     private void notifyChanged(){for(Listener l:new ArrayList<>(listeners))l.changed();}
     void refresh(boolean force){
         if(force)locateAttempt=0;
         locate();
-        if(alertCity()!=null)smn.refresh();
         if(!enabled()||busy||automatic()&&!chosen())return;long now=System.currentTimeMillis();Sample s=sample();
         if(!force&&s!=null&&s.usable(now)&&now>=s.fetched&&now-s.fetched<REFRESH_MS)return;
         if(lastAttempt>0&&now>=lastAttempt&&now-lastAttempt<(force?60_000L:RETRY_MS))return;
         City requested=city();lastAttempt=now;busy=true;notifyChanged();
-        worker.execute(()->{Sample result=null;String failure="";String hours="[]",zoneId=TimeZone.getDefault().getID();try{
-                String json=transport.read(forecastUrl(requested));
-                result=parse(json,requested,System.currentTimeMillis());
-                JSONObject response=new JSONObject(json);
-                zoneId=response.optString("timezone",zoneId);
-                hours=forecast(response,result.fetched).toString();}catch(Exception e){failure="No se pudo actualizar";}
-            final String next=hours,zoneName=zoneId;final Sample received=result;final String message=failure;main.post(()->{busy=false;if(!requested.key().equals(city().key())){refresh(false);return;}if(!enabled())return;if(received!=null){cached=received;prefs.edit().putString("forecast",next).putString("zone",zoneName).apply();save(received);error="";}else error=message;notifyChanged();});});
+        String fallbackZone=zone().getID();
+        worker.execute(()->{
+            Reading reading=null;
+            try{reading=fetch(requested,transport,met::read,fallbackZone,System::currentTimeMillis);}
+            catch(Exception ignored){}
+            Reading received=reading;
+            main.post(()->{
+                busy=false;
+                if(!requested.key().equals(city().key())){refresh(false);return;}
+                if(!enabled())return;
+                if(received!=null){
+                    cached=received.current;
+                    prefs.edit().putString("forecast",received.hours.toString())
+                        .putString("zone",received.zone).putString("source",received.source).apply();
+                    save(received.current);
+                    error="";
+                }else error="No se pudo actualizar";
+                notifyChanged();
+            });
+        });
+    }
+    interface Backup {String read(City city)throws Exception;}
+    static final class Reading {
+        final Sample current;
+        final JSONArray hours;
+        final String zone,source;
+        Reading(Sample current,JSONArray hours,String zone,String source){
+            this.current=current;this.hours=hours;this.zone=zone;this.source=source;
+        }
+    }
+    static Reading fetch(City city,Transport primary,Backup backup,String localZone,java.util.function.LongSupplier clock)throws Exception{
+        try{
+            String body=primary.read(forecastUrl(city));
+            long now=clock.getAsLong();
+            JSONObject json=new JSONObject(body);
+            return new Reading(parse(body,city,now),forecast(json,now),json.optString("timezone",localZone),"Open-Meteo");
+        }catch(InterruptedException stopped){throw stopped;}
+        catch(Exception error){
+            String body=backup.read(city);
+            return MetNorway.parse(body,city,clock.getAsLong(),localZone);
+        }
     }
     private void save(Sample s){try{JSONObject j=new JSONObject();j.put("t",s.temperature).put("code",s.code).put("day",s.day).put("observed",s.observed).put("fetched",s.fetched).put("city",s.cityKey);prefs.edit().putString("cache",j.toString()).apply();}catch(Exception ignored){}}
     static boolean valid(double lat,double lon){return Double.isFinite(lat)&&Double.isFinite(lon)&&lat>=-90&&lat<=90&&lon>=-180&&lon<=180;}

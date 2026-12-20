@@ -15,11 +15,9 @@ Requiere Android 7 o superior. Elegí según las aplicaciones que admite Android
 
 Al abrir MOAI GAMER aparece el moái navideño centrado con nieve y destellos. La intro dura tres segundos y da paso a Inicio. Podés saltarla con **OK**. El mismo moái aparece en el ícono del menú de Android TV.
 
-## Clima y alertas oficiales del SMN
+## Clima
 
-Open‑Meteo ofrece el pronóstico. Los avisos de Argentina llegan del [feed CAP del SMN](https://ssl.smn.gob.ar/CAP/AR.php), CC BY 4.0. MOAI GAMER cruza los polígonos con la ciudad elegida o detectada por IP dentro de la app. En **Inicio → Clima** se muestran los avisos aplicables desde ahora hasta las próximas 24 horas, con vigencia e instrucciones. La ubicación por IP puede ser aproximada.
-
-El botón **Ver alertas oficiales del SMN** abre el detalle dentro de MOAI GAMER. Recorré el texto con las flechas del control. La primera consulta de alertas puede demorar varios minutos porque se descargan en lotes. Si una parte de los boletines sigue pendiente, la pantalla indica que la consulta está incompleta. El pronóstico se actualiza por separado.
+El pronóstico usa [Open‑Meteo](https://open-meteo.com/) y recurre a [MET Norway Locationforecast](https://api.met.no/weatherapi/locationforecast/2.0/documentation) si falla la consulta principal. Ambas fuentes usan la misma ciudad elegida o detectada por IP. En **Hora y clima** figura el proveedor del último pronóstico. MET Norway publica estos datos con licencia CC BY 4.0 y la app respeta su caché HTTP.
 
 ## Informes con el control remoto
 
