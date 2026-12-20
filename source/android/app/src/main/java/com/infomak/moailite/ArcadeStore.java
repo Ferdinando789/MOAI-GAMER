@@ -101,7 +101,27 @@ final class ArcadeStore {
     private synchronized void job(String label,Job task){if(busy)return;busy=true;canceled=false;percent=-1;publish(label);worker.execute(()->{try{task.run();}catch(Exception e){publish(canceled?"Descarga cancelada":message(e));}finally{busy=false;percent=-1;notifyChanged();}});}
     private void checkCanceled() throws IOException {if(canceled||Thread.currentThread().isInterrupted())throw new IOException("Cancelado");}
     private void ensureDirs() throws IOException {if(!roms.isDirectory()&&!roms.mkdirs())throw new IOException("No se pudo crear el directorio Arcade");}
-    private void scanInstalled(){Map<String,Game> byName=new HashMap<>();try{for(Game g:SharedArcadeCatalog.cached(context))byName.put(g.filename,g);}catch(Exception ignored){}for(Game g:games)byName.put(g.filename,g);List<Game> out=new ArrayList<>();File[] files=roms.listFiles();if(files!=null)for(File f:files)if(f.isFile()&&f.getName().endsWith(".zip")){Game g=byName.get(f.getName());out.add(g!=null?g:new Game(f.getName(),f.getName().replace(".zip",""),"FBNeo","ROM importada","",f.length(),""));}out.sort(Comparator.comparing(g->g.name,String.CASE_INSENSITIVE_ORDER));installed=Collections.unmodifiableList(out);}
+    static Game importedGame(String filename,long size){
+        if("md_ppersia.zip".equals(filename))
+            return new Game(filename,"Prince of Persia","Sega Mega Drive",
+                "Edición europea de 1993. ROM importada.","",size,"");
+        return new Game(filename,filename.replace(".zip",""),"FBNeo",
+            "ROM importada","",size,"");
+    }
+    private void scanInstalled(){
+        Map<String,Game> byName=new HashMap<>();
+        try{for(Game g:SharedArcadeCatalog.cached(context))byName.put(g.filename,g);}catch(Exception ignored){}
+        for(Game g:games)byName.put(g.filename,g);
+        List<Game> out=new ArrayList<>();
+        File[] files=roms.listFiles();
+        if(files!=null)for(File f:files){
+            if(!f.isFile()||!f.getName().endsWith(".zip"))continue;
+            Game g=byName.get(f.getName());
+            out.add(g!=null?g:importedGame(f.getName(),f.length()));
+        }
+        out.sort(Comparator.comparing(g->g.name,String.CASE_INSENSITIVE_ORDER));
+        installed=Collections.unmodifiableList(out);
+    }
     private void download(String address,File target,long expected,String hash,boolean nativeCode) throws Exception {
         long limit=nativeCode?100L*1024*1024:256L*1024*1024;if(target.getParentFile().getUsableSpace()<Math.max(expected,1024*1024)+8*1024*1024)throw new IOException("No hay espacio suficiente");
         File temp=new File(target.getParentFile(),target.getName()+".part");temp.delete();HttpURLConnection connection=connect(safeUrl(address));

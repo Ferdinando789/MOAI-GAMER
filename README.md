@@ -68,6 +68,12 @@ Entrá en **YouTube → MOAI Kids**. Si no tenés un PIN de adultos, crealo y vo
 
 Es una integración independiente para usar con supervisión adulta. No replica todas las protecciones de la app oficial. La [prueba sin cuenta](https://github.com/Ferdinando789/MOAI-GAMER/actions/runs/50328648135) utilizó Android 11 AOSP y Moai Tube 1.0.14. Otras versiones del plugin requieren validación. Si el catálogo falla, podés reintentar o salir con el PIN.
 
+### Prince of Persia para Mega Drive en FinalBurn Neo
+
+En **Arcade → FinalBurn Neo → Motor → Importar una ROM ZIP**, seleccioná tu copia local `md_ppersia.zip`. El juego aparece como **Prince of Persia** en **Mis juegos**. La edición europea de 1993 usa el archivo interno `Prince of Persia (Euro)(1993)(Domark).bin` (1 048 576 bytes, CRC32 `61de6fe0`). Conservá el nombre del ZIP para que FinalBurn Neo seleccione el juego correcto.
+
+La ROM se importa por separado. El catálogo público sigue reservado para juegos con archivos descargables.
+
 ### Flycast opcional
 
 Al iniciar un juego de Flycast por primera vez, elegí **Descargar y jugar**. También podés usar **Arcade → Flycast → Núcleo**. ARM32 descarga 39,5 MB y requiere 175 MB libres durante la preparación. ARM64 descarga 36,3 MB de Flycast 2.7 oficial y requiere 70 MB libres. Solo se extraen las bibliotecas correspondientes. Al cambiar de arquitectura, necesitás descargar los motores compatibles una vez.
