@@ -1,4 +1,4 @@
-"""Create Android TV launcher artwork for Android 9 and 14 from the Arcade brand."""
+"""Create Android TV launcher artwork for Android 9 and 14 from the Christmas artwork."""
 from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont
 import re
@@ -8,13 +8,13 @@ root = Path(sys.argv[1])
 patch = Path(sys.argv[2])
 res = root / "app/src/main/res"
 manifest = root / "app/src/main/AndroidManifest.xml"
-source = patch.parent / "library/assets/arcade_brand.webp"
-assert source.is_file(), f"Missing MOAI GAMER circular artwork: {source}"
+source = patch / "icono-navidad.webp"
+assert source.is_file(), f"Missing MOAI GAMER Christmas icon: {source}"
 logo = Image.open(source).convert("RGBA")
 
 def square(size):
-    canvas = Image.new("RGBA", (size, size), (4, 15, 46, 255))
-    # Preserve the complete circular logo and neon edge.
+    canvas = Image.new("RGBA", (size, size), (3, 10, 19, 255))
+    # Keep the art inside the legacy icon edges.
     margin = round(size * 0.045)
     scaled = logo.resize((size - 2*margin, size - 2*margin), Image.Resampling.LANCZOS)
     canvas.alpha_composite(scaled, (margin, margin))
