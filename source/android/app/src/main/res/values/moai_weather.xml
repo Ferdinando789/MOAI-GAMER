@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- HTTPS URL of the MOAI weather gateway. An empty value enables only Open-Meteo. -->
+    <string name="moai_meteored_gateway" translatable="false"></string>
+</resources>

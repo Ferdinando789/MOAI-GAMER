@@ -88,19 +88,20 @@ final class WeatherStore {
     private final ExecutorService worker=Executors.newSingleThreadExecutor();
     private final Set<Listener> listeners=new HashSet<>();
     private final Transport transport;
+    private final String meteoredGateway;
     private boolean busy;
     private long lastAttempt;
     private Sample cached;
     private String error="";
     WeatherStore(Context c){this(c,WeatherStore::readHttps);}
-    WeatherStore(Context c,Transport transport){this.prefs=prefs(c);this.transport=transport;try{JSONObject j=new JSONObject(prefs.getString("cache",""));cached=new Sample(j.getDouble("t"),j.getInt("code"),j.getBoolean("day"),j.getLong("observed"),j.getLong("fetched"),j.getString("city"));}catch(Exception ignored){}}
+    WeatherStore(Context c,Transport transport){this.prefs=prefs(c);this.transport=transport;this.meteoredGateway=c.getString(R.string.moai_meteored_gateway).trim();try{JSONObject j=new JSONObject(prefs.getString("cache",""));cached=new Sample(j.getDouble("t"),j.getInt("code"),j.getBoolean("day"),j.getLong("observed"),j.getLong("fetched"),j.getString("city"));}catch(Exception ignored){}}
     boolean enabled(){return prefs.getBoolean("enabled",true);}
     void enabled(boolean on){prefs.edit().putBoolean("enabled",on).apply();notifyChanged();if(on)refresh(false);}
     City city(){try{return new City(prefs.getString("city","Buenos Aires, Argentina"),Double.parseDouble(prefs.getString("lat","-34.6037")),Double.parseDouble(prefs.getString("lon","-58.3816")));}catch(Exception e){return new City("Buenos Aires, Argentina",-34.6037,-58.3816);}}
     void city(City city){automatic(false);setCity(city);}
     private void setCity(City city){prefs.edit().remove("forecast").putString("city",city.label).putString("lat",Double.toString(city.lat)).putString("lon",Double.toString(city.lon)).remove("cache").apply();cached=null;lastAttempt=0;error="";notifyChanged();refresh(false);}
     Sample sample(){return cached!=null&&cached.cityKey.equals(city().key())?cached:null;}
-    String status(){if(locating)return "Detectando ciudad…";if(!locationError.isEmpty())return locationError;Sample s=sample();long now=System.currentTimeMillis();if(!error.isEmpty())return s!=null&&s.usable(now)?"Sin conexión reciente · mostrando el último dato":"Clima no disponible · intentá nuevamente más tarde";if(busy)return "Actualizando clima…";return s==null?"Sin datos todavía":"Último dato: "+new java.text.SimpleDateFormat("HH:mm",Locale.getDefault()).format(new Date(s.observed));}
+    String status(){if(locating)return "Detectando ciudad…";if(!locationError.isEmpty())return locationError;Sample s=sample();long now=System.currentTimeMillis();if(!error.isEmpty())return s!=null&&s.usable(now)?"Sin conexión reciente · mostrando el último dato":"Clima no disponible · intentá nuevamente más tarde";if(busy)return "Actualizando clima…";return s==null?"Sin datos todavía":"Último dato: "+new java.text.SimpleDateFormat("HH:mm",Locale.getDefault()).format(new Date(s.observed))+" · "+prefs.getString("source","Open-Meteo");}
     void attach(Listener l){listeners.add(l);}
     void detach(Listener l){listeners.remove(l);}
     private void notifyChanged(){for(Listener l:new ArrayList<>(listeners))l.changed();}
@@ -111,13 +112,61 @@ final class WeatherStore {
         if(!force&&s!=null&&s.usable(now)&&now>=s.fetched&&now-s.fetched<REFRESH_MS)return;
         if(lastAttempt>0&&now>=lastAttempt&&now-lastAttempt<(force?60_000L:RETRY_MS))return;
         City requested=city();lastAttempt=now;busy=true;notifyChanged();
-        worker.execute(()->{Sample result=null;String failure="";String hours="[]",zoneId=TimeZone.getDefault().getID();try{
-                String json=transport.read(forecastUrl(requested));
-                result=parse(json,requested,System.currentTimeMillis());
-                JSONObject response=new JSONObject(json);
-                zoneId=response.optString("timezone",zoneId);
-                hours=forecast(response,result.fetched).toString();}catch(Exception e){failure="No se pudo actualizar";}
-            final String next=hours,zoneName=zoneId;final Sample received=result;final String message=failure;main.post(()->{busy=false;if(!requested.key().equals(city().key())){refresh(false);return;}if(!enabled())return;if(received!=null){cached=received;prefs.edit().putString("forecast",next).putString("zone",zoneName).apply();save(received);error="";}else error=message;notifyChanged();});});
+        worker.execute(()->{
+            Forecast result=null;
+            try{result=fetch(requested,meteoredGateway,WeatherStore::readGateway,transport,System::currentTimeMillis);}
+            catch(Exception ignored){}
+            Forecast received=result;
+            main.post(()->{
+                busy=false;
+                if(!requested.key().equals(city().key())){refresh(false);return;}
+                if(!enabled())return;
+                if(received!=null){
+                    cached=received.sample;
+                    prefs.edit().putString("forecast",received.hours.toString())
+                        .putString("zone",received.zone).putString("source",received.source).apply();
+                    save(received.sample);
+                    error="";
+                }else error="No se pudo actualizar";
+                notifyChanged();
+            });
+        });
+    }
+    static final class Forecast {
+        final Sample sample;
+        final JSONArray hours;
+        final String zone,source;
+        Forecast(Sample sample,JSONArray hours,String zone,String source){
+            this.sample=sample;this.hours=hours;this.zone=zone;this.source=source;
+        }
+    }
+    static Forecast fetch(City city,String gateway,Transport primary,Transport transport,java.util.function.LongSupplier clock)throws Exception{
+        if(!gateway.isEmpty()){
+            try{
+                URL url=new URL(gateway);
+                if(!"https".equals(url.getProtocol())||url.getHost().isEmpty()||url.getUserInfo()!=null||url.getQuery()!=null||url.getRef()!=null)throw new IOException("URL de clima inválida");
+                String body=primary.read(gateway+"?latitude="+city.lat+"&longitude="+city.lon);
+                return decode(body,city,clock.getAsLong(),"Meteored",true);
+            }catch(InterruptedException interrupted){throw interrupted;}
+            catch(Exception ignored){/* Keep Open-Meteo available on provider failure. */}
+        }
+        String body=transport.read(forecastUrl(city));
+        return decode(body,city,clock.getAsLong(),"Open-Meteo",false);
+    }
+    static Forecast decode(String body,City city,long now,String source,boolean requireHourly)throws Exception{
+        JSONObject json=new JSONObject(body);
+        Sample sample=parse(body,city,now);
+        JSONArray hours=forecast(json,now);
+        String zone=json.optString("timezone",TimeZone.getDefault().getID());
+        if(requireHourly&&(hours.length()==0||!java.util.Arrays.asList(TimeZone.getAvailableIDs()).contains(zone)))
+            throw new IOException("Pronóstico de Meteored incompleto");
+        return new Forecast(sample,hours,zone,source);
+    }
+    private static String readGateway(String address)throws Exception{
+        URL url=new URL(address);
+        if(!"https".equals(url.getProtocol())||url.getUserInfo()!=null||url.getHost().isEmpty())
+            throw new IOException("URL de clima inválida");
+        return readJson(url,3500);
     }
     private void save(Sample s){try{JSONObject j=new JSONObject();j.put("t",s.temperature).put("code",s.code).put("day",s.day).put("observed",s.observed).put("fetched",s.fetched).put("city",s.cityKey);prefs.edit().putString("cache",j.toString()).apply();}catch(Exception ignored){}}
     static boolean valid(double lat,double lon){return Double.isFinite(lat)&&Double.isFinite(lon)&&lat>=-90&&lat<=90&&lon>=-180&&lon<=180;}
@@ -134,7 +183,10 @@ final class WeatherStore {
     }
     static String readHttps(String address)throws Exception{
         URL u=new URL(address);if(!"https".equals(u.getProtocol())||!(u.getHost().equals("ipwho.is")||u.getHost().equals("api.open-meteo.com")||u.getHost().equals("geocoding-api.open-meteo.com")))throw new IOException("Proveedor inválido");
-        HttpURLConnection c=(HttpURLConnection)u.openConnection();c.setConnectTimeout(8000);c.setReadTimeout(8000);c.setInstanceFollowRedirects(false);c.setRequestProperty("User-Agent","MOAI-GAMER/Weather");
+        return readJson(u,8000);
+    }
+    private static String readJson(URL u,int timeout)throws IOException{
+        HttpURLConnection c=(HttpURLConnection)u.openConnection();c.setConnectTimeout(timeout);c.setReadTimeout(timeout);c.setInstanceFollowRedirects(false);c.setRequestProperty("User-Agent","MOAI-GAMER/Weather");
         try{if(c.getResponseCode()!=200)throw new IOException("Clima no disponible");try(InputStream in=c.getInputStream();ByteArrayOutputStream out=new ByteArrayOutputStream()){byte[] b=new byte[4096];int n;while((n=in.read(b))!=-1){if(out.size()+n>65536)throw new IOException("Respuesta demasiado grande");out.write(b,0,n);}return out.toString("UTF-8");}}finally{c.disconnect();}
     }
 }
