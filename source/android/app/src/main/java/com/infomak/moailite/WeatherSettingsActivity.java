@@ -1,5 +1,7 @@
 package com.infomak.moailite;
 import android.app.*;
+import android.content.ActivityNotFoundException;
+import android.content.Intent;
 import android.os.Bundle;
 import android.content.res.ColorStateList;
 import android.view.*;
