@@ -1,7 +1,5 @@
 package com.infomak.moailite;
 import android.app.*;
-import android.content.ActivityNotFoundException;
-import android.content.Intent;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -13,6 +11,7 @@ import java.util.concurrent.*;
 
 public final class WeatherSettingsActivity extends Activity implements WeatherStore.Listener {
     private Button detectButton;
+    private TextView alertDialogText;
     private final Handler refreshHandler=new Handler(Looper.getMainLooper());
     private final Runnable refreshTask=new Runnable(){
         @Override public void run(){
@@ -29,10 +28,7 @@ public final class WeatherSettingsActivity extends Activity implements WeatherSt
         current=text(panel,"",17);status=text(panel,"",14);
         alerts=text(panel,"",15);
         text(panel,"Alertas meteorológicas: Servicio Meteorológico Nacional (Argentina) · CC BY 4.0.",13);
-        button(panel,"Ver alertas oficiales del SMN").setOnClickListener(v->{
-            try{startActivity(new Intent(Intent.ACTION_VIEW,android.net.Uri.parse("https://www.smn.gob.ar/alertas")));}
-            catch(ActivityNotFoundException e){alerts.append("\nConsultá smn.gob.ar/alertas desde otro dispositivo.");}
-        });
+        button(panel,"Ver alertas oficiales del SMN").setOnClickListener(v->showSmnAlerts());
         text(panel,"La hora usa el reloj del dispositivo. La detección por IP es aproximada. Si elegís una ciudad se desactiva.",14);
         Button detect=button(panel,store.automatic()?"Desactivar ubicación por IP":"Detectar mi ciudad por IP");
         detect.setOnClickListener(v->{
@@ -53,19 +49,41 @@ public final class WeatherSettingsActivity extends Activity implements WeatherSt
     private void search(){String q=query.getText().toString().trim();if(q.length()<2){status.setText("Ingresá al menos dos letras");return;}search.setEnabled(false);status.setText("Buscando ciudades…");results.removeAllViews();
         worker.execute(()->{List<WeatherStore.City> cities=null;try{cities=WeatherStore.search(q);}catch(Exception ignored){}final List<WeatherStore.City> found=cities;runOnUiThread(()->{if(isFinishing()||isDestroyed())return;search.setEnabled(true);status.setText(found==null?"No se pudo buscar. Revisá la conexión.":found.isEmpty()?"No se encontraron ciudades":"Elegí tu ciudad:");if(found!=null)for(WeatherStore.City city:found){Button b=button(results,city.label);b.setOnClickListener(v->{store.city(city);results.removeAllViews();changed();});}Typography.apply(results);});});
     }
-    @Override public void changed(){if(detectButton!=null)detectButton.setText(store.automatic()?"Desactivar ubicación por IP":"Detectar mi ciudad por IP");if(current!=null){current.setText("Ciudad: "+store.city().label);status.setText(store.status());}
-        if(alerts!=null){
-            long now=System.currentTimeMillis();
-            StringBuilder details=new StringBuilder(store.alertStatus());
-            java.text.SimpleDateFormat when=new java.text.SimpleDateFormat("dd/MM HH:mm",Locale.getDefault());
-            when.setTimeZone(store.zone());
-            for(SmnAlerts.Alert a:store.alerts(now)){
-                details.append("\n\n").append(a.event).append(" · ").append(a.level())
-                    .append("\n").append(when.format(new Date(a.from))).append(" a ").append(when.format(new Date(a.until)))
-                    .append("\n").append(a.description);
-                if(!a.instructions.isEmpty())details.append("\n").append(a.instructions);
-            }
-            alerts.setText(details.toString());
+    private void showSmnAlerts(){
+        store.refresh(false);
+        TextView body=new TextView(this);
+        alertDialogText=body;
+        body.setText(alertDetails());
+        AlertDialog dialog=ReportScroll.attach(new AlertDialog.Builder(this).setTitle("Alertas oficiales del SMN"),body)
+            .setPositiveButton("Cerrar",null).create();
+        dialog.setOnDismissListener(d->{if(alertDialogText==body)alertDialogText=null;});
+        dialog.show();
+    }
+
+    private String alertDetails(){
+        long now=System.currentTimeMillis();
+        StringBuilder details=new StringBuilder(store.city().label).append("\n").append(store.alertStatus());
+        java.text.SimpleDateFormat when=new java.text.SimpleDateFormat("dd/MM HH:mm",Locale.getDefault());
+        when.setTimeZone(store.zone());
+        for(SmnAlerts.Alert a:store.alerts(now)){
+            details.append("\n\n").append(a.event).append(" · ").append(a.level())
+                .append("\n").append(when.format(new Date(a.from))).append(" a ").append(when.format(new Date(a.until)))
+                .append("\n").append(a.description);
+            if(!a.instructions.isEmpty()) details.append("\n").append(a.instructions);
+        }
+        return details.append("\n\nServicio Meteorológico Nacional · CC BY 4.0").toString();
+    }
+
+    @Override public void changed(){
+        if(detectButton!=null)detectButton.setText(store.automatic()?"Desactivar ubicación por IP":"Detectar mi ciudad por IP");
+        if(current!=null){
+            current.setText("Ciudad: "+store.city().label);
+            status.setText(store.status());
+        }
+        if(alerts!=null)alerts.setText(store.alertStatus());
+        if(alertDialogText!=null){
+            String details=alertDetails();
+            if(!details.contentEquals(alertDialogText.getText())) alertDialogText.setText(details);
         }
     }
     private int dp(int v){return Math.round(v*getResources().getDisplayMetrics().density);}
