@@ -1,11 +1,11 @@
 {
   "schemaVersion": 1,
   "applicationId": "com.infomak.moailite.flycastnative",
-  "versionCode": 131,
-  "versionName": "0.1.131",
+  "versionCode": 132,
+  "versionName": "0.1.132",
   "minSdk": 24,
-  "sizeBytes": 26736692,
-  "sha256": "9e756b4c45e52749f1d4bca4339d974aead86358093a382da9423a29d63959a3",
-  "url": "https://github.com/Ferdinando789/MOAI-GAMER/releases/download/v0.1.131-arm64-test/MOAI-GAMER-v0.1.131-ARM64.apk",
+  "sizeBytes": 26737800,
+  "sha256": "0fdad38c93122d8dcd7c5cf5e9d10f5da8ca55b0272e2eee90e3c0677aa925c4",
+  "url": "https://github.com/Ferdinando789/MOAI-GAMER/releases/download/v0.1.132-arm64-test/MOAI-GAMER-v0.1.132-ARM64.apk",
   "notes": "Actualización de MOAI GAMER desde su propio GitHub. Requiere confirmación de Android."
 }
