@@ -20,6 +20,11 @@ public class KidsCatalogTest {
         JSONObject row=new JSONObject().put("title","Música").put("items",new JSONArray(Arrays.asList(entries)));
         return new JSONObject().put("rows",new JSONArray().put(row));
     }
+    @Test public void supportsReviewedPluginVersions(){
+        assertTrue(KidsCatalog.supports("1.0.14"));
+        assertTrue(KidsCatalog.supports("1.0.15"));
+        assertFalse(KidsCatalog.supports("1.0.16"));
+    }
     @Test public void currentCatalogOnly()throws Exception{
         JSONObject video=item("aaaaaaaaaaa"),old=item("bbbbbbbbbbb"),live=item("ccccccccccc").put("live",true);
         KidsCatalog catalog=new KidsCatalog(response(video,live,item("bad"),item("ddddddddddd").put("title","")));

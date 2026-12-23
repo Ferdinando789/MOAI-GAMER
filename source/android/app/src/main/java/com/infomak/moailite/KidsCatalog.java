@@ -5,8 +5,12 @@ import java.util.*;
 import org.json.*;
 
 final class KidsCatalog {
+    static boolean supports(String version) {
+        return "1.0.14".equals(version) || "1.0.15".equals(version);
+    }
+
     static JSONObject fetch(IYouTubePlugin plugin) throws Exception {
-        if(!"1.0.14".equals(plugin.pluginVersion()))throw new IllegalStateException("Plugin incompatible");
+        if(!supports(plugin.pluginVersion()))throw new IllegalStateException("Plugin incompatible");
         ClassLoader loader=plugin.getClass().getClassLoader();
         Class<?> manager=loader.loadClass("com.liskovsoft.youtubeapi.service.YouTubeServiceManager");
         Object instance=manager.getMethod("instance").invoke(null);

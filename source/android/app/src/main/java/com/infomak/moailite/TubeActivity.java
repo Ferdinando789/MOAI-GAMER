@@ -203,11 +203,17 @@ public final class TubeActivity extends Activity {
                 runOnUiThread(()->{
                     busy=false;
                     if(isFinishing()||isDestroyed())return;
-                    status.setText(kids?"No pudimos cargar Kids. Revisá la conexión y Moai Tube 1.0.14.":e instanceof IOException && e.getMessage()!=null?e.getMessage():
+                    status.setText(kids?kidsLoadError():e instanceof IOException && e.getMessage()!=null?e.getMessage():
                         "No se pudo completar la operación. Revisá Internet o actualizá Moai Tube.");
                 });
             }
         });
+    }
+    private String kidsLoadError(){
+        String version=store.version();
+        if(version.isEmpty())return "Salí con el PIN e instalá Moai Tube desde YouTube.";
+        if(!KidsCatalog.supports(version))return "Kids requiere una versión compatible de Moai Tube. Tenés "+version+".";
+        return "No pudimos cargar el catálogo de Kids. Revisá la conexión y elegí Reintentar.";
     }
     private void connect(boolean update,boolean repair){
         String before=store.version();
