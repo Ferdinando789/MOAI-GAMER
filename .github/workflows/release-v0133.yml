@@ -1,0 +1,29 @@
+name: Publicar pruebas MOAI GAMER ARM32 y ARM64
+on:
+  push:
+    branches: [release/gamer-133]
+    paths: ['.github/workflows/release-v0133.yml']
+permissions:
+  actions: read
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    env:
+      GH_TOKEN: ${{ github.token }}
+      BUILD_RUN: '51365285360'
+      BUILD_SHA: '097b18e6a320e7ccdf7cdb8b4d653434239fb39b'
+    steps:
+      - name: Comprobar compilación y publicar por separado
+        run: |
+          set -euo pipefail
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$BUILD_RUN" | jq -e --arg sha "$BUILD_SHA" '.head_sha == $sha and .conclusion == "success" and .path == ".github/workflows/build-v0133.yml"'
+          for suffix in FULL ARM64; do
+            gh run download "$BUILD_RUN" -R "$GITHUB_REPOSITORY" -n "MOAI-GAMER-v0.1.133-$suffix"
+          done
+          sha256sum *.apk
+          for arch in arm32 arm64; do
+            suffix=FULL
+            if [[ "$arch" == arm64 ]]; then suffix=ARM64; fi
+            gh release create "v0.1.133-$arch-test" "MOAI-GAMER-v0.1.133-$suffix.apk" --repo "$GITHUB_REPOSITORY" --target "$BUILD_SHA" --prerelease --title "MOAI GAMER 0.1.133 · ${arch^^}" --notes "Edición de prueba ${arch^^}. Agrega Seguir viendo en Inicio y limpia subtítulos duplicados de YouTube. Conservá la arquitectura al actualizar. Moai Tube requiere Android 8 o superior."
+          done
