@@ -11,6 +11,7 @@ import android.view.*;
 import android.view.inputmethod.*;
 import android.widget.*;
 import androidx.media3.common.*;
+import androidx.media3.common.text.CueGroup;
 import androidx.media3.datasource.*;
 import androidx.media3.exoplayer.ExoPlayer;
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory;
@@ -23,6 +24,7 @@ import org.json.*;
 import static com.infomak.moailite.MoaiArcadeUi.*;
 
 public final class TubeActivity extends Activity {
+    static final String RESUME_VIDEO="resumeTubeVideo";
     private static final ExecutorService WORK=Executors.newSingleThreadExecutor();
     private final ImageLoader images=new ImageLoader(640);
     private TubeStore store;
@@ -275,7 +277,20 @@ public final class TubeActivity extends Activity {
         else if(getIntent().getBooleanExtra("openKids",false)){
             getIntent().removeExtra("openKids");
             root.post(this::enterKids);
-        }else list("Recomendados",START,()->plugin.home(null));
+        }else if(!resumeFromHome())list("Recomendados",START,()->plugin.home(null));
+    }
+    private boolean resumeFromHome(){
+        String id=getIntent().getStringExtra(RESUME_VIDEO);
+        getIntent().removeExtra(RESUME_VIDEO);
+        if(id==null||kids||session.locked())return false;
+        for(JSONObject item:library.videos(true)){
+            if(id.equals(item.optString("videoId"))){
+                history(true);
+                resolve(item,library.position(item));
+                return true;
+            }
+        }
+        return false;
     }
     private void manage(){
         if(busy)return;
@@ -570,7 +585,15 @@ public final class TubeActivity extends Activity {
                 }
                 @Override public void onPlayerError(PlaybackException error){stopVideo();status.setText("No se pudo reproducir el video. Probá otro o revisá el plugin.");}
             });
-            video.setPlayer(player);setContentView(video);video.requestFocus();
+            video.setPlayer(player);
+            // Register after PlayerView so the cleaned cues are the last ones drawn.
+            player.addListener(new Player.Listener(){
+                @Override public void onCues(CueGroup group){
+                    if(video!=null&&video.getSubtitleView()!=null)
+                        video.getSubtitleView().setCues(TubeCaptions.clean(group.cues));
+                }
+            });
+            setContentView(video);video.requestFocus();
             if(start>0)player.setMediaItem(item.build(),start);
             else player.setMediaItem(item.build());
             player.prepare();player.play();

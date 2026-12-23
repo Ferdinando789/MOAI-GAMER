@@ -174,6 +174,10 @@ public class MainActivity extends Activity {
                 break;
             case "settings":showMenu();break;
             case "weather":startActivity(new Intent(this,WeatherSettingsActivity.class));break;
+            case "continueTube":
+                if(dashboard.unfinishedVideo!=null)startActivity(new Intent(this,TubeActivity.class)
+                    .putExtra(TubeActivity.RESUME_VIDEO,dashboard.unfinishedVideo.optString("videoId")));
+                break;
             case "YouTube":
             case "MOAI Kids":startActivity(new Intent(this,TubeActivity.class).putExtra("openKids",section.equals("MOAI Kids")));break;
             case "Arcade":startActivityForResult(new Intent(this,ArcadeHubActivity.class),70);break;

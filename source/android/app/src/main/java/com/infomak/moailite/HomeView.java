@@ -18,7 +18,8 @@ final class HomeView extends FrameLayout implements WeatherStore.Listener {
     final Navigate nav;
     final Tile[] offers=new Tile[3];
     final Tile[] shortcuts=new Tile[4];
-    final Tile countries,climate,time;
+    final Tile countries,climate,time,continueTube;
+    JSONObject unfinishedVideo;
     final Paint p=new Paint(Paint.ANTI_ALIAS_FLAG|Paint.FILTER_BITMAP_FLAG);
     final Typeface bold=Typeface.create("sans-serif",Typeface.BOLD);
     final Typeface logo=Typeface.create("sans-serif-black",Typeface.BOLD_ITALIC);
@@ -120,6 +121,14 @@ final class HomeView extends FrameLayout implements WeatherStore.Listener {
             p.setColor(MINT);c.drawRoundRect(25,159,200,197,19,19,p);
             text(c,"▶   Ver canales",45,184,18,145,NAVY);
         });
+        continueTube=new Tile("Seguir viendo YouTube",342,172,254,98,()->nav.open("continueTube"),c->{
+            if(unfinishedVideo==null)return;
+            c.drawColor(0xff14283d);
+            text(c,"▶  Seguir viendo",13,27,18,MINT);
+            text(c,unfinishedVideo.optString("title"),13,55,18,228,WHITE);
+            text(c,"YouTube  ·  "+TubeUi.time(unfinishedVideo.optLong("resumeMs")),13,80,15,228,MUTED);
+        });
+        continueTube.setVisibility(GONE);
         climate=new Tile("Clima",618,60,330,225,()->nav.open("weather"),this::forecast);
         String[] games={"YouTube","MOAI Kids","Arcade","Dreamcast"};
         for(int i=0;i<4;i++){
@@ -141,6 +150,9 @@ final class HomeView extends FrameLayout implements WeatherStore.Listener {
         }
         countries.setNextFocusRightId(climate.getId());
         climate.setNextFocusLeftId(countries.getId());
+        continueTube.setNextFocusLeftId(countries.getId());
+        continueTube.setNextFocusRightId(climate.getId());
+        continueTube.setNextFocusDownId(shortcuts[1].getId());
         climate.setNextFocusDownId(shortcuts[3].getId());
         for(int i=0;i<4;i++){
             shortcuts[i].setNextFocusUpId(i<3?countries.getId():climate.getId());
@@ -222,6 +234,18 @@ final class HomeView extends FrameLayout implements WeatherStore.Listener {
     }};
     void start(){
         if(running)return;
+        unfinishedVideo=null;
+        if(android.os.Build.VERSION.SDK_INT>=26&&!new KidsSession(host).locked()){
+            java.util.List<JSONObject> videos=new TubeLibrary(host).videos(true);
+            if(!videos.isEmpty())unfinishedVideo=videos.get(0);
+        }
+        boolean available=unfinishedVideo!=null;
+        if(!available&&continueTube.hasFocus())countries.requestFocus();
+        continueTube.setVisibility(available?VISIBLE:GONE);
+        if(available)continueTube.setContentDescription("Seguir viendo YouTube · "+unfinishedVideo.optString("title"));
+        countries.setNextFocusRightId(available?continueTube.getId():climate.getId());
+        climate.setNextFocusLeftId(available?continueTube.getId():countries.getId());
+        continueTube.invalidate();
         running=true;weather.attach(this);tick.run();
     }
     void stop(){running=false;removeCallbacks(tick);weather.detach(this);}
