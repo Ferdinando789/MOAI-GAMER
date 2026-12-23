@@ -124,7 +124,7 @@ final class HomeView extends FrameLayout implements WeatherStore.Listener {
         continueTube=new Tile("Seguir viendo YouTube",342,172,254,98,()->nav.open("continueTube"),c->{
             if(unfinishedVideo==null)return;
             c.drawColor(0xff14283d);
-            text(c,"▶  Seguir viendo",13,27,18,MINT);
+            text(c,"▶  Seguir viendo",13,27,18,228,MINT);
             text(c,unfinishedVideo.optString("title"),13,55,18,228,WHITE);
             text(c,"YouTube  ·  "+TubeUi.time(unfinishedVideo.optLong("resumeMs")),13,80,15,228,MUTED);
         });
