@@ -183,7 +183,7 @@ final class TubeUi {
     Menu kidsTimer(java.util.function.IntConsumer start){
         Menu m=new Menu("MOAI Kids",null);
         m.actions.addView(label("Elegí el tiempo con las flechas y confirmá con OK. El tiempo corre aunque pauses. Se requiere supervisión y PIN para salir.",16,MUTED,6));
-        for(int minutes:new int[]{15,30,60})m.add(minutes+" minutos",CLOCK,()->start.accept(minutes));
+        for(int minutes:KidsSession.DURATIONS)m.add(minutes+" minutos",CLOCK,()->start.accept(minutes));
         return m;
     }
     final class Menu {

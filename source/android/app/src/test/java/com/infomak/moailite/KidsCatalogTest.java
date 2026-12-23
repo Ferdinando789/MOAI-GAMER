@@ -50,9 +50,9 @@ public class KidsCatalogTest {
     }
     @Test public void expirationDoesNotUnlock()throws Exception{
         KidsSession s=new KidsSession(app);
-        assertFalse(s.locked());assertFalse(s.begin(0));assertTrue(s.begin(15));
+        assertFalse(s.locked());assertFalse(s.begin(0));assertTrue(s.begin(90));
         assertTrue(s.remaining()>0);assertFalse(s.begin(60));
-        org.robolectric.shadows.ShadowSystemClock.advanceBy(java.time.Duration.ofSeconds(901));
+        org.robolectric.shadows.ShadowSystemClock.advanceBy(java.time.Duration.ofSeconds(5401));
         KidsSession restored=new KidsSession(app);
         assertEquals(0,restored.remaining());assertTrue(restored.locked());
         assertFalse(restored.begin(30));assertTrue(restored.end());assertFalse(s.locked());
@@ -68,8 +68,9 @@ public class KidsCatalogTest {
         try{
             TubeUi ui=new TubeUi(a,loader);
             int[] keys={android.view.KeyEvent.KEYCODE_DPAD_CENTER,android.view.KeyEvent.KEYCODE_ENTER,
-                android.view.KeyEvent.KEYCODE_BUTTON_A,android.view.KeyEvent.KEYCODE_DPAD_CENTER};
-            int[] times={15,30,60,0};
+                android.view.KeyEvent.KEYCODE_BUTTON_A,android.view.KeyEvent.KEYCODE_DPAD_CENTER,
+                android.view.KeyEvent.KEYCODE_DPAD_CENTER};
+            int[] times={15,30,60,90,0};
             for(int row=0;row<times.length;row++){
                 KidsSession session=new KidsSession(a);
                 List<Integer> selected=new ArrayList<>();
@@ -85,7 +86,7 @@ public class KidsCatalogTest {
                 press(menu.dialog,keys[row]);
                 assertFalse(menu.dialog.isShowing());
                 assertEquals(times[row]>0,session.locked());
-                if(row==3)assertTrue(selected.isEmpty());
+                if(times[row]==0)assertTrue(selected.isEmpty());
                 else assertEquals(Collections.singletonList(times[row]),selected);
                 session.end();
             }
