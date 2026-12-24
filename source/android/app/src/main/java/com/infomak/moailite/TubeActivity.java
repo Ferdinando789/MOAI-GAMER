@@ -37,6 +37,11 @@ public final class TubeActivity extends Activity {
     private TubeUi ui;
     private TextView heading,homeTab,savedTab,searchTab,empty;
     private String term="";
+    private static final int SEARCH_CHANNELS=8;
+    private List<JSONObject> foundVideos=Collections.emptyList();
+    private List<JSONObject> foundChannels=Collections.emptyList();
+    private boolean openedSearchChannel;
+    private TextView videoResults,channelResults;
     private int tab;
     private TubeLibrary library;
     private TubeQueue queue;
@@ -265,7 +270,16 @@ public final class TubeActivity extends Activity {
         top.addView(heading,new LinearLayout.LayoutParams(0,-2,1));
         hint=ui.label("OK   Opciones     ·     Atrás   Volver",14,MUTED,1);
         top.addView(hint);
-        if(!kids)playbackTab=ui.button(top,"Reproducción",PLAY,this::playbackMenu);
+        if(!kids){
+            videoResults=ui.button(top,"Videos",PLAY,()->showSearch(false));
+            channelResults=ui.button(top,"Canales",CHANNEL,()->showSearch(true));
+            for(TextView button:new TextView[]{videoResults,channelResults}){
+                button.setId(View.generateViewId());
+                button.setLayoutParams(new LinearLayout.LayoutParams(px(120),px(38)));
+                button.setVisibility(View.GONE);
+            }
+            playbackTab=ui.button(top,"Reproducción",PLAY,this::playbackMenu);
+        }
         if(playbackTab!=null)playbackTab.setLayoutParams(new LinearLayout.LayoutParams(px(156),px(38)));
         extra=ui.button(top,"Mis canales",TOOLS,()->{
             if(!busy){if(tab==HISTORY)clearHistory();else channels(0);}
@@ -273,7 +287,11 @@ public final class TubeActivity extends Activity {
         extra.setLayoutParams(new LinearLayout.LayoutParams(px(196),px(38)));
         extra.setVisibility(View.GONE);
         content.addView(top,-1,px(47));
-        grid=new GridView(this);grid.setNumColumns(3);
+        grid=new GridView(this);grid.setNumColumns(3);grid.setId(View.generateViewId());
+        if(videoResults!=null&&channelResults!=null){
+            videoResults.setNextFocusRightId(channelResults.getId());
+            channelResults.setNextFocusLeftId(videoResults.getId());
+        }
         grid.setVerticalSpacing(px(ROW_GAP));grid.setHorizontalSpacing(px(13));
         grid.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener(){
             public void onItemSelected(AdapterView<?> parent,View v,int i,long id){feature(i);}
@@ -281,7 +299,12 @@ public final class TubeActivity extends Activity {
         });
         grid.setSelector(android.R.color.transparent);
         grid.setVerticalScrollBarEnabled(false);
-        grid.setOnItemClickListener((p,v,i,id)->{if(!busy)options(items.get(i));});
+        grid.setOnItemClickListener((p,v,i,id)->{
+            if(busy)return;
+            JSONObject item=items.get(i);
+            if(tab==SEARCH_CHANNELS)openSearchChannel(item);
+            else options(item);
+        });
         empty=ui.label("",19,MUTED,3);empty.setGravity(Gravity.CENTER);
         FrameLayout body=new FrameLayout(this);
         body.addView(grid,-1,-1);body.addView(empty,-1,-1);grid.setEmptyView(empty);
@@ -317,13 +340,23 @@ public final class TubeActivity extends Activity {
     }
     private void search(){
         if(busy||kids)return;
+        TubeSearchHistory recent=new TubeSearchHistory(this);
+        TubeUi.Menu menu=ui.new Menu("Buscar en YouTube",null);
+        menu.add("Nueva búsqueda",SEARCH,this::newSearch);
+        menu.add("Buscar por voz",MIC,this::voice);
+        List<String> queries=recent.queries();
+        for(String value:queries)menu.add(value,CLOCK,()->submitSearch(value));
+        if(!queries.isEmpty())menu.add("Borrar búsquedas recientes",REMOVE,()->{
+            recent.clear();
+            term="";
+            search();
+        });
+        menu.show();
+    }
+    private void newSearch(){
+        if(busy||kids)return;
         if(MoaiKeyboard.enabled(this)){
-            MoaiKeyboard.search(this,"Buscar en YouTube",term,this::voice,raw->{
-                String value=raw.trim();
-                if(kids||busy||value.isEmpty())return;
-                term=value;
-                list("Resultados para “"+value+"”",FIND,()->plugin.search(value));
-            });
+            MoaiKeyboard.search(this,"Buscar en YouTube",term,this::voice,this::submitSearch);
             return;
         }
         TubeUi.Menu menu=ui.new Menu("Buscar en YouTube",null);
@@ -336,8 +369,8 @@ public final class TubeActivity extends Activity {
         Runnable submit=()->{
             String value=query.getText().toString().trim();
             if(value.isEmpty()){query.requestFocus();return;}
-            term=value;menu.dialog.dismiss();
-            list("Resultados para “"+value+"”",FIND,()->plugin.search(value));
+            menu.dialog.dismiss();
+            submitSearch(value);
         };
         query.setOnEditorActionListener((v,id,event)->{
             if(id==EditorInfo.IME_ACTION_SEARCH||id==EditorInfo.IME_ACTION_DONE||
@@ -350,6 +383,40 @@ public final class TubeActivity extends Activity {
         menu.dialog.getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_PAN|
             WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE);
         menu.show();
+    }
+    private void submitSearch(String raw){
+        String value=raw.trim();
+        if(kids||busy||value.isEmpty()||session.locked())return;
+        new TubeSearchHistory(this).record(value);
+        task("Buscando en YouTube…",()->{
+            JSONObject response=new JSONObject(plugin.search(value));
+            if(!response.optString("error").isEmpty())throw new IOException(response.optString("error"));
+            List<JSONObject> videos=results(response);
+            List<JSONObject> channels=TubeSearchHistory.channels(videos);
+            return ()->{
+                term=value;
+                foundVideos=videos;
+                foundChannels=channels;
+                showSearch(false);
+            };
+        });
+    }
+    private void showSearch(boolean channels){
+        if(busy||kids)return;
+        show((channels?"Canales":"Videos")+" · "+term,channels?SEARCH_CHANNELS:FIND,
+            channels?foundChannels:foundVideos);
+    }
+    private void openSearchChannel(JSONObject item){
+        if(kids||session.locked())return;
+        task("Abriendo canal…",()->{
+            JSONObject response=new JSONObject(plugin.channelVideos(item.getString("channelId")));
+            if(!response.optString("error").isEmpty())throw new IOException(response.optString("error"));
+            List<JSONObject> videos=results(response);
+            return ()->{
+                show(item.optString("title"),DETAIL,videos);
+                openedSearchChannel=true;
+            };
+        });
     }
     static List<JSONObject> results(JSONObject json) throws JSONException{
         List<JSONObject> out=new ArrayList<>(); Set<String> seen=new HashSet<>();
@@ -377,18 +444,30 @@ public final class TubeActivity extends Activity {
             if(catalog==null||session.remaining()==0)return;
             result=catalog.filter(result);
         }
-        tab=target;heading.setText(title);
+        tab=target;heading.setText(title);openedSearchChannel=false;
+        boolean searching=tab==FIND||tab==SEARCH_CHANNELS;
+        if(videoResults!=null&&channelResults!=null){
+            videoResults.setVisibility(searching?View.VISIBLE:View.GONE);
+            channelResults.setVisibility(searching?View.VISIBLE:View.GONE);
+            videoResults.setActivated(tab==FIND);
+            channelResults.setActivated(tab==SEARCH_CHANNELS);
+            playbackTab.setVisibility(searching?View.GONE:View.VISIBLE);
+            grid.setNextFocusUpId(searching?currentTab().getId():View.NO_ID);
+            videoResults.setNextFocusDownId(result.isEmpty()?View.NO_ID:grid.getId());
+            channelResults.setNextFocusDownId(result.isEmpty()?View.NO_ID:grid.getId());
+        }
         items.clear();items.addAll(result);
         for(TextView t:new TextView[]{homeTab,savedTab,searchTab,continueTab,historyTab,subsTab,playbackTab})
-            if(t!=null)t.setActivated(t==currentTab()&&tab!=DETAIL);
+            if(t!=null)t.setActivated((t==currentTab()||t==searchTab&&searching)&&tab!=DETAIL);
         boolean tools=!kids&&(tab==HISTORY&&!items.isEmpty()||tab==SUBS&&!library.ids().isEmpty());
         extra.setText(tab==HISTORY?"Borrar historial":"Mis canales");
-        extra.setVisibility(tools?View.VISIBLE:View.GONE);hint.setVisibility(tools||tab==QUEUE?View.GONE:View.VISIBLE);
+        extra.setVisibility(tools?View.VISIBLE:View.GONE);hint.setVisibility(tools||tab==QUEUE||!kids&&searching?View.GONE:View.VISIBLE);
         feature.setVisibility((tab==START||tab==CONTINUE)&&!items.isEmpty()?View.VISIBLE:View.GONE);
         feature(0);
         empty.setText(tab==BOOKMARKS?"Todavía no guardaste videos. Elegí uno y usá Guardar para después.":"No encontramos videos.");
         if(kids&&tab==BOOKMARKS)empty.setText("Elegí un video y usá Agregar a favoritos.");
         if(tab==CONTINUE)empty.setText("Los videos que dejes a medias aparecerán acá.");
+        if(tab==SEARCH_CHANNELS)empty.setText("No hay canales identificados en estos resultados.");
         if(tab==QUEUE)empty.setText("Agregá videos a la cola desde sus opciones.");
         if(tab==HISTORY)empty.setText("Todavía no viste videos en este equipo.");
         if(tab==SUBS)empty.setText(library.ids().isEmpty()?"Elegí un video y seleccioná Suscribirme para seguir al canal.":"Sin novedades. Visitá Mis canales.");
@@ -399,7 +478,8 @@ public final class TubeActivity extends Activity {
             public long getItemId(int i){return i;}
             public View getView(int i,View reusable,ViewGroup parent){
                 TubeUi.Card card=reusable instanceof TubeUi.Card?(TubeUi.Card)reusable:ui.new Card(false);
-                card.bind(getItem(i),library.position(getItem(i)));return card;
+                JSONObject item=getItem(i);
+                card.bind(item,tab==SEARCH_CHANNELS?0:library.position(item));return card;
             }
         });
         if(!items.isEmpty()){grid.requestFocus();grid.setSelection(0);}
@@ -439,13 +519,13 @@ public final class TubeActivity extends Activity {
         if(kids||request!=VOICE||isFinishing()||grid==null)return;
         String value=result==RESULT_OK?spoken(data):"";
         if(value.isEmpty()){search();return;}
-        term=value;
-        list("Resultados para “"+value+"”",FIND,()->plugin.search(value));
+        submitSearch(value);
     }
     private TextView currentTab(){
         switch(tab){
             case BOOKMARKS:return savedTab;
-            case FIND:return searchTab;
+            case FIND:return kids?searchTab:videoResults;
+            case SEARCH_CHANNELS:return channelResults;
             case HISTORY:return historyTab;
             case CONTINUE:return continueTab;
             case SUBS:return subsTab;
@@ -738,6 +818,7 @@ public final class TubeActivity extends Activity {
     @Override protected void onResume(){super.onResume();active=true;}
     @Override protected void onPause(){active=false;record(false);if(player!=null)player.pause();super.onPause();}
     @Override public void onBackPressed(){if(video!=null)stopVideo();
+        else if(openedSearchChannel&&!busy)showSearch(true);
         else if(grid!=null&&grid.hasFocus())currentTab().requestFocus();
         else if(kids)leaveKids();
         else super.onBackPressed();}

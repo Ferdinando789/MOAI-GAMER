@@ -64,6 +64,25 @@ public class TubeLibraryTest {
         assertEquals(1,new TubeQueue(app).items().size());
         assertNull(restored.remove(first));
     }
+    @Test public void recentSearchesPersistAndCanBeCleared(){
+        TubeSearchHistory history=new TubeSearchHistory(app);
+        for(String query:Arrays.asList("cine","fútbol","música","arte","juegos","  CINE  "))
+            history.record(query);
+        assertEquals(Arrays.asList("CINE","juegos","arte","música"),new TubeSearchHistory(app).queries());
+        history.clear();
+        assertTrue(new TubeSearchHistory(app).queries().isEmpty());
+    }
+    @Test public void searchesGroupDistinctKnownVideoAuthors()throws Exception{
+        String id="UCabcdefghijklmnopqrstuv";
+        JSONObject one=item("aaaaaaaaaaa").put("channelId",id).put("author","Canal A");
+        JSONObject two=item("bbbbbbbbbbb").put("channelId",id).put("author","Canal A");
+        JSONObject unknown=item("ccccccccccc").put("author","Sin ID");
+        List<JSONObject> channels=TubeSearchHistory.channels(Arrays.asList(one,two,unknown));
+        assertEquals(1,channels.size());
+        assertEquals(id,channels.get(0).getString("channelId"));
+        assertEquals("Canal A",channels.get(0).getString("title"));
+        assertFalse(channels.get(0).has("videoId"));
+    }
     @Test public void speechAndFallback(){
         Intent intent=TubeActivity.voiceIntent();
         assertEquals(RecognizerIntent.ACTION_RECOGNIZE_SPEECH,intent.getAction());
