@@ -23,14 +23,14 @@ En Windows, sincronizá `main` en GitHub Desktop, abrí una terminal en la carpe
 
 MOAI GAMER es una aplicación Android TV para TV en vivo, YouTube opcional, FinalBurn Neo, Flycast y prueba de mandos. Conservá el foco visible, la navegación con cruceta, Aceptar y Atrás, la compatibilidad táctil y el regreso al menú. XuPER queda excluido. El proyecto se compila independientemente de MOAI-Lite-Deluxe.
 
-La referencia de esta guía es **v0.1.138**, código 138, Android 7 o superior (API 24). Ambas variantes comparten el identificador `com.infomak.moailite.flycastnative` y el certificado. Son alternativas de instalación. El espacio de nombres Java sigue siendo `com.infomak.moailite`.
+La referencia de esta guía es **v0.1.139**, código 139, Android 7 o superior (API 24). Ambas variantes comparten el identificador `com.infomak.moailite.flycastnative` y el certificado. Son alternativas de instalación. El espacio de nombres Java sigue siendo `com.infomak.moailite`.
 
 | Edición | ABI de Android | Canal en main | Etiqueta de Release | Archivo |
 | --- | --- | --- | --- | --- |
 | ARM32 | armeabi-v7a | [latest.json](updates/latest.json) | `v{versión}-arm32-test` | `MOAI-GAMER-v{versión}-FULL.apk` |
 | ARM64 | arm64-v8a | [latest-arm64.json](updates/latest-arm64.json) | `v{versión}-arm64-test` | `MOAI-GAMER-v{versión}-ARM64.apk` |
 
-Sustituí `{versión}` por un número como `0.1.138`. El sufijo histórico `FULL` permite que los clientes ARM32 anteriores reconozcan la actualización ligera. Conservá las URL que ya validan los clientes instalados. La actualización automática mantiene la arquitectura. Para pasar a ARM64 hay que instalar esa edición manualmente en un Android compatible. Un procesador de 64 bits puede ejecutar Android de 32 bits.
+Sustituí `{versión}` por un número como `0.1.139`. El sufijo histórico `FULL` permite que los clientes ARM32 anteriores reconozcan la actualización ligera. Conservá las URL que ya validan los clientes instalados. La actualización automática mantiene la arquitectura. Para pasar a ARM64 hay que instalar esa edición manualmente en un Android compatible. Un procesador de 64 bits puede ejecutar Android de 32 bits.
 
 ## Dónde hacer cada cambio
 
@@ -43,7 +43,7 @@ Sustituí `{versión}` por un número como `0.1.138`. El sufijo histórico `FULL
 | Variante final, FinalBurn Neo y canal por arquitectura | [tools/select_arm.py](tools/select_arm.py) y `ArcadeStore.java` |
 | Actualizaciones | [tools/AppRelease.java](tools/AppRelease.java), [tools/apply_update_channel.py](tools/apply_update_channel.py), `AppUpdates.java`, `AppUpdateActivity.java`, `MainActivity.java` y [updates](updates) |
 
-La base Android se transforma durante la compilación. Seguí el orden del [flujo de compilación](.github/workflows/build-v0138.yml). Se copian la base y la integración, se añaden los recursos privados y la revisión fijada de Flycast, y se aplican los scripts de integración, versión, actualización y arquitectura. El directorio temporal llamado `MoaiLiteDeluxe` es un nombre local del proceso.
+La base Android se transforma durante la compilación. Seguí el orden del [flujo de compilación](.github/workflows/build-v0139.yml). Se copian la base y la integración, se añaden los recursos privados y la revisión fijada de Flycast, y se aplican los scripts de integración, versión, actualización y arquitectura. El directorio temporal llamado `MoaiLiteDeluxe` es un nombre local del proceso.
 
 Editá la fuente o plantilla que produce el resultado final. Varios scripts copian clases completas o reemplazan texto exacto. Si cambiás esos fragmentos, revisá también sus reemplazos, aserciones y controles del flujo. Por ejemplo, el cliente final usa el archivo AppRelease de tools y ARM64 recibe cambios adicionales en select_arm.py. Los flujos de [archive/workflows](archive/workflows) son históricos.
 
@@ -92,6 +92,8 @@ Desde v0.1.132, `SourceChannels.java` aplica 15 correcciones de logos al listado
 
 - Desde v0.1.138, **Seguir viendo** muestra el progreso y abre un menú con OK. Quitar de pendientes reinicia la posición guardada y conserva el historial. La opción de reinicio sigue validando el ID contra los videos pendientes.
 
+- Desde v0.1.139, reintentá con una URL nueva y conservá la posición de videos grabados. Elegí calidad entre las pistas de video compatibles que devuelve Media3. Probá el corte de red, una pista única, varias resoluciones y el vencimiento del temporizador Kids durante el reintento.
+
 ## MOAI Kids desde v0.1.117
 
 - Desde v0.1.134, el selector usa las opciones de 15, 30, 60 y 90 minutos definidas en `KidsSession.DURATIONS`.
@@ -118,11 +120,11 @@ python tools/test_build_vault.py
 
 Usá `python3` o `py -3` según el equipo. La prueba del cifrado no sustituye la compilación Android. La base sola carece de los recursos privados y de la integración generada.
 
-Para compilar ambas variantes, usá GitHub Actions con el flujo vigente en la rama que contiene los cambios. El flujo v0.1.138 admite ejecución manual y pushes filtrados a `build/gamer-138`. Un push a otra rama puede no iniciarlo. Con GitHub CLI autenticado, reemplazá RAMA por una rama ya subida.
+Para compilar ambas variantes, usá GitHub Actions con el flujo vigente en la rama que contiene los cambios. El flujo v0.1.139 admite ejecución manual y pushes filtrados a `build/gamer-139`. Un push a otra rama puede no iniciarlo. Con GitHub CLI autenticado, reemplazá RAMA por una rama ya subida.
 
 ```sh
-gh workflow run build-v0138.yml --ref RAMA
-gh run list --workflow build-v0138.yml --branch RAMA --limit 3
+gh workflow run build-v0139.yml --ref RAMA
+gh run list --workflow build-v0139.yml --branch RAMA --limit 3
 gh run watch ID --exit-status
 ```
 

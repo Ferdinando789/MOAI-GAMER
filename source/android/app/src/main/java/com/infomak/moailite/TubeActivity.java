@@ -599,13 +599,68 @@ public final class TubeActivity extends Activity {
         else status.setText(library.follows(id)?"Suscripción guardada en este equipo":"Suscripción eliminada");
     }
     private void resolve(JSONObject item,long start){
-        if(!permitted(item))return;
+        resolve(item,start,0);
+    }
+    private void resolve(JSONObject item,long start,int height){
+        if(!permitted(item)||busy)return;
         String id=item.optString("videoId");
         task("Preparando video…",()->{
-            JSONObject stream=new JSONObject(plugin.resolve(id));
-            if(stream.optString("url").isEmpty())throw new IOException(stream.optString("error","Video no disponible"));
-            return ()->{if(active)play(stream,item,start);};
+            try{
+                JSONObject stream=new JSONObject(plugin.resolve(id));
+                if(stream.optString("url").isEmpty())throw new IOException("Video no disponible");
+                return ()->{if(active)play(stream,item,start,height);};
+            }catch(Exception|LinkageError error){
+                return ()->offerRetry(item,start,height,"No se pudo cargar el video",null);
+            }
         });
+    }
+    private void offerRetry(JSONObject item,long position,int height,String message,Integer lower){
+        if(!active||isFinishing()||isDestroyed()||!permitted(item))return;
+        status.setText(message);
+        TubeUi.Menu menu=ui.new Menu(message,null);
+        String label=position>0?"Reintentar desde "+TubeUi.time(position):"Reintentar";
+        menu.add(label,REFRESH,()->resolve(item,position,height));
+        if(lower!=null)menu.add("Reintentar en "+lower+"p",PLAY,()->resolve(item,position,lower));
+        menu.show();
+    }
+    private static NavigableMap<Integer,TrackSelectionOverride> videoQualities(Tracks tracks){
+        NavigableMap<Integer,TrackSelectionOverride> result=new TreeMap<>();
+        for(Tracks.Group group:tracks.getGroups()){
+            if(group.getType()!=C.TRACK_TYPE_VIDEO)continue;
+            for(int index=0;index<group.length;index++){
+                int height=group.getTrackFormat(index).height;
+                if(height>0&&group.isTrackSupported(index))
+                    result.putIfAbsent(height,new TrackSelectionOverride(group.getMediaTrackGroup(),index));
+            }
+        }
+        return result;
+    }
+    private int qualityHeight;
+    private void applyVideoQuality(int height,TrackSelectionOverride override){
+        TrackSelectionParameters.Builder settings=player.getTrackSelectionParameters().buildUpon()
+            .clearOverridesOfType(C.TRACK_TYPE_VIDEO);
+        if(override!=null)settings.setOverrideForType(override);
+        qualityHeight=height;
+        player.setTrackSelectionParameters(settings.build());
+    }
+    private void chooseVideoQuality(){
+        if(player==null||!permitted(playing))return;
+        ExoPlayer current=player;
+        NavigableMap<Integer,TrackSelectionOverride> choices=videoQualities(current.getCurrentTracks());
+        if(choices.size()<2)return;
+        TubeUi.Menu menu=ui.new Menu("Calidad del video",null);
+        menu.add(qualityHeight==0?"✓ Automática":"Automática",PLAY,()->{
+            if(player==current)applyVideoQuality(0,null);
+        });
+        List<Integer> heights=new ArrayList<>(choices.keySet());
+        if(heights.size()>5){
+            // Keep the lowest four choices and the highest to fit the TV dialog.
+            heights.subList(4,heights.size()-1).clear();
+        }
+        for(int height:heights)menu.add((height==qualityHeight?"✓ ":"")+height+"p",PLAY,()->{
+            if(player==current)applyVideoQuality(height,choices.get(height));
+        });
+        menu.show();
     }
     private final Handler timer=new Handler(Looper.getMainLooper());
     private final Runnable checkpoint=new Runnable(){
@@ -736,7 +791,7 @@ public final class TubeActivity extends Activity {
         if(!channel.isEmpty())menu.add("Ver canal",CHANNEL,()->list(item.optString("author"),DETAIL,()->plugin.channelVideos(channel)));
         menu.show();
     }
-    private void play(JSONObject stream,JSONObject source,long start){
+    private void play(JSONObject stream,JSONObject source,long start,int requestedHeight){
         if(!permitted(source))return;
         String id=source.optString("videoId");
         if(kids&&(!id.equals(stream.optString("videoId"))||"live".equals(stream.optString("quality")))){
@@ -767,6 +822,19 @@ public final class TubeActivity extends Activity {
             selection=Math.max(0,items.indexOf(source));
             playing=source;started=false;
             video=new PlayerView(this);video.setShowSubtitleButton(!captions.isEmpty());
+            FrameLayout frame=new FrameLayout(this);
+            frame.addView(video,-1,-1);
+            LinearLayout controls=ui.stack(true);
+            FrameLayout.LayoutParams controlsPosition=new FrameLayout.LayoutParams(px(170),-2,Gravity.TOP|Gravity.END);
+            controlsPosition.setMargins(0,px(16),px(24),0);
+            frame.addView(controls,controlsPosition);
+            TextView quality=ui.button(controls,"Calidad",TOOLS,this::chooseVideoQuality);
+            quality.setVisibility(View.GONE);
+            qualityHeight=requestedHeight;
+            video.setControllerVisibilityListener((PlayerView.ControllerVisibilityListener) visibility->{
+                boolean show=visibility==View.VISIBLE&&player!=null&&videoQualities(player.getCurrentTracks()).size()>1;
+                quality.setVisibility(show?View.VISIBLE:View.GONE);
+            });
             player=new ExoPlayer.Builder(this).setMediaSourceFactory(new DefaultMediaSourceFactory(new DefaultDataSource.Factory(this,http))).build();
             player.addListener(new Player.Listener(){
                 @Override public void onIsPlayingChanged(boolean value){
@@ -783,7 +851,28 @@ public final class TubeActivity extends Activity {
                         finishQueuedVideo();
                     }
                 }
-                @Override public void onPlayerError(PlaybackException error){stopVideo();status.setText("No se pudo reproducir el video. Probá otro o revisá el plugin.");}
+                private boolean qualityPending=requestedHeight>0;
+                @Override public void onTracksChanged(Tracks tracks){
+                    if(player==null||video==null)return;
+                    NavigableMap<Integer,TrackSelectionOverride> choices=videoQualities(tracks);
+                    if(qualityPending&&!choices.isEmpty()){
+                        qualityPending=false;
+                        Map.Entry<Integer,TrackSelectionOverride> entry=choices.floorEntry(requestedHeight);
+                        if(entry!=null)applyVideoQuality(entry.getKey(),entry.getValue());
+                        else qualityHeight=0;
+                    }
+                    quality.setVisibility(choices.size()>1&&video.isControllerFullyVisible()?View.VISIBLE:View.GONE);
+                }
+                @Override public void onPlayerError(PlaybackException error){
+                    if(player==null||playing!=source)return;
+                    boolean live=source.optBoolean("live")||player.isCurrentMediaItemLive();
+                    long position=live?0:Math.max(0,started?player.getCurrentPosition():start);
+                    Format format=player.getVideoFormat();
+                    int height=qualityHeight;
+                    Integer lower=format!=null?videoQualities(player.getCurrentTracks()).lowerKey(format.height):null;
+                    stopVideo();
+                    offerRetry(source,position,height,"Se interrumpió el video",lower);
+                }
             });
             video.setPlayer(player);
             applyCaptionSettings();
@@ -794,16 +883,23 @@ public final class TubeActivity extends Activity {
                         video.getSubtitleView().setCues(TubeCaptions.clean(group.cues));
                 }
             });
-            setContentView(video);video.requestFocus();
+            setContentView(frame);video.requestFocus();
             if(start>0)player.setMediaItem(item.build(),start);
             else player.setMediaItem(item.build());
             player.prepare();player.play();
-        }catch(Exception e){stopVideo();status.setText("Formato de video no disponible");}
+        }catch(Exception e){
+            stopVideo();
+            offerRetry(source,start,requestedHeight,"Formato de video no disponible",null);
+        }
     }
     private void stopVideo(){
         timer.removeCallbacks(checkpoint);record(false);
         started=false;playing=null;
-        if(player!=null){player.release();player=null;}
+        if(player!=null){
+            ExoPlayer previous=player;
+            player=null;
+            previous.release();
+        }
         if(video!=null){
             video.setPlayer(null);video=null;
             if(isFinishing()||isDestroyed())return;
