@@ -27,6 +27,7 @@ import static com.infomak.moailite.MoaiArcadeUi.*;
 
 public final class TubeActivity extends Activity {
     static final String RESUME_VIDEO="resumeTubeVideo";
+    static final String RESTART_VIDEO="restartTubeVideo";
     private static final ExecutorService WORK=Executors.newSingleThreadExecutor();
     private final ImageLoader images=new ImageLoader(640);
     private TubeStore store;
@@ -320,12 +321,14 @@ public final class TubeActivity extends Activity {
     }
     private boolean resumeFromHome(){
         String id=getIntent().getStringExtra(RESUME_VIDEO);
+        boolean restart=getIntent().getBooleanExtra(RESTART_VIDEO,false);
         getIntent().removeExtra(RESUME_VIDEO);
+        getIntent().removeExtra(RESTART_VIDEO);
         if(id==null||kids||session.locked())return false;
         for(JSONObject item:library.videos(true)){
             if(id.equals(item.optString("videoId"))){
                 history(true);
-                resolve(item,library.position(item));
+                resolve(item,restart?0:library.position(item));
                 return true;
             }
         }

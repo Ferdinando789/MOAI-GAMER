@@ -51,6 +51,13 @@ final class TubeLibrary {
         for(JSONObject item:recent.values())if(!unfinished||position(item)>0)list.add(item);
         Collections.reverse(list);return list;
     }
+    void dismissPending(String id){
+        JSONObject item=recent.get(id);
+        if(item==null||item.optLong("resumeMs")<=0)return;
+        try{item.put("resumeMs",0L);}
+        catch(JSONException impossible){throw new IllegalStateException(impossible);}
+        persist();
+    }
     void clear(){recent.clear();persist();}
     boolean follows(String id){return channels.contains(id);}
     String name(String id){return channels.getString(id,id);}

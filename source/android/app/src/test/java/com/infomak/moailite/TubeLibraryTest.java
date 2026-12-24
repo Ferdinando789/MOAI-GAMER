@@ -35,6 +35,19 @@ public class TubeLibraryTest {
         assertTrue(new TubeLibrary(app).videos(true).isEmpty());
         assertEquals(2,next.videos(false).size());
     }
+    @Test public void dismissPendingPreservesWatchHistory()throws Exception{
+        TubeLibrary library=new TubeLibrary(app);
+        JSONObject older=item("aaaaaaaaaaa"),newer=item("bbbbbbbbbbb");
+        library.record(older,12000,60000,false,false);
+        library.record(newer,25000,60000,false,false);
+        library.dismissPending("bbbbbbbbbbb");
+        TubeLibrary restored=new TubeLibrary(app);
+        assertEquals(0,restored.position(newer));
+        assertEquals(12000,restored.position(older));
+        assertEquals(1,restored.videos(true).size());
+        assertEquals(2,restored.videos(false).size());
+        assertEquals("bbbbbbbbbbb",restored.videos(false).get(0).getString("videoId"));
+    }
     @Test public void subscriptionsSurviveClear()throws Exception{
         TubeLibrary lib=new TubeLibrary(app);
         lib.record(item("ccccccccccc"),15000,120000,false,false);

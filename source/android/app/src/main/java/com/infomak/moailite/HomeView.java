@@ -124,9 +124,16 @@ final class HomeView extends FrameLayout implements WeatherStore.Listener {
         continueTube=new Tile("Seguir viendo YouTube",342,172,254,98,()->nav.open("continueTube"),c->{
             if(unfinishedVideo==null)return;
             c.drawColor(0xff14283d);
-            text(c,"▶  Seguir viendo",13,27,18,228,MINT);
-            text(c,unfinishedVideo.optString("title"),13,55,18,228,WHITE);
-            text(c,"YouTube  ·  "+TubeUi.time(unfinishedVideo.optLong("resumeMs")),13,80,15,228,MUTED);
+            text(c,"▶  Seguir viendo",13,24,17,153,MINT);
+            text(c,"OK · Opciones",166,23,12,76,MUTED);
+            text(c,unfinishedVideo.optString("title"),13,48,18,228,WHITE);
+            text(c,"YouTube  ·  "+TubeUi.time(unfinishedVideo.optLong("resumeMs")),13,71,15,228,MUTED);
+            long duration=unfinishedVideo.optLong("durationMs");
+            if(duration>0){
+                float progress=Math.min(1f,Math.max(0f,unfinishedVideo.optLong("resumeMs")/(float)duration));
+                p.setColor(0xff344d64);c.drawRoundRect(13,82,241,88,3,3,p);
+                p.setColor(MINT);c.drawRoundRect(13,82,13+228*progress,88,3,3,p);
+            }
         });
         continueTube.setVisibility(GONE);
         climate=new Tile("Clima",618,60,330,225,()->nav.open("weather"),this::forecast);
@@ -232,8 +239,7 @@ final class HomeView extends FrameLayout implements WeatherStore.Listener {
         deals.refresh(false);weather.refresh(false);changed();time.invalidate();countries.invalidate();
         postDelayed(this,60000-System.currentTimeMillis()%60000);
     }};
-    void start(){
-        if(running)return;
+    void refreshContinueTube(){
         unfinishedVideo=null;
         if(android.os.Build.VERSION.SDK_INT>=26&&!new KidsSession(host).locked()){
             java.util.List<JSONObject> videos=new TubeLibrary(host).videos(true);
@@ -246,6 +252,10 @@ final class HomeView extends FrameLayout implements WeatherStore.Listener {
         countries.setNextFocusRightId(available?continueTube.getId():climate.getId());
         climate.setNextFocusLeftId(available?continueTube.getId():countries.getId());
         continueTube.invalidate();
+    }
+    void start(){
+        if(running)return;
+        refreshContinueTube();
         running=true;weather.attach(this);tick.run();
     }
     void stop(){running=false;removeCallbacks(tick);weather.detach(this);}

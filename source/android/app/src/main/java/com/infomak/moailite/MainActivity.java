@@ -175,14 +175,34 @@ public class MainActivity extends Activity {
             case "settings":showMenu();break;
             case "weather":startActivity(new Intent(this,WeatherSettingsActivity.class));break;
             case "continueTube":
-                if(dashboard.unfinishedVideo!=null)startActivity(new Intent(this,TubeActivity.class)
-                    .putExtra(TubeActivity.RESUME_VIDEO,dashboard.unfinishedVideo.optString("videoId")));
+                showContinueTubeOptions();
                 break;
             case "YouTube":
             case "MOAI Kids":startActivity(new Intent(this,TubeActivity.class).putExtra("openKids",section.equals("MOAI Kids")));break;
             case "Arcade":startActivityForResult(new Intent(this,ArcadeHubActivity.class),70);break;
             case "Dreamcast":startActivity(new Intent(this,MoaiFlycastNativeActivity.class));break;
         }
+    }
+    private void showContinueTubeOptions(){
+        org.json.JSONObject video=dashboard.unfinishedVideo;
+        if(video==null)return;
+        String id=video.optString("videoId");
+        TubeUi ui=new TubeUi(this,images);
+        TubeUi.Menu menu=ui.new Menu("Seguir viendo",video);
+        menu.add("Continuar en "+TubeUi.time(video.optLong("resumeMs")),TubeUi.PLAY,
+            ()->openPendingVideo(id,false));
+        menu.add("Empezar de nuevo",TubeUi.REFRESH,()->openPendingVideo(id,true));
+        menu.add("Quitar de pendientes",TubeUi.REMOVE,()->{
+            if(new KidsSession(this).locked())return;
+            new TubeLibrary(this).dismissPending(id);
+            dashboard.refreshContinueTube();
+        });
+        menu.show();
+    }
+    private void openPendingVideo(String id,boolean restart){
+        if(new KidsSession(this).locked())return;
+        startActivity(new Intent(this,TubeActivity.class).putExtra(TubeActivity.RESUME_VIDEO,id)
+            .putExtra(TubeActivity.RESTART_VIDEO,restart));
     }
     private void load(){
         if(loadStarted)return;loadStarted=true;status.setText("Actualizando canales…");
