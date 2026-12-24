@@ -47,6 +47,23 @@ public class TubeLibraryTest {
         assertFalse(new TubeLibrary(app).follows("id2"));
         assertTrue(next.follows("id1"));
     }
+    @Test public void queueRestoresOrderWithoutPlaybackUrls()throws Exception{
+        TubeQueue queue=new TubeQueue(app);
+        JSONObject first=item("aaaaaaaaaaa"),second=item("bbbbbbbbbbb");
+        assertFalse(queue.autoplay());
+        assertTrue(queue.add(first));
+        assertTrue(queue.add(second));
+        assertFalse(queue.add(first));
+        queue.move(second,-1);
+        queue.setAutoplay(true);
+        TubeQueue restored=new TubeQueue(app);
+        assertTrue(restored.autoplay());
+        assertEquals(0,restored.index(second));
+        assertFalse(restored.items().get(0).has("url"));
+        assertEquals("aaaaaaaaaaa",restored.remove(second).getString("videoId"));
+        assertEquals(1,new TubeQueue(app).items().size());
+        assertNull(restored.remove(first));
+    }
     @Test public void speechAndFallback(){
         Intent intent=TubeActivity.voiceIntent();
         assertEquals(RecognizerIntent.ACTION_RECOGNIZE_SPEECH,intent.getAction());

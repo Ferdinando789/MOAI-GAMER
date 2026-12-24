@@ -16,6 +16,8 @@ import androidx.media3.datasource.*;
 import androidx.media3.exoplayer.ExoPlayer;
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory;
 import androidx.media3.ui.PlayerView;
+import androidx.media3.ui.CaptionStyleCompat;
+import androidx.media3.ui.SubtitleView;
 import com.infomak.moai.tube.contract.IYouTubePlugin;
 import java.io.*;
 import java.util.*;
@@ -37,6 +39,10 @@ public final class TubeActivity extends Activity {
     private String term="";
     private int tab;
     private TubeLibrary library;
+    private TubeQueue queue;
+    private android.content.SharedPreferences captionPrefs;
+    private TextView playbackTab;
+    private static final int QUEUE=7;
     private TubeUi.Feature feature;
     private TextView historyTab,continueTab,subsTab,extra,hint;
     private JSONObject playing;
@@ -159,6 +165,8 @@ public final class TubeActivity extends Activity {
         session=new KidsSession(this);
         kids=session.locked();
         library=new TubeLibrary(this,kids);
+        queue=kids?null:new TubeQueue(this);
+        captionPrefs=getSharedPreferences(kids?"tube-kids-captions":"tube-captions",MODE_PRIVATE);
         root=ui.stack(false);
         root.setBackgroundColor(kids?0xff14183a:INK);
         root.setPadding(Math.max(px(26),ScreenCalibration.horizontal(this)),Math.max(px(14),ScreenCalibration.vertical(this)),
@@ -257,6 +265,8 @@ public final class TubeActivity extends Activity {
         top.addView(heading,new LinearLayout.LayoutParams(0,-2,1));
         hint=ui.label("OK   Opciones     ·     Atrás   Volver",14,MUTED,1);
         top.addView(hint);
+        if(!kids)playbackTab=ui.button(top,"Reproducción",PLAY,this::playbackMenu);
+        if(playbackTab!=null)playbackTab.setLayoutParams(new LinearLayout.LayoutParams(px(156),px(38)));
         extra=ui.button(top,"Mis canales",TOOLS,()->{
             if(!busy){if(tab==HISTORY)clearHistory();else channels(0);}
         });
@@ -369,16 +379,17 @@ public final class TubeActivity extends Activity {
         }
         tab=target;heading.setText(title);
         items.clear();items.addAll(result);
-        for(TextView t:new TextView[]{homeTab,savedTab,searchTab,continueTab,historyTab,subsTab})
+        for(TextView t:new TextView[]{homeTab,savedTab,searchTab,continueTab,historyTab,subsTab,playbackTab})
             if(t!=null)t.setActivated(t==currentTab()&&tab!=DETAIL);
         boolean tools=!kids&&(tab==HISTORY&&!items.isEmpty()||tab==SUBS&&!library.ids().isEmpty());
         extra.setText(tab==HISTORY?"Borrar historial":"Mis canales");
-        extra.setVisibility(tools?View.VISIBLE:View.GONE);hint.setVisibility(tools?View.GONE:View.VISIBLE);
+        extra.setVisibility(tools?View.VISIBLE:View.GONE);hint.setVisibility(tools||tab==QUEUE?View.GONE:View.VISIBLE);
         feature.setVisibility((tab==START||tab==CONTINUE)&&!items.isEmpty()?View.VISIBLE:View.GONE);
         feature(0);
         empty.setText(tab==BOOKMARKS?"Todavía no guardaste videos. Elegí uno y usá Guardar para después.":"No encontramos videos.");
         if(kids&&tab==BOOKMARKS)empty.setText("Elegí un video y usá Agregar a favoritos.");
         if(tab==CONTINUE)empty.setText("Los videos que dejes a medias aparecerán acá.");
+        if(tab==QUEUE)empty.setText("Agregá videos a la cola desde sus opciones.");
         if(tab==HISTORY)empty.setText("Todavía no viste videos en este equipo.");
         if(tab==SUBS)empty.setText(library.ids().isEmpty()?"Elegí un video y seleccioná Suscribirme para seguir al canal.":"Sin novedades. Visitá Mis canales.");
         count();
@@ -438,6 +449,7 @@ public final class TubeActivity extends Activity {
             case HISTORY:return historyTab;
             case CONTINUE:return continueTab;
             case SUBS:return subsTab;
+            case QUEUE:return playbackTab;
             default:return homeTab;
         }
     }
@@ -525,6 +537,100 @@ public final class TubeActivity extends Activity {
         library.record(playing,player.getCurrentPosition(),player.getDuration(),
             playing.optBoolean("live")||player.isCurrentMediaItemLive(),end||player.getPlaybackState()==Player.STATE_ENDED);
     }
+    private void playbackMenu(){
+        if(kids||busy)return;
+        TubeUi.Menu menu=ui.new Menu("Reproducción",null);
+        menu.add("Cola de reproducción",MORE,this::showQueue);
+        menu.add(queue.autoplay()?"Reproducción automática: sí":"Reproducción automática: no",PLAY,()->{
+            queue.setAutoplay(!queue.autoplay());
+            playbackMenu();
+        });
+        menu.add("Ajustes de subtítulos",TOOLS,this::captionSettings);
+        menu.show();
+    }
+    private void showQueue(){
+        if(!kids&&!busy)show("Cola de reproducción",QUEUE,queue.items());
+    }
+    private void editQueue(JSONObject item){
+        if(kids||busy)return;
+        int index=queue.index(item);
+        if(index<0){
+            status.setText(queue.add(item)?"Video agregado a la cola":"La cola está llena");
+            return;
+        }
+        TubeUi.Menu menu=ui.new Menu("Cola de reproducción",null);
+        if(index>0)menu.add("Mover hacia arriba",MORE,()->moveQueued(item,-1));
+        if(index+1<queue.items().size())menu.add("Mover hacia abajo",MORE,()->moveQueued(item,1));
+        menu.add("Quitar de la cola",REMOVE,()->{
+            queue.remove(item);
+            if(tab==QUEUE)showQueue();
+            else status.setText("Video quitado de la cola");
+        });
+        menu.show();
+    }
+    private void moveQueued(JSONObject item,int offset){
+        queue.move(item,offset);
+        if(tab==QUEUE){
+            showQueue();
+            grid.setSelection(queue.index(item));
+        }
+        editQueue(item);
+    }
+    private void captionSettings(){
+        if(kids||busy)return;
+        TubeUi.Menu menu=ui.new Menu("Ajustes de subtítulos",null);
+        int size=captionPrefs.getInt("size",1);
+        int background=captionPrefs.getInt("background",1);
+        int language=captionPrefs.getInt("language",0);
+        menu.add("Tamaño: "+new String[]{"Chico","Mediano","Grande"}[size],TOOLS,
+            ()->captionOption("Tamaño","size",size,"Chico","Mediano","Grande"));
+        menu.add("Fondo: "+new String[]{"Transparente","Oscuro","Negro"}[background],TOOLS,
+            ()->captionOption("Fondo","background",background,"Transparente","Oscuro","Negro"));
+        menu.add("Idioma: "+new String[]{"Del dispositivo","Español","Inglés"}[language],TOOLS,
+            ()->captionOption("Idioma preferido","language",language,"Del dispositivo","Español","Inglés"));
+        menu.show();
+    }
+    private void captionOption(String title,String key,int selected,String... labels){
+        TubeUi.Menu menu=ui.new Menu(title,null);
+        for(int i=0;i<labels.length;i++){
+            int choice=i;
+            menu.add((i==selected?"✓ ":"")+labels[i],TOOLS,()->{
+                captionPrefs.edit().putInt(key,choice).apply();
+                captionSettings();
+            });
+        }
+        menu.show();
+    }
+    private void applyCaptionSettings(){
+        if(kids)return;
+        SubtitleView subtitles=video.getSubtitleView();
+        if(subtitles!=null){
+            int size=captionPrefs.getInt("size",1);
+            if(captionPrefs.contains("size")){
+                subtitles.setApplyEmbeddedFontSizes(false);
+                subtitles.setFractionalTextSize(new float[]{0.042f,0.0533f,0.070f}[size]);
+            }
+            if(captionPrefs.contains("background")){
+                int bg=new int[]{0,0xbe000000,0xff000000}[captionPrefs.getInt("background",1)];
+                subtitles.setStyle(new CaptionStyleCompat(0xffffffff,bg,0,
+                    CaptionStyleCompat.EDGE_TYPE_OUTLINE,0xff000000,null));
+            }
+        }
+        int language=captionPrefs.getInt("language",0);
+        if(language!=0)player.setTrackSelectionParameters(player.getTrackSelectionParameters()
+            .buildUpon().setPreferredTextLanguage(language==1?"es":"en").build());
+    }
+    private void finishQueuedVideo(){
+        if(kids||session.locked()||playing==null)return;
+        JSONObject next=queue.remove(playing);
+        if(next==null||!queue.autoplay())return;
+        ExoPlayer finished=player;
+        timer.post(()->{
+            if(player!=finished||!active||session.locked()||isFinishing())return;
+            stopVideo();
+            resolve(next,library.position(next));
+        });
+    }
     private void options(JSONObject item){
         if(!permitted(item))return;
         String id=item.optString("videoId"),channel=item.optString("channelId");
@@ -534,6 +640,8 @@ public final class TubeActivity extends Activity {
         long start=library.position(item);
         menu.add(start>0?"Continuar en "+TubeUi.time(start):"Reproducir",PLAY,()->resolve(item,start));
         if(start>0)menu.add("Desde el principio",REFRESH,()->resolve(item,0));
+        if(!kids)menu.add(queue.index(item)>=0?"Administrar en la cola":"Agregar a la cola",MORE,()->editQueue(item));
+        if(tab==QUEUE){menu.show();return;}
         if(!kids)menu.add(library.follows(channel)?"Dejar de seguir":"Suscribirme",FOLLOW,()->follow(item));
         menu.add(kids?(marked?"Quitar de favoritos":"Agregar a favoritos"):(marked?"Quitar de guardados":"Guardar para después"),marked?REMOVE:SAVE,()->{
             if(marked)saved.edit().remove(id).apply();else saved.edit().putString(id,item.toString()).apply();
@@ -587,11 +695,15 @@ public final class TubeActivity extends Activity {
                     if(kids&&state==Player.STATE_READY&&player!=null&&player.isCurrentMediaItemLive()){
                         stopVideo();status.setText("Los vivos están desactivados en Kids.");return;
                     }
-                    if(state==Player.STATE_ENDED)record(true);
+                    if(state==Player.STATE_ENDED){
+                        record(true);
+                        finishQueuedVideo();
+                    }
                 }
                 @Override public void onPlayerError(PlaybackException error){stopVideo();status.setText("No se pudo reproducir el video. Probá otro o revisá el plugin.");}
             });
             video.setPlayer(player);
+            applyCaptionSettings();
             // Register after PlayerView so the cleaned cues are the last ones drawn.
             player.addListener(new Player.Listener(){
                 @Override public void onCues(CueGroup group){
@@ -613,7 +725,8 @@ public final class TubeActivity extends Activity {
             video.setPlayer(null);video=null;
             if(isFinishing()||isDestroyed())return;
             setContentView(root);
-            if(tab==HISTORY||tab==CONTINUE)history(tab==CONTINUE);
+            if(tab==QUEUE)showQueue();
+            else if(tab==HISTORY||tab==CONTINUE)history(tab==CONTINUE);
             else ((BaseAdapter)grid.getAdapter()).notifyDataSetChanged();
             if(!items.isEmpty()){
                 int index=Math.min(selection,items.size()-1);
