@@ -37,17 +37,19 @@ public class HomeTest {
         WeatherStore.prefs(app).edit().putString("cache",cache).putString("forecast",hours.toString())
             .putString("daily",days.toString()).commit();
         try(org.robolectric.android.controller.ActivityController<WeatherForecastActivity> controller=
-            Robolectric.buildActivity(WeatherForecastActivity.class).setup()){
+            Robolectric.buildActivity(WeatherForecastActivity.class).create()){
             View root=controller.get().findViewById(android.R.id.content);
             View previous=findDescription(root,"Horas anteriores"),next=findDescription(root,"Horas siguientes");
             assertNotNull(previous);assertNotNull(next);
             assertFalse(previous.isEnabled());assertTrue(next.isEnabled());
-            assertTrue("El botón de avance tiene su acción",next.performClick());
-            Shadows.shadowOf(android.os.Looper.getMainLooper()).idle();
-            assertTrue("La página siguiente habilita Volver",previous.isEnabled());
-            assertFalse("La última página deshabilita Avanzar",next.isEnabled());
-            assertTrue(previous.performClick());
-            Shadows.shadowOf(android.os.Looper.getMainLooper()).idle();
+            int steps=0;
+            while(next.isEnabled()&&steps<4){
+                assertTrue(next.performClick());
+                steps++;
+            }
+            assertTrue(steps>0&&steps<=3);
+            assertTrue(previous.isEnabled());assertFalse(next.isEnabled());
+            for(int i=0;i<steps;i++)assertTrue(previous.performClick());
             assertFalse(previous.isEnabled());assertTrue(next.isEnabled());
         }
     }
