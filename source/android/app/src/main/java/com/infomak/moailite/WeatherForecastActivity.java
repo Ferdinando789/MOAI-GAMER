@@ -59,12 +59,12 @@ public final class WeatherForecastActivity extends Activity implements WeatherSt
         scroll.setClipToPadding(true);
         ScreenCalibration.apply(this,scroll);
         LinearLayout content=column();
-        content.setPadding(u(17),u(10),u(17),u(14));
+        content.setPadding(u(17),u(8),u(17),u(10));
         scroll.addView(content);
 
         LinearLayout toolbar=row();
         toolbar.setGravity(Gravity.CENTER_VERTICAL);
-        content.addView(toolbar,-1,u(40));
+        content.addView(toolbar,-1,u(36));
         toolbar.addView(label("Pronóstico",22,WHITE),new LinearLayout.LayoutParams(0,-2,1));
         settings=button(toolbar,"Configurar clima",()->startActivity(new Intent(this,WeatherSettingsActivity.class)));
         button(toolbar,"Actualizar",()->store.refresh(true));
@@ -77,7 +77,7 @@ public final class WeatherForecastActivity extends Activity implements WeatherSt
             new int[]{0xff173e53,0xff152c43,0xff122133});
         surface.setCornerRadius(u(16));
         hero.setBackground(surface);
-        content.addView(hero,new LinearLayout.LayoutParams(-1,u(96)));
+        content.addView(hero,new LinearLayout.LayoutParams(-1,u(90)));
 
         LinearLayout reading=column();
         reading.setGravity(Gravity.CENTER_VERTICAL);
@@ -116,17 +116,17 @@ public final class WeatherForecastActivity extends Activity implements WeatherSt
         hourlyPanel.setPadding(u(8),u(6),u(8),u(6));
         content.addView(hourlyPanel,-1,-2);
         trend=new HourTrend();
-        hourlyPanel.addView(trend,-1,u(42));
+        hourlyPanel.addView(trend,-1,u(36));
         hoursRow=row();
-        hourlyPanel.addView(hoursRow,-1,u(86));
+        hourlyPanel.addView(hoursRow,-1,u(82));
         LinearLayout dailyHead=row();
         dailyHead.setGravity(Gravity.CENTER_VERTICAL);
         section(content,dailyHead);
         dailyHead.addView(label("Próximos 5 días",21,WHITE));
         daysRow=row();
-        content.addView(daysRow,-1,u(112));
+        content.addView(daysRow,-1,u(103));
         TextView attribution=label("Open-Meteo · MET Norway (respaldo) · CC BY 4.0",12,MUTED);
-        attribution.setPadding(0,u(12),0,0);
+        attribution.setPadding(0,u(9),0,0);
         content.addView(attribution);
 
         setContentView(scroll);
@@ -135,8 +135,8 @@ public final class WeatherForecastActivity extends Activity implements WeatherSt
     }
 
     private void section(LinearLayout content,LinearLayout section){
-        LinearLayout.LayoutParams params=new LinearLayout.LayoutParams(-1,u(42));
-        params.topMargin=u(7);
+        LinearLayout.LayoutParams params=new LinearLayout.LayoutParams(-1,u(34));
+        params.topMargin=u(6);
         content.addView(section,params);
     }
 
