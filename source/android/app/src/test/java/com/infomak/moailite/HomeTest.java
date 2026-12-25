@@ -26,6 +26,39 @@ public class HomeTest {
         assertFalse(HomeDeals.valid(item,j,1700086400000L));
         assertFalse(HomeDeals.valid(item,j.put("id",1),1700000000000L));
     }
+    @Test public void forecastPagesKeepTheirControls()throws Exception{
+        android.content.Context app=RuntimeEnvironment.getApplication();
+        long now=System.currentTimeMillis();
+        JSONArray hours=new JSONArray(),days=new JSONArray();
+        for(int i=0;i<8;i++)hours.put(new JSONArray().put(now+(i+1)*3600000L).put(20+i).put(2).put(1).put(15));
+        days.put(new JSONArray().put(now+86400000L).put(12).put(29).put(2));
+        String cache=new JSONObject().put("t",24).put("code",2).put("day",true)
+            .put("observed",now).put("fetched",now).put("city","-34.6037,-58.3816").toString();
+        WeatherStore.prefs(app).edit().putString("cache",cache).putString("forecast",hours.toString())
+            .putString("daily",days.toString()).commit();
+        try(org.robolectric.android.controller.ActivityController<WeatherForecastActivity> controller=
+            Robolectric.buildActivity(WeatherForecastActivity.class).setup()){
+            View root=controller.get().findViewById(android.R.id.content);
+            View previous=findDescription(root,"Horas anteriores"),next=findDescription(root,"Horas siguientes");
+            assertNotNull(previous);assertNotNull(next);
+            assertFalse(previous.isEnabled());assertTrue(next.isEnabled());
+            next.performClick();
+            assertTrue(previous.isEnabled());assertFalse(next.isEnabled());
+            previous.performClick();
+            assertFalse(previous.isEnabled());assertTrue(next.isEnabled());
+        }
+    }
+    private static View findDescription(View root,String description){
+        if(description.contentEquals(root.getContentDescription()==null?"":root.getContentDescription()))return root;
+        if(root instanceof ViewGroup){
+            ViewGroup group=(ViewGroup)root;
+            for(int i=0;i<group.getChildCount();i++){
+                View match=findDescription(group.getChildAt(i),description);
+                if(match!=null)return match;
+            }
+        }
+        return null;
+    }
     @Test public void navigation(){
         Activity a=Robolectric.buildActivity(Activity.class).setup().get();
         java.util.List<String> calls=new java.util.ArrayList<>();

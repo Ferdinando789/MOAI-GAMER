@@ -193,6 +193,9 @@ final class HomeView extends FrameLayout implements WeatherStore.Listener {
         return code<60?"Llovizna":"Lluvia";
     }
     void sky(Canvas c,int code,boolean day,float x,float y,float scale){
+        drawSky(c,p,code,day,x,y,scale);
+    }
+    static void drawSky(Canvas c,Paint p,int code,boolean day,float x,float y,float scale){
         c.save();c.translate(x,y);c.scale(scale,scale);
         p.setColor(day?0xffffc954:0xffe3f1ff);c.drawCircle(0,0,22,p);
         if(!day){p.setColor(0xff112337);c.drawCircle(-8,-7,19,p);}
