@@ -42,9 +42,12 @@ public class HomeTest {
             View previous=findDescription(root,"Horas anteriores"),next=findDescription(root,"Horas siguientes");
             assertNotNull(previous);assertNotNull(next);
             assertFalse(previous.isEnabled());assertTrue(next.isEnabled());
-            next.performClick();
-            assertTrue(previous.isEnabled());assertFalse(next.isEnabled());
-            previous.performClick();
+            assertTrue("El botón de avance tiene su acción",next.performClick());
+            Shadows.shadowOf(android.os.Looper.getMainLooper()).idle();
+            assertTrue("La página siguiente habilita Volver",previous.isEnabled());
+            assertFalse("La última página deshabilita Avanzar",next.isEnabled());
+            assertTrue(previous.performClick());
+            Shadows.shadowOf(android.os.Looper.getMainLooper()).idle();
             assertFalse(previous.isEnabled());assertTrue(next.isEnabled());
         }
     }
