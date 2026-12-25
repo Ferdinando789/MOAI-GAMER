@@ -32,6 +32,7 @@
         <activity android:name=".FlycastActivity" android:screenOrientation="sensorLandscape" android:exported="false"/>
         <activity android:name=".ArcadeGameActivity" android:screenOrientation="sensorLandscape" android:configChanges="keyboard|keyboardHidden|orientation|screenSize" android:process=":arcade" android:exported="false"/>
         <activity android:name=".CalibrationActivity" android:exported="false" />
+        <activity android:name=".WeatherForecastActivity" android:screenOrientation="landscape" android:exported="false" />
         <activity android:name=".WeatherSettingsActivity" android:screenOrientation="landscape" android:exported="false" />
         <activity android:name=".AppearanceActivity" android:exported="false" />
         <activity android:name=".ToolsActivity" android:exported="false" android:configChanges="orientation|screenSize|keyboardHidden" />

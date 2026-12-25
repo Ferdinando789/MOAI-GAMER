@@ -204,34 +204,45 @@ final class HomeView extends FrameLayout implements WeatherStore.Listener {
         c.restore();
     }
     void forecast(Canvas c){
-        WeatherStore.Sample s=weather.sample();
+        WeatherStore.Sample sample=weather.sample();
         long now=System.currentTimeMillis();
-        boolean ready=weather.enabled()&&s!=null&&s.usable(now);
-        String city=weather.chosen()?weather.city().label.split(",")[0]:weather.automatic()?"Ubicación por IP":"Buenos Aires · OK para cambiar";
-        text(c,weather.enabled()?city:"Clima desactivado",18,32,19,296,WHITE);
+        boolean ready=weather.enabled()&&sample!=null&&sample.usable(now);
+        String city=weather.city().label.split(",")[0];
+        text(c,weather.enabled()?city:"Clima desactivado",13,23,18,206,WHITE);
+        text(c,"OK · Pronóstico",220,23,11,97,MINT);
         if(ready){
-            text(c,Math.round(s.temperature)+"°",15,94,57,183,WHITE);
-            text(c,condition(s.code),19,119,17,190,WHITE);
-            sky(c,s.code,s.day,251,72,1.64f);
+            text(c,Math.round(sample.temperature)+"°",13,58,32,89,WHITE);
+            sky(c,sample.code,sample.day,95,44,.48f);
+            text(c,condition(sample.code),117,53,16,193,MUTED);
         }else{
-            text(c,weather.enabled()?weather.status():"OK para activar",17,82,17,300,MUTED);
+            text(c,weather.enabled()?weather.status():"Abrí el pronóstico para configurar el clima",13,53,13,304,MUTED);
         }
-        p.setColor(0xff365066);p.setStrokeWidth(1);c.drawLine(17,132,312,132,p);
-        int count=0;
-        SimpleDateFormat localHour=new SimpleDateFormat("HH 'h'",locale);
-        localHour.setTimeZone(weather.zone());
-        if(ready){
-            JSONArray hours=weather.hours();
-            for(int i=0;i<hours.length()&&count<4;i++){
-                JSONArray hr=hours.optJSONArray(i);
-                if(hr==null||hr.optLong(0)<=now)continue;
-                int x=26+76*count++;
-                text(c,localHour.format(new Date(hr.optLong(0))),x,156,14,51,MUTED);
-                sky(c,hr.optInt(2),hr.optInt(3)==1,x+14,176,.42f);
-                text(c,hr.optInt(1)+"°",x,211,18,52,WHITE);
-            }
+        p.setColor(0xff365066);p.setStrokeWidth(1);
+        c.drawLine(13,65,316,65,p);c.drawLine(13,151,316,151,p);
+        text(c,"Próximas 6 horas",13,82,13,300,MINT);
+        text(c,"Próximos 5 días",13,168,13,300,MINT);
+        SimpleDateFormat hourFormat=new SimpleDateFormat("HH:mm",locale);
+        SimpleDateFormat dayFormat=new SimpleDateFormat("EEE",locale);
+        hourFormat.setTimeZone(weather.zone());dayFormat.setTimeZone(weather.zone());
+        JSONArray hours=weather.upcomingHours(now),days=weather.upcomingDays(now);
+        if(hours.length()==0)text(c,"Sin datos por hora",13,115,14,296,MUTED);
+        for(int i=0;i<Math.min(6,hours.length());i++){
+            JSONArray row=hours.optJSONArray(i);
+            int x=13+51*i;
+            text(c,hourFormat.format(new Date(row.optLong(0))),x,99,13,48,MUTED);
+            sky(c,row.optInt(2),row.optInt(3)==1,x+16,110,.27f);
+            text(c,row.optInt(1)+"°",x,132,15,43,WHITE);
+            int rain=row.optInt(4,-1);
+            if(rain>=0&&rain<=100)text(c,rain+"%",x,146,11,43,MUTED);
         }
-        if(count==0)text(c,"OK  ·  Detectar o elegir ciudad",18,183,16,290,MINT);
+        if(days.length()==0)text(c,"Sin datos por día",13,201,14,296,MUTED);
+        for(int i=0;i<Math.min(5,days.length());i++){
+            JSONArray row=days.optJSONArray(i);
+            int x=13+61*i;
+            text(c,dayFormat.format(new Date(row.optLong(0))),x,185,14,55,MUTED);
+            sky(c,row.optInt(3),true,x+16,196,.27f);
+            text(c,row.optInt(1)+"° / "+row.optInt(2)+"°",x,217,13,58,WHITE);
+        }
     }
     void focusHome(){countries.requestFocusFromTouch();}
     final Runnable tick=new Runnable(){public void run(){

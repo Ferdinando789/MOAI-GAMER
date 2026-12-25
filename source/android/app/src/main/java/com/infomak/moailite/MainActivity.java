@@ -173,7 +173,7 @@ public class MainActivity extends Activity {
                 else chooseCountry(SidebarAdapter.collection(selectedCountry)?null:selectedCountry);
                 break;
             case "settings":showMenu();break;
-            case "weather":startActivity(new Intent(this,WeatherSettingsActivity.class));break;
+            case "weather":startActivity(new Intent(this,WeatherForecastActivity.class));break;
             case "continueTube":
                 showContinueTubeOptions();
                 break;
