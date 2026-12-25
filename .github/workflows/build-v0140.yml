@@ -269,7 +269,11 @@ jobs:
         working-directory: /tmp/moai-fast/MoaiLiteDeluxe
         run: |
           set -euo pipefail
-          gradle --no-daemon :app:assembleDebug :app:testDebugUnitTest --tests com.infomak.moailite.MoaiFlycastLibraryTest --tests com.infomak.moailite.AppUpdatesTest --tests com.infomak.moailite.FlycastPersistenceTest --tests com.infomak.moailite.TubeStoreTest --tests com.infomak.moailite.TubeLibraryTest --tests com.infomak.moailite.KidsCatalogTest --tests com.infomak.moailite.MoaiKeyboardTest --tests com.infomak.moailite.HomeTest --tests com.infomak.moailite.LivePanelTest --tests com.infomak.moailite.ReportScrollTest --tests com.infomak.moailite.MetNorwayTest
+          if ! gradle --no-daemon :app:assembleDebug :app:testDebugUnitTest --tests com.infomak.moailite.MoaiFlycastLibraryTest --tests com.infomak.moailite.AppUpdatesTest --tests com.infomak.moailite.FlycastPersistenceTest --tests com.infomak.moailite.TubeStoreTest --tests com.infomak.moailite.TubeLibraryTest --tests com.infomak.moailite.KidsCatalogTest --tests com.infomak.moailite.MoaiKeyboardTest --tests com.infomak.moailite.HomeTest --tests com.infomak.moailite.LivePanelTest --tests com.infomak.moailite.ReportScrollTest --tests com.infomak.moailite.MetNorwayTest > /tmp/moai-gradle.log 2>&1; then
+            tail -100 /tmp/moai-gradle.log
+            rg -i "error:|failed|exception|HomeTest|assertion" /tmp/moai-gradle.log | tail -16 | while IFS= read -r line; do echo "::error::$line"; done || true
+            exit 1
+          fi
           apk=app/build/outputs/apk/debug/app-debug.apk
           tools="$ANDROID_HOME/build-tools/35.0.0"
           "$tools/aapt" dump badging "$apk" > /tmp/badging
