@@ -36,6 +36,9 @@ public class HomeTest {
             .put("observed",now).put("fetched",now).put("city","-34.6037,-58.3816").toString();
         WeatherStore.prefs(app).edit().putString("cache",cache).putString("forecast",hours.toString())
             .putString("daily",days.toString()).commit();
+        WeatherStore original=org.robolectric.util.ReflectionHelpers.getStaticField(WeatherStore.class,"instance");
+        org.robolectric.util.ReflectionHelpers.setStaticField(WeatherStore.class,"instance",
+            new WeatherStore(app,url->{throw new java.io.IOException("Pronóstico de prueba");}));
         try(org.robolectric.android.controller.ActivityController<WeatherForecastActivity> controller=
             Robolectric.buildActivity(WeatherForecastActivity.class).create()){
             View root=controller.get().findViewById(android.R.id.content);
@@ -60,6 +63,8 @@ public class HomeTest {
             assertTrue(previous.isEnabled());assertFalse(next.isEnabled());
             for(int i=0;i<steps;i++)assertTrue(previous.performClick());
             assertFalse(previous.isEnabled());assertTrue(next.isEnabled());
+        }finally{
+            org.robolectric.util.ReflectionHelpers.setStaticField(WeatherStore.class,"instance",original);
         }
     }
     private static void assertLabelFits(android.widget.TextView label){
