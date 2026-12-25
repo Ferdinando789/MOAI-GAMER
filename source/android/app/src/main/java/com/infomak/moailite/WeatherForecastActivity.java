@@ -64,7 +64,8 @@ public final class WeatherForecastActivity extends Activity implements WeatherSt
 
         LinearLayout toolbar=row();
         toolbar.setGravity(Gravity.CENTER_VERTICAL);
-        content.addView(toolbar,-1,u(36));
+        toolbar.setMinimumHeight(u(36));
+        content.addView(toolbar,-1,-2);
         toolbar.addView(label("Pronóstico",22,WHITE),new LinearLayout.LayoutParams(0,-2,1));
         settings=button(toolbar,"Configurar clima",()->startActivity(new Intent(this,WeatherSettingsActivity.class)));
         button(toolbar,"Actualizar",()->store.refresh(true));
@@ -118,13 +119,13 @@ public final class WeatherForecastActivity extends Activity implements WeatherSt
         trend=new HourTrend();
         hourlyPanel.addView(trend,-1,u(36));
         hoursRow=row();
-        hourlyPanel.addView(hoursRow,-1,u(82));
+        hourlyPanel.addView(hoursRow,-1,-2);
         LinearLayout dailyHead=row();
         dailyHead.setGravity(Gravity.CENTER_VERTICAL);
         section(content,dailyHead);
         dailyHead.addView(label("Próximos 5 días",21,WHITE));
         daysRow=row();
-        content.addView(daysRow,-1,u(103));
+        content.addView(daysRow,-1,-2);
         TextView attribution=label("Open-Meteo · MET Norway (respaldo) · CC BY 4.0",12,MUTED);
         attribution.setPadding(0,u(9),0,0);
         content.addView(attribution);
@@ -135,7 +136,8 @@ public final class WeatherForecastActivity extends Activity implements WeatherSt
     }
 
     private void section(LinearLayout content,LinearLayout section){
-        LinearLayout.LayoutParams params=new LinearLayout.LayoutParams(-1,u(34));
+        section.setMinimumHeight(u(34));
+        LinearLayout.LayoutParams params=new LinearLayout.LayoutParams(-1,-2);
         params.topMargin=u(6);
         content.addView(section,params);
     }
@@ -162,15 +164,17 @@ public final class WeatherForecastActivity extends Activity implements WeatherSt
         button.setText(value);
         button.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX,u(14));
         button.setAllCaps(false);
-        button.setMinHeight(0);button.setMinimumHeight(0);
-        button.setMinWidth(0);button.setMinimumWidth(0);
-        button.setPadding(u(8),0,u(8),0);
+        button.setSingleLine(true);
+        button.setEllipsize(TextUtils.TruncateAt.END);
+        button.setIncludeFontPadding(false);
+        button.setMinHeight(0);button.setMinimumHeight(u(34));
+        button.setMinWidth(0);button.setMinimumWidth(u(80));
+        button.setPadding(u(12),u(6),u(12),u(6));
         button.setTextColor(WHITE);
         button.setBackground(MoaiArcadeUi.panel(this,TILE,BORDER));
         button.setOnFocusChangeListener((v,hasFocus)->highlight(v,hasFocus));
         button.setOnClickListener(v->action.run());
-        int width=value.equals("Configurar clima")?124:value.equals("Después  ›")?96:86;
-        LinearLayout.LayoutParams params=new LinearLayout.LayoutParams(u(width),u(31));
+        LinearLayout.LayoutParams params=new LinearLayout.LayoutParams(-2,-2);
         params.leftMargin=u(6);
         parent.addView(button,params);
         return button;
@@ -302,7 +306,8 @@ public final class WeatherForecastActivity extends Activity implements WeatherSt
     }
 
     private void addTile(LinearLayout parent,View child){
-        LinearLayout.LayoutParams params=new LinearLayout.LayoutParams(0,-1,1);
+        child.setMinimumHeight(u(parent==hoursRow?92:103));
+        LinearLayout.LayoutParams params=new LinearLayout.LayoutParams(0,-2,1);
         if(parent!=hoursRow&&parent.getChildCount()>0)params.leftMargin=u(8);
         parent.addView(child,params);
     }

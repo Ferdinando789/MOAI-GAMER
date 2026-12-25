@@ -39,6 +39,15 @@ public class HomeTest {
         try(org.robolectric.android.controller.ActivityController<WeatherForecastActivity> controller=
             Robolectric.buildActivity(WeatherForecastActivity.class).create()){
             View root=controller.get().findViewById(android.R.id.content);
+            root.measure(View.MeasureSpec.makeMeasureSpec(960,View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(540,View.MeasureSpec.EXACTLY));
+            root.layout(0,0,960,540);
+            android.widget.TextView rain=findLabel(root,"Lluvia 15%");
+            android.widget.TextView configure=findLabel(root,"Configurar clima");
+            assertLabelFits(rain);
+            assertLabelFits(configure);
+            assertEquals(1,configure.getLineCount());
+
             View previous=findDescription(root,"Horas anteriores"),next=findDescription(root,"Horas siguientes");
             assertNotNull(previous);assertNotNull(next);
             assertFalse(previous.isEnabled());assertTrue(next.isEnabled());
@@ -52,6 +61,26 @@ public class HomeTest {
             for(int i=0;i<steps;i++)assertTrue(previous.performClick());
             assertFalse(previous.isEnabled());assertTrue(next.isEnabled());
         }
+    }
+    private static void assertLabelFits(android.widget.TextView label){
+        assertNotNull(label);
+        assertNotNull(label.getLayout());
+        assertEquals(0,label.getLayout().getEllipsisCount(0));
+        int visibleHeight=label.getHeight()-label.getCompoundPaddingTop()-label.getCompoundPaddingBottom();
+        assertTrue(label.getText().toString(),visibleHeight>=label.getLayout().getHeight());
+        assertTrue(label.getBottom()<=((View)label.getParent()).getHeight());
+    }
+    private static android.widget.TextView findLabel(View root,String value){
+        if(root instanceof android.widget.TextView&&value.contentEquals(((android.widget.TextView)root).getText()))
+            return (android.widget.TextView)root;
+        if(root instanceof ViewGroup){
+            ViewGroup group=(ViewGroup)root;
+            for(int i=0;i<group.getChildCount();i++){
+                android.widget.TextView match=findLabel(group.getChildAt(i),value);
+                if(match!=null)return match;
+            }
+        }
+        return null;
     }
     private static View findDescription(View root,String description){
         if(description.contentEquals(root.getContentDescription()==null?"":root.getContentDescription()))return root;
