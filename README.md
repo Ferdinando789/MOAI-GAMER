@@ -1,13 +1,13 @@
 # MOAI GAMER para Android TV
 
-## Descargas de prueba v0.1.141
+## Descargas de prueba v0.1.142
 
 **Estado de MOAI Kids.** El catálogo cargó sin cuenta. En la [prueba de reproducción en el emulador de GitHub](https://github.com/Ferdinando789/MOAI-GAMER/actions/runs/50330883575), YouTube exigió iniciar sesión para verificar que no era un bot en los cinco videos consultados. La reproducción sin cuenta en un televisor físico está pendiente de verificación.
 
 | Edición | Compatibilidad de Android | Canal |
 | --- | --- | --- |
-| [ARM32](https://github.com/Ferdinando789/MOAI-GAMER/releases/download/v0.1.141-arm32-test/MOAI-GAMER-v0.1.141-FULL.apk) | armeabi-v7a | [32 bits](updates/latest.json) |
-| [ARM64](https://github.com/Ferdinando789/MOAI-GAMER/releases/download/v0.1.141-arm64-test/MOAI-GAMER-v0.1.141-ARM64.apk) | arm64-v8a | [64 bits](updates/latest-arm64.json) |
+| [ARM32](https://github.com/Ferdinando789/MOAI-GAMER/releases/download/v0.1.142-arm32-test/MOAI-GAMER-v0.1.142-FULL.apk) | armeabi-v7a | [32 bits](updates/latest.json) |
+| [ARM64](https://github.com/Ferdinando789/MOAI-GAMER/releases/download/v0.1.142-arm64-test/MOAI-GAMER-v0.1.142-ARM64.apk) | arm64-v8a | [64 bits](updates/latest-arm64.json) |
 
 Requiere Android 7 o superior. Elegí según las aplicaciones que admite Android. Algunos TV Box con procesador de 64 bits ejecutan Android de 32 bits. Las instalaciones anteriores siguen en ARM32. Para cambiar a ARM64 en un equipo compatible instalá manualmente esa edición. Ambas usan el mismo paquete y no se instalan en paralelo.
 
@@ -37,7 +37,7 @@ La v0.1.132 actualizó 15 logos de MOAI Argentina en el listado y las vistas que
 
 ## Clima
 
-La v0.1.141 rediseña el pronóstico completo con una cabecera para la ciudad y la temperatura actual, tarjetas por hora con paginación y una fila de cinco días con mínimas y máximas.
+La v0.1.142 incorpora una cabecera compacta, una curva de temperatura para las seis horas visibles y tarjetas de cinco días con los datos centrados. Las mínimas se muestran en azul y las máximas en ámbar.
 
 Inicio muestra las próximas seis horas y los cinco días siguientes. Pulsá **OK** en la tarjeta para abrir el pronóstico y recorré el listado con las flechas. Con MET Norway, las mínimas y máximas se estiman de las muestras disponibles y la fila horaria puede omitir la probabilidad de lluvia.
 
@@ -112,7 +112,7 @@ Con la opción **Buscar y descargar automáticamente** activada, la aplicación 
 
 ## Compilación
 
-El [flujo de compilación de la v0.1.141](.github/workflows/build-v0141.yml) parte de [la base Android](source/android) y ejecuta los scripts de [integración](source/integration). Los valores originales de la base se sustituyen durante el proceso. La compilación de ambas variantes usa Java 17, Gradle 8.11.1 y una revisión fija de Flycast. Se excluye XuPER.
+El [flujo de compilación de la v0.1.142](.github/workflows/build-v0142.yml) parte de [la base Android](source/android) y ejecuta los scripts de [integración](source/integration). Los valores originales de la base se sustituyen durante el proceso. La compilación de ambas variantes usa Java 17, Gradle 8.11.1 y una revisión fija de Flycast. Se excluye XuPER.
 
 El flujo aplica [el cliente del canal](tools/AppRelease.java), ejecuta las pruebas de actualizaciones y biblioteca Flycast, comprueba el paquete, la versión y la ausencia de núcleos incluidos y la reutilización del motor descargado, y compara el certificado con la APK publicada de la v0.1.110 antes de entregar el artefacto.
 
@@ -122,6 +122,6 @@ La compilación usa [los recursos y la firma cifrados](vault) de este repositori
 
 GitHub Actions utiliza el secreto de repositorio `MOAI_BUILD_KEY` para abrir ambos archivos mediante scrypt y AES-256-GCM. Guardá una copia segura de la clave fuera de GitHub. GitHub no permite volver a leer el secreto. Para cambiarlo hay que volver a cifrar ambos archivos con la clave nueva antes de sustituir el secreto. Nunca publiques la clave ni los archivos descifrados.
 
-Para comprobar el proceso, ejecutá **Compilar MOAI GAMER 0.1.141 ARM32 y ARM64** desde Actions en `main`. Se genera un artefacto por arquitectura. La ejecución no modifica Releases ni el canal de actualizaciones.
+Para comprobar el proceso, ejecutá **Compilar MOAI GAMER 0.1.142 ARM32 y ARM64** desde Actions en `main`. Se genera un artefacto por arquitectura. La ejecución no modifica Releases ni el canal de actualizaciones.
 
 Para versiones posteriores hay que incrementar la versión y el código, compilar, comprobar la firma y subir la APK ligera a Releases. Después ejecutar [Publicar canal de actualizaciones](.github/workflows/publish-auto-update.yml) desde main con la versión numérica y la arquitectura de destino, una vez por canal.
