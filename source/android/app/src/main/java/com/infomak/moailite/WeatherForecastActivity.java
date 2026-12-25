@@ -203,10 +203,11 @@ public final class WeatherForecastActivity extends Activity implements WeatherSt
             }
             pad(hoursRow,HOURS_PER_PAGE-(end-first));
         }
-        if(previous.hasFocus()&&page==0&&page<lastPage())next.requestFocus();
-        if(next.hasFocus()&&page==lastPage()&&page>0)previous.requestFocus();
+        boolean previousFocused=previous.hasFocus(),nextFocused=next.hasFocus();
         previous.setEnabled(page>0);
         next.setEnabled(page<lastPage());
+        if(previousFocused&&!previous.isEnabled()&&next.isEnabled())next.requestFocus();
+        if(nextFocused&&!next.isEnabled()&&previous.isEnabled())previous.requestFocus();
         previous.setAlpha(previous.isEnabled()?1f:.45f);
         next.setAlpha(next.isEnabled()?1f:.45f);
         if(focused>=0&&hours.length()>0)hoursRow.getChildAt(Math.min(focused,end-first-1)).requestFocus();
