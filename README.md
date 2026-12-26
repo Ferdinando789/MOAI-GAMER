@@ -92,7 +92,7 @@ Al recorrer **Inicio** con la cruceta, la portada cambia con el video selecciona
 
 Si todavía no tenés el complemento, entrá a **YouTube → Descargar y abrir**. MOAI obtiene [Moai Tube de Darío](https://github.com/dariomadeira/moai_tube/releases/tag/v1.0.14) desde GitHub y verifica sus archivos. La primera descarga ocupa unos 28,2 MB en ARM32 o 36,1 MB en ARM64. Podés buscar, reproducir y guardar referencias a videos. Necesitás Internet para verlos.
 
-Al actualizar MOAI sobre la misma arquitectura se conserva el plugin. **YouTube → Plugin → Buscar actualización** consulta el [canal independiente](updates/moai-tube.json). Descarga el complemento solo si hay una versión aprobada más nueva. **Reparar** fuerza una descarga. Borrar los datos, desinstalar o cambiar la arquitectura puede requerir otra descarga.
+Al actualizar MOAI sobre la misma arquitectura se conserva el plugin. **YouTube → Plugin → Buscar actualización** consulta el [canal independiente](updates/moai-tube-v2.json). Desde MOAI GAMER v0.1.147 ese canal ofrece Moai Tube 1.0.16. Las versiones anteriores conservan el canal compatible con Kids. Descarga el complemento solo si hay una versión aprobada más nueva. **Reparar** fuerza una descarga. Borrar los datos, desinstalar o cambiar la arquitectura puede requerir otra descarga.
 
 ### MOAI Kids · prueba en v0.1.118
 

@@ -6,7 +6,7 @@ from pathlib import Path
 import re
 from urllib.request import urlopen
 
-CHANNEL = Path(__file__).resolve().parents[1] / 'updates/moai-tube.json'
+CHANNEL = Path(__file__).resolve().parents[1] / 'updates/moai-tube-v2.json'
 
 
 def require(ok, name):

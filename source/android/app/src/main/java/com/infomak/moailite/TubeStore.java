@@ -15,7 +15,7 @@ import javax.net.ssl.HttpsURLConnection;
 
 /** All disk, network and loader operations run on TubeActivity's single worker. */
 final class TubeStore {
-    static final String CHANNEL="https://raw.githubusercontent.com/Ferdinando789/MOAI-GAMER/main/updates/moai-tube.json";
+    static final String CHANNEL="https://raw.githubusercontent.com/Ferdinando789/MOAI-GAMER/main/updates/moai-tube-v2.json";
     static final String RELEASE="https://github.com/dariomadeira/moai_tube/releases/download/v";
     static final String ENTRY="com.infomak.moai.tube.MoaiTubePlugin";
     static final String ABI=Process.is64Bit()?"arm64-v8a":"armeabi-v7a";

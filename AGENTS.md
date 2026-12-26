@@ -82,7 +82,7 @@ Desde v0.1.132, `SourceChannels.java` aplica 15 correcciones de logos al listado
 ## YouTube opcional desde v0.1.114
 
 - Revisá `TubeActivity.java`, `TubeUi.java` (portada, barra lateral, tarjetas y menús de TV), `TubeLibrary.java` (historial y suscripciones locales), `TubeStore.java`, `IYouTubePlugin.java` (contrato binario v1), `HeaderLayout.java` y `TubeStoreTest.java`. Moai Tube requiere API 26. Mantené API 24 para las demás funciones.
-- La app descarga [Moai Tube](https://github.com/dariomadeira/moai_tube) a pedido. Guarda los archivos bajo `getNoBackupFilesDir()/moai-tube/<ABI>/<versión>`. El canal [moai-tube.json](updates/moai-tube.json) fija la versión y SHA-256 del manifiesto. La versión inicial de respaldo es 1.0.14.
+- La app descarga [Moai Tube](https://github.com/dariomadeira/moai_tube) a pedido. Guarda los archivos bajo `getNoBackupFilesDir()/moai-tube/<ABI>/<versión>`. Desde v0.1.147 el canal [moai-tube-v2.json](updates/moai-tube-v2.json) fija la versión y el SHA-256 del manifiesto. Conservá [moai-tube.json](updates/moai-tube.json) para las APK anteriores, que solo admiten hasta 1.0.15 en Kids. La versión inicial de respaldo es 1.0.14.
 - Antes de aprobar un cambio revisá el código de Darío y la compatibilidad. El plugin corre con permisos de la app. Usá `python3 tools/update_tube.py VERSION` para validar los archivos de ambas ABI. Agregá `--write` para preparar el JSON, revisá el diff y subí solo ese JSON a main para ofrecer la versión. No hace falta recompilar si el contrato sigue siendo compatible.
 - Probá en TV la primera descarga, búsqueda, reproducción, regreso, apertura tras actualizar la APK y **Plugin → Buscar actualización**. Desde la v0.1.116 verificá también la portada, la búsqueda con y sin servicio de voz, el avance tras reiniciar, el historial y el alta y baja de canales. Las pruebas automáticas usan archivos simulados y omiten la ejecución del DEX de terceros.
 
@@ -101,7 +101,7 @@ Desde v0.1.132, `SourceChannels.java` aplica 15 correcciones de logos al listado
 - Desde v0.1.134, el selector usa las opciones de 15, 30, 60 y 90 minutos definidas en `KidsSession.DURATIONS`.
 
 - Revisá `KidsCatalog.java`, `KidsSession.java`, `TubeActivity.java`, `TubeLibrary.java` y el control al abrir `MainActivity.java`. Nunca uses el inicio general como respaldo. Filtrá cada video por su presencia en la respuesta actual de Kids y mantené la separación de datos.
-- La interfaz v1 no expone Kids. La integración usa métodos internos de Moai Tube 1.0.14 y 1.0.15, incluidos `getKidsHomeObserve` y `groupsToJson`. Antes de actualizar el canal, repetí la prueba aislada de Android de la rama `test/kids-117` con el nuevo DEX verificado y revisá el adaptador. No uses secretos ni archivos de firma de la app en esa prueba.
+- La interfaz v1 no expone Kids. La integración usa métodos internos de Moai Tube 1.0.14, 1.0.15 y 1.0.16, incluidos `getKidsHomeObserve` y `groupsToJson`. Antes de actualizar el canal, repetí la prueba aislada de Android de la rama `test/kids-117` con el nuevo DEX verificado y revisá el adaptador. No uses secretos ni archivos de firma de la app en esa prueba.
 - Verificá el foco inicial en 15 minutos después del PIN y la selección con cruceta y OK. Probá salida con PIN, pausa y vencimiento, reinicio de la app, falta de conexión y navegación con control remoto. El temporizador es de sesión y el control es interno a MOAI.
 
 ## Firma y secretos

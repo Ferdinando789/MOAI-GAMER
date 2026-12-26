@@ -23,7 +23,8 @@ public class KidsCatalogTest {
     @Test public void supportsReviewedPluginVersions(){
         assertTrue(KidsCatalog.supports("1.0.14"));
         assertTrue(KidsCatalog.supports("1.0.15"));
-        assertFalse(KidsCatalog.supports("1.0.16"));
+        assertTrue(KidsCatalog.supports("1.0.16"));
+        assertFalse(KidsCatalog.supports("1.0.17"));
     }
     @Test public void currentCatalogOnly()throws Exception{
         JSONObject video=item("aaaaaaaaaaa"),old=item("bbbbbbbbbbb"),live=item("ccccccccccc").put("live",true);

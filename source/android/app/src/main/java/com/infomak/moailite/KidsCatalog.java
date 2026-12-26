@@ -6,7 +6,7 @@ import org.json.*;
 
 final class KidsCatalog {
     static boolean supports(String version) {
-        return "1.0.14".equals(version) || "1.0.15".equals(version);
+        return "1.0.14".equals(version) || "1.0.15".equals(version) || "1.0.16".equals(version);
     }
 
     static JSONObject fetch(IYouTubePlugin plugin) throws Exception {
