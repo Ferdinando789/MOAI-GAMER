@@ -1,14 +1,15 @@
 {
   "schemaVersion": 1,
   "applicationId": "com.infomak.moailite.flycastnative",
-  "versionCode": 145,
-  "versionName": "0.1.145",
+  "versionCode": 146,
+  "versionName": "0.1.146",
   "minSdk": 24,
-  "sizeBytes": 26763130,
-  "sha256": "20cb806b604266580bfbfe60e2f732cae5ffe596730507e54754b78e48a68d97",
-  "url": "https://github.com/Ferdinando789/MOAI-GAMER/releases/download/v0.1.145-arm64-test/MOAI-GAMER-v0.1.145-ARM64.apk",
+  "sizeBytes": 26767168,
+  "sha256": "9aa90b82db916a0d712c03b429544af579798ed5330621eb4c5e38fd19836f4f",
+  "url": "https://github.com/Ferdinando789/MOAI-GAMER/releases/download/v0.1.146-arm64-test/MOAI-GAMER-v0.1.146-ARM64.apk",
   "notes": "Actualización de MOAI GAMER desde su propio GitHub. Requiere confirmación de Android.",
   "changes": [
-    "Actualización de prueba para comprobar la barra de descarga y el porcentaje desde MOAI GAMER v0.1.144."
+    "TV en vivo: nueva barra para Favoritos, Canal anterior, CH−, CH+ y Guía.",
+    "Los botones tienen más espacio y un borde turquesa que indica dónde está el foco del control remoto."
   ]
 }
