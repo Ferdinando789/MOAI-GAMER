@@ -1,11 +1,16 @@
 {
   "schemaVersion": 1,
   "applicationId": "com.infomak.moailite.flycastnative",
-  "versionCode": 143,
-  "versionName": "0.1.143",
+  "versionCode": 144,
+  "versionName": "0.1.144",
   "minSdk": 24,
-  "sizeBytes": 26732060,
-  "sha256": "c67d207eff3d33bb902af953599db924319544c04fe701570287f88734c2f3ff",
-  "url": "https://github.com/Ferdinando789/MOAI-GAMER/releases/download/v0.1.143-arm32-test/MOAI-GAMER-v0.1.143-FULL.apk",
-  "notes": "Actualización de MOAI GAMER desde su propio GitHub. Requiere confirmación de Android."
+  "sizeBytes": 26733438,
+  "sha256": "d705913b2dcd2308a9c76dbdab19dabeb75055c122c55b09e13f96288f499991",
+  "url": "https://github.com/Ferdinando789/MOAI-GAMER/releases/download/v0.1.144-arm32-test/MOAI-GAMER-v0.1.144-FULL.apk",
+  "notes": "Actualización de MOAI GAMER desde su propio GitHub. Requiere confirmación de Android.",
+  "changes": [
+    "Actualizaciones: una barra muestra el porcentaje real de descarga de la APK.",
+    "Actualizaciones: la pantalla indica cuándo se está verificando la descarga y cuándo está lista para instalar.",
+    "Novedades de versión: cada mejora se muestra en una línea separada. Podés revisar los cambios de la versión disponible y de la que ya instalaste con el control remoto."
+  ]
 }
