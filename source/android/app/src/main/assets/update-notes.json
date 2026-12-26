@@ -10,5 +10,9 @@
   ],
   "0.1.145": [
     "Actualización de prueba para comprobar la barra de descarga y el porcentaje desde MOAI GAMER v0.1.144."
+  ],
+  "0.1.146": [
+    "TV en vivo: nueva barra para Favoritos, Canal anterior, CH−, CH+ y Guía.",
+    "Los botones tienen más espacio y un borde turquesa que indica dónde está el foco del control remoto."
   ]
 }
