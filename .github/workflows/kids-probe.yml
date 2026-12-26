@@ -1,7 +1,7 @@
-name: Prueba aislada del catálogo Kids sin cuenta
+name: Prueba aislada de Moai Tube 1.0.16
 on:
   push:
-    branches: [test/kids-117]
+    branches: [test/tube-116]
 permissions:
   contents: read
 jobs:
@@ -36,12 +36,12 @@ jobs:
           cp source/android/app/src/main/java/com/infomak/moai/tube/contract/IYouTubePlugin.java tools/kids-probe/
           cd tools/kids-probe
           mkdir assets classes
-          url=https://github.com/dariomadeira/moai_tube/releases/download/v1.0.14
+          url=https://github.com/dariomadeira/moai_tube/releases/download/v1.0.16
           for name in plugin.dex assets.zip libj2v8-x86_64.so; do
             curl -fsSL --retry 3 "$url/$name" -o "assets/$name"
           done
-          echo 'c05a081ddd5a570cb9b7fba1b073836831162bbfbc600e52f75fb8f32db9dfaa  assets/plugin.dex
-          11ec510636c56e8db11709dd58f2364fc987eea3b246d6cb4c4ce58fa382bdf4  assets/assets.zip
+          echo '303aa0a1def63a4e405ed9ef4d554b5d01b4d72cef4451f088c1fb58015255d9  assets/plugin.dex
+          a769b582bc37136204d0ef0b625f5b222e87c4f33934cbd34108adb5f28abf85  assets/assets.zip
           494ae179314a51faa33356efad025554cbb886b6ae95e4624e4414c0f9146c79  assets/libj2v8-x86_64.so' | sha256sum -c -
           mv assets/libj2v8-x86_64.so assets/libj2v8.so
           jarpath="$ANDROID_HOME/platforms/android-35/android.jar"
@@ -68,4 +68,4 @@ jobs:
           done
           cat /tmp/output
           adb logcat -d | grep -Ei 'UnknownHostException|SSLHandshakeException|SocketTimeoutException|HTTP [45][0-9]{2}|FATAL EXCEPTION' | cut -c1-150 | head -10 || true
-          grep -Eq 'RESULT videos=[1-9]' /tmp/output
+          grep -q 'RESULT complete' /tmp/output

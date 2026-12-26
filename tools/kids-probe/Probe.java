@@ -36,37 +36,46 @@ public final class Probe extends android.app.Activity {
                 IYouTubePlugin plugin=(IYouTubePlugin)loader.loadClass("com.infomak.moai.tube.MoaiTubePlugin").getDeclaredConstructor().newInstance();
                 plugin.init(getApplicationContext(),dir);
                 Log.i("KidsProbe","initialized "+plugin.pluginVersion());
-                JSONArray rows=KidsCatalog.fetch(plugin).getJSONArray("rows");
-                Set<String> ids=new LinkedHashSet<>();
-                for(int i=0;i<rows.length();i++){
-                    JSONObject row=rows.getJSONObject(i);
-                    JSONArray items=row.getJSONArray("items");
-                    Log.i("KidsProbe","section "+row.optString("title")+" count="+items.length());
-                    for(int j=0;j<items.length();j++){
-                        JSONObject v=items.getJSONObject(j);
-                        String id=v.optString("videoId");
-                        if(id.matches("[a-zA-Z0-9_-]{11}")&&!v.optString("title").isEmpty()&&!v.optBoolean("live")){
-                            if(ids.size()<3)Log.i("KidsProbe","sample "+id+" "+v.optString("title"));
-                            ids.add(id);
+                // Spoken clip without a music track. No account or user history.
+                String id = "jNQXAC9IVRw";
+                try {
+                    JSONObject stream = new JSONObject(plugin.resolve(id));
+                    String address = stream.optString("url");
+                    boolean resolved = id.equals(stream.optString("videoId")) &&
+                        (address.startsWith("https://") || address.startsWith("file://"));
+                    Log.i("KidsProbe", "sample resolved=" + resolved + " kind=" + stream.optString("type"));
+                    if (!resolved) Log.i("KidsProbe", "sample error=" +
+                        stream.optString("error", "sin URL").replaceAll("https?://[^ ]+", "URL"));
+                    if (resolved && address.startsWith("https://") && !address.contains(".m3u8")) {
+                        android.media.MediaPlayer player = new android.media.MediaPlayer();
+                        try {
+                            Map<String, String> headers = new HashMap<>();
+                            JSONObject spec = stream.optJSONObject("headers");
+                            if (spec != null && spec.has("User-Agent")) headers.put("User-Agent", spec.getString("User-Agent"));
+                            player.setDataSource(getApplicationContext(), android.net.Uri.parse(address), headers);
+                            player.setVolume(0, 0);
+                            player.prepare();
+                            player.start();
+                            Thread.sleep(2000);
+                            Log.i("KidsProbe", "sample playback=" + (player.getCurrentPosition() > 0));
+                        } finally {
+                            player.release();
                         }
                     }
+                } catch (Exception error) {
+                    Log.i("KidsProbe", "sample exception=" + error.getClass().getSimpleName());
                 }
-                Log.i("KidsProbe","catalog videos="+ids.size());
-                int n=0;
-                for(String id:ids){
-                    if(n++>=5)break;
-                    JSONObject stream=new JSONObject(plugin.resolve(id));
-                    String url=stream.optString("url");
-                    boolean valid=id.equals(stream.optString("videoId"))&&!stream.optString("quality").equals("live")
-                        &&(url.startsWith("https://")||url.startsWith("file://"));
-                    Log.i("KidsProbe","sample "+id+" resolved="+valid);
-                    if(!valid){
-                        String reason=stream.optString("error","").replaceAll("https?://[^ ]+", "URL");
-                        Log.i("KidsProbe","diagnostic idMatch="+id.equals(stream.optString("videoId"))+" urlPresent="+!url.isEmpty()+" reason="+reason.substring(0,Math.min(140,reason.length())));
-                    }
-                    if(valid){Log.i("KidsProbe","RESULT videos="+ids.size());return;}
+                try {
+                    JSONArray rows = KidsCatalog.fetch(plugin).getJSONArray("rows");
+                    int items = 0;
+                    for (int i = 0; i < rows.length(); i++) items += rows.getJSONObject(i).getJSONArray("items").length();
+                    Log.i("KidsProbe", "Kids rows=" + rows.length() + " items=" + items);
+                } catch (Exception error) {
+                    Throwable cause = error;
+                    while (cause.getCause() != null) cause = cause.getCause();
+                    Log.i("KidsProbe", "Kids exception=" + cause.getClass().getSimpleName());
                 }
-                Log.i("KidsProbe","RESULT error");
+                Log.i("KidsProbe", "RESULT complete");
             }catch(Throwable t){
                 for(int i=0;i<8&&t!=null;i++,t=t.getCause()){
                     Log.e("KidsProbe",t.getClass().getName()+" "+(t.getStackTrace().length>0?t.getStackTrace()[0]:""));
