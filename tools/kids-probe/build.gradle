@@ -1,0 +1,16 @@
+plugins {
+    id 'com.android.application' version '8.7.3'
+}
+android {
+    namespace 'com.infomak.kidsprobe'
+    compileSdk 35
+    defaultConfig {
+        minSdk 26
+        targetSdk 33
+    }
+}
+dependencies {
+    implementation 'androidx.media3:media3-exoplayer:1.6.1'
+    implementation 'androidx.media3:media3-exoplayer-dash:1.6.1'
+    implementation 'androidx.media3:media3-exoplayer-hls:1.6.1'
+}

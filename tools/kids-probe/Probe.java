@@ -1,5 +1,14 @@
 package com.infomak.moailite;
 import android.util.Log;
+import androidx.media3.common.MediaItem;
+import androidx.media3.common.MimeTypes;
+import androidx.media3.common.Player;
+import androidx.media3.datasource.DefaultDataSource;
+import androidx.media3.datasource.DefaultHttpDataSource;
+import androidx.media3.exoplayer.ExoPlayer;
+import androidx.media3.exoplayer.source.DefaultMediaSourceFactory;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 import com.infomak.moai.tube.contract.IYouTubePlugin;
 import dalvik.system.DexClassLoader;
 import java.io.*;
@@ -7,6 +16,7 @@ import java.util.*;
 import java.util.zip.*;
 import org.json.*;
 
+@androidx.media3.common.util.UnstableApi
 public final class Probe extends android.app.Activity {
     void copy(InputStream in,File dest)throws Exception{
         dest.getParentFile().mkdirs();
@@ -43,25 +53,10 @@ public final class Probe extends android.app.Activity {
                     String address = stream.optString("url");
                     boolean resolved = id.equals(stream.optString("videoId")) &&
                         (address.startsWith("https://") || address.startsWith("file://"));
-                    Log.i("KidsProbe", "sample resolved=" + resolved + " kind=" + stream.optString("type"));
+                    Log.i("KidsProbe", "sample resolved=" + resolved + " kind=" + stream.optString("kind"));
                     if (!resolved) Log.i("KidsProbe", "sample error=" +
                         stream.optString("error", "sin URL").replaceAll("https?://[^ ]+", "URL"));
-                    if (resolved && address.startsWith("https://") && !address.contains(".m3u8")) {
-                        android.media.MediaPlayer player = new android.media.MediaPlayer();
-                        try {
-                            Map<String, String> headers = new HashMap<>();
-                            JSONObject spec = stream.optJSONObject("headers");
-                            if (spec != null && spec.has("User-Agent")) headers.put("User-Agent", spec.getString("User-Agent"));
-                            player.setDataSource(getApplicationContext(), android.net.Uri.parse(address), headers);
-                            player.setVolume(0, 0);
-                            player.prepare();
-                            player.start();
-                            Thread.sleep(2000);
-                            Log.i("KidsProbe", "sample playback=" + (player.getCurrentPosition() > 0));
-                        } finally {
-                            player.release();
-                        }
-                    }
+                    if (resolved) playSample(stream, address);
                 } catch (Exception error) {
                     Log.i("KidsProbe", "sample exception=" + error.getClass().getSimpleName());
                 }
@@ -84,4 +79,44 @@ public final class Probe extends android.app.Activity {
             }
         }).start();
     }
+    private void playSample(JSONObject stream, String address) throws InterruptedException {
+        CountDownLatch finished = new CountDownLatch(1);
+        runOnUiThread(() -> {
+            try {
+                JSONObject headers = stream.optJSONObject("headers");
+                DefaultHttpDataSource.Factory http = new DefaultHttpDataSource.Factory();
+                if (headers != null && headers.has("User-Agent")) http.setUserAgent(headers.optString("User-Agent"));
+                ExoPlayer player = new ExoPlayer.Builder(this).setMediaSourceFactory(
+                    new DefaultMediaSourceFactory(new DefaultDataSource.Factory(this, http))).build();
+                MediaItem.Builder item = new MediaItem.Builder().setUri(address);
+                if ("dash".equals(stream.optString("kind"))) item.setMimeType(MimeTypes.APPLICATION_MPD);
+                if ("hls".equals(stream.optString("kind"))) item.setMimeType(MimeTypes.APPLICATION_M3U8);
+                player.setVolume(0);
+                player.setMediaItem(item.build());
+                player.prepare();
+                player.play();
+                android.os.Handler ui = new android.os.Handler(getMainLooper());
+                long start = android.os.SystemClock.uptimeMillis();
+                ui.postDelayed(new Runnable() {
+                    @Override public void run() {
+                        boolean moved = player.getCurrentPosition() >= 1000;
+                        boolean failed = player.getPlayerError() != null;
+                        if (moved || failed || android.os.SystemClock.uptimeMillis() - start > 20000) {
+                            Log.i("KidsProbe", "sample playback=" + moved +
+                                (failed ? " error=" + player.getPlayerError().getErrorCodeName() : ""));
+                            player.release();
+                            finished.countDown();
+                        } else {
+                            ui.postDelayed(this, 500);
+                        }
+                    }
+                }, 500);
+            } catch (RuntimeException e) {
+                Log.i("KidsProbe", "sample player exception=" + e.getClass().getSimpleName());
+                finished.countDown();
+            }
+        });
+        if (!finished.await(25, TimeUnit.SECONDS)) Log.i("KidsProbe", "sample playback timeout");
+    }
+
 }
