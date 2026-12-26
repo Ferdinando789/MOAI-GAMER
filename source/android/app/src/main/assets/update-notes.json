@@ -1,0 +1,11 @@
+{
+  "0.1.143": [
+    "Pronóstico: se corrigió el recorte del texto de lluvia debajo de la temperatura por hora.",
+    "Pronóstico: el botón de configuración ajusta su texto para que se lea completo."
+  ],
+  "0.1.144": [
+    "Actualizaciones: una barra muestra el porcentaje real de descarga de la APK.",
+    "Actualizaciones: la pantalla indica cuándo se está verificando la descarga y cuándo está lista para instalar.",
+    "Novedades de versión: cada mejora se muestra en una línea separada. Podés revisar los cambios de la versión disponible y de la que ya instalaste con el control remoto."
+  ]
+}

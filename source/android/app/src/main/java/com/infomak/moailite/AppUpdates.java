@@ -28,6 +28,9 @@ final class AppUpdates {
     private final Handler main=new Handler(Looper.getMainLooper());
     private final Set<Runnable> listeners=new CopyOnWriteArraySet<>();
     private volatile boolean busy;
+    // -1 means the active step has no measurable byte progress.
+    private volatile int downloadPercent = -1;
+    int downloadPercent() { return downloadPercent; }
     volatile String message="Las actualizaciones se descargan desde GitHub. Android pide confirmar la instalación.";
     volatile AppRelease ready;
     volatile AppRelease available;
@@ -54,7 +57,7 @@ final class AppUpdates {
         if(busy||!manual&&!automatic())return;
         long now=System.currentTimeMillis(),last=prefs.getLong("last_attempt",0);
         if(!manual&&!startup&&last>0&&now>=last&&now-last<6*60*60*1000L&&ready==null&&!apk().isFile()&&!new File(directory(),"download.part.apk").isFile())return;
-        busy=true;message="Buscando actualizaciones…";publish();
+        downloadPercent=-1;busy=true;message="Buscando actualizaciones…";publish();
         worker.execute(()->{
             try{
                 long installed=installed();
@@ -94,15 +97,16 @@ final class AppUpdates {
         File partial=new File(dir,"download.part.apk");boolean success=false;
         try{
             long count=0,lastProgress=0;MessageDigest hash=MessageDigest.getInstance("SHA-256");
-            message="Descargando MOAI "+r.version+"…";publish();
+            downloadPercent=0;message="Descargando MOAI "+r.version+" · 0 %";publish();
             try(InputStream in=transport.open(r.url);FileOutputStream out=new FileOutputStream(partial)){
                 byte[] buf=new byte[32768];int n;
                 while((n=in.read(buf))!=-1){count+=n;if(count>r.size)throw new IOException("APK demasiado grande");out.write(buf,0,n);hash.update(buf,0,n);
-                    long now=SystemClock.uptimeMillis();if(now-lastProgress>500){message="Descargando MOAI "+r.version+" · "+count*100/r.size+" %";publish();lastProgress=now;}}
+                    long now=SystemClock.uptimeMillis();if(now-lastProgress>500){downloadPercent=(int)(count*100/r.size);message="Descargando MOAI "+r.version+" · "+downloadPercent+" %";publish();lastProgress=now;}}
                 out.getFD().sync();
             }
+            downloadPercent=-1;message="Verificando la descarga y la firma de MOAI…";publish();
             if(count!=r.size||!hex(hash.digest()).equals(r.sha256))throw new IOException("Descarga incompleta o modificada");
-            message="Comprobando la firma de MOAI…";publish();verifier.verify(partial,r);
+            verifier.verify(partial,r);
             if(apk().exists()&&!apk().delete())throw new IOException("No se pudo preparar la APK");
             if(!partial.renameTo(apk()))throw new IOException("No se pudo guardar la APK");
             prefs.edit().putString("ready",r.json.toString()).apply();ready=r;success=true;message="Versión "+r.version+" lista para instalar";

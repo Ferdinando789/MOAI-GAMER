@@ -137,7 +137,7 @@ En Android TV físico probá el inicio, TV, navegación, mandos, Arcade y la car
 ## Publicación y entrega
 
 1. Diferenciá compilar, publicar una Release y activar el canal. Cambiar el JSON puede ofrecer una actualización a todos los usuarios de esa arquitectura. Hacelo solo dentro del alcance solicitado.
-2. Para otra versión, incrementá el código y el nombre, revisá los nombres y filtros del flujo, los controles de versión y las rutas de los artefactos. La lógica actual toma el último segmento de la versión como código. Evitá reiniciarlo al cambiar de serie.
+2. Para otra versión, agregá sus cambios a `source/android/app/src/main/assets/update-notes.json`. La APK incorpora ese listado y el flujo de publicación lo copia al canal correspondiente. Incrementá el código y el nombre, revisá los nombres y filtros del flujo, los controles de versión y las rutas de los artefactos. La lógica actual toma el último segmento de la versión como código. Evitá reiniciarlo al cambiar de serie.
 3. La compilación genera dos artefactos. Publicá cada APK comprobada en la etiqueta correspondiente al mismo commit de código. Verificá la descarga pública, el tamaño y SHA-256 antes de activar su canal.
 4. Ejecutá [publish-auto-update.yml](.github/workflows/publish-auto-update.yml) desde main una vez por arquitectura, de forma secuencial. Elegí versión y arquitectura. El flujo valida el incremento, comprueba la firma y escribe en main. Verificá que cada JSON público apunta al archivo correcto.
 5. Con la opción automática activa, la app busca y descarga actualizaciones. Android pide confirmación para instalar. Probá desde la versión anterior sin borrar datos. Confirmá que el cliente actualizado deja de ofrecer la misma versión.

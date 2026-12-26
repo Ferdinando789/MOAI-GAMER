@@ -7,7 +7,7 @@ public class MoaiSettingsActivity extends Activity {
   if(type.equals("AppearanceActivity")){title="Pantalla y apariencia";hint="Diseño, colores y ajuste de pantalla";}
   if(type.equals("WeatherSettingsActivity")){title="Hora y clima";hint="Reloj, ciudad y pronóstico";}
   if(type.equals("ToolsActivity")){title="Canales, extensiones y copias";hint="Fuentes, favoritos, guía y seguridad";}
-  if(type.equals("AppUpdateActivity")){title="Actualizaciones de MOAI";hint="Tu aplicación siempre al día";}
+  if(type.equals("AppUpdateActivity")){title="Actualizaciones de MOAI GAMER";hint="Descargas y novedades de versión";}
   super.setContentView(MoaiSettingsStyle.screen(this,view,title,hint));
  }
 }

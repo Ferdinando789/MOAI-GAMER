@@ -110,7 +110,7 @@ Al actualizar desde la v0.1.111 Android reemplaza la APK que incluía el motor. 
 
 ### Actualización de la APK
 
-Con la opción **Buscar y descargar automáticamente** activada, la aplicación comprueba el canal de GitHub de su arquitectura al abrir la pantalla principal. Podés buscar una actualización manualmente desde Ajustes. Android pide autorización para instalar aplicaciones externas y confirma cada instalación. Las compilaciones de prueba solo se ofrecen automáticamente cuando se activa el canal de cada arquitectura.
+Con la opción **Buscar y descargar automáticamente** activada, la aplicación comprueba el canal de GitHub de su arquitectura al abrir la pantalla principal. Podés buscar una actualización manualmente desde Ajustes. En **Actualizaciones de MOAI GAMER**, la barra muestra el avance de la descarga. **Novedades de versión** muestra los cambios de la versión instalada y, cuando hay una actualización, los de la versión disponible. Android pide autorización para instalar aplicaciones externas y confirma cada instalación. Las compilaciones de prueba solo se ofrecen automáticamente cuando se activa el canal de cada arquitectura.
 
 ## Compilación
 

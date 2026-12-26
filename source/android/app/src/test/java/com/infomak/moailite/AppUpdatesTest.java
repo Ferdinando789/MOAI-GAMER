@@ -85,6 +85,7 @@ public class AppUpdatesTest {
         AppUpdates u=new AppUpdates(RuntimeEnvironment.getApplication(),source,(f,r)->{});
         try{u.checkStartup();assertTrue(downloading.await(2,java.util.concurrent.TimeUnit.SECONDS));
             assertNotNull(u.available);assertNull(u.ready);assertFalse(u.readyToInstall());assertTrue(u.claimPrompt());assertFalse(u.claimPrompt());
+            assertEquals(0, u.downloadPercent());
             release.countDown();await(u);assertTrue(u.readyToInstall());assertFalse("No repetir el aviso al terminar de descargar",u.claimPrompt());
         }finally{release.countDown();u.closeForTests();}
     }
