@@ -78,6 +78,8 @@ public final class OpenTikTokActivity extends Activity {
         }
         int direction;
         switch (key) {
+            case KeyEvent.KEYCODE_DPAD_LEFT: direction = -2; break;
+            case KeyEvent.KEYCODE_DPAD_RIGHT: direction = 2; break;
             case KeyEvent.KEYCODE_DPAD_UP: direction = -1; break;
             case KeyEvent.KEYCODE_DPAD_DOWN: direction = 1; break;
             case KeyEvent.KEYCODE_DPAD_CENTER:
@@ -86,11 +88,11 @@ public final class OpenTikTokActivity extends Activity {
             default: return super.dispatchKeyEvent(event);
         }
         String page = web.getUrl();
-        if (page == null || !isTikTok(Uri.parse(page)) || !Uri.parse(page).getPath().matches("/(?:foryou/?)?")) {
+        if (page == null || !isTikTok(Uri.parse(page))) {
             return super.dispatchKeyEvent(event);
         }
         if (event.getAction() == KeyEvent.ACTION_UP && !event.isCanceled()) {
-            web.evaluateJavascript("(() => { const direction = " + direction + ";\n" + remoteScript + "})()", null);
+            web.evaluateJavascript("(() => { const direction = " + direction + "; const feed = /^(?:\\/|\\/foryou\\/?)$/.test(location.pathname);\n" + remoteScript + "})()", null);
         }
         return true;
     }

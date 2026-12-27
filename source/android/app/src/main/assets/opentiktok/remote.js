@@ -4,6 +4,65 @@
         const rect = element.getBoundingClientRect();
         return rect.width > 4 && rect.height > 4 && rect.bottom > 0 && rect.top < innerHeight;
     };
+    // Adapt OpenTikTok's focus navigation to the site's visible buttons and dialogs.
+    const marker = 'moai-remote-focus';
+    const previous = document.querySelector('.' + marker);
+    const dialogs = [...document.querySelectorAll('[role="dialog"], dialog[open], [aria-modal="true"]')].filter(visible);
+    const dialog = dialogs.at(-1);
+    const horizontal = Math.abs(direction) === 2;
+    const controls = [...(dialog || document).querySelectorAll(
+        'button, a[href], [role="button"], input:not([type="hidden"]), select, textarea'
+    )].filter(el => !el.disabled && el.getAttribute('aria-disabled') !== 'true' && visible(el));
+    const selected = controls.includes(previous) ? previous : null;
+    const focus = element => {
+        previous?.classList.remove(marker);
+        if (!element) return;
+        if (!document.getElementById('moai-remote-style')) {
+            const style = document.createElement('style');
+            style.id = 'moai-remote-style';
+            style.textContent = '.' + marker + '{outline:3px solid #66e5f3!important;outline-offset:-3px!important;}';
+            document.head.appendChild(style);
+        }
+        element.classList.add(marker);
+        element.focus({ preventScroll: true });
+        element.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    };
+    const center = element => {
+        const rect = element.getBoundingClientRect();
+        return [rect.left + rect.width / 2, rect.top + rect.height / 2];
+    };
+    const navigate = () => {
+        if (!selected) {
+            focus(controls[0]);
+            return;
+        }
+        const [x, y] = center(selected);
+        let next = null;
+        let distance = Infinity;
+        for (const control of controls) {
+            if (control === selected) continue;
+            const [nx, ny] = center(control);
+            const step = Math.sign(direction) * (horizontal ? nx - x : ny - y);
+            if (step <= 3) continue;
+            const score = step + 3 * Math.abs(horizontal ? ny - y : nx - x);
+            if (score < distance) {
+                next = control;
+                distance = score;
+            }
+        }
+        if (next) focus(next);
+        else if (!dialog && horizontal) {
+            selected.blur();
+            focus(null);
+        }
+    };
+    if (dialog || selected || horizontal || !feed) {
+        if (direction !== 0) navigate();
+        else if (selected) selected.click();
+        else focus(controls[0]);
+        return;
+    }
+
     const videos = [...document.querySelectorAll('video')];
     const centered = video => {
         const rect = video.getBoundingClientRect();

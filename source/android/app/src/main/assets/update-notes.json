@@ -24,5 +24,8 @@
   ],
   "0.1.149": [
     "OpenTikTok integrado en Configuración. Usá las flechas arriba y abajo para cambiar de video, OK para pausar o continuar y Atrás para volver al menú."
+  ],
+  "0.1.150": [
+    "OpenTikTok: foco turquesa y navegación con las cuatro flechas en los botones y cuadros del sitio. En el video, arriba y abajo cambian de video y OK pausa o reanuda."
   ]
 }
