@@ -1,14 +1,14 @@
 {
   "schemaVersion": 1,
   "applicationId": "com.infomak.moailite.flycastnative",
-  "versionCode": 150,
-  "versionName": "0.1.150",
+  "versionCode": 152,
+  "versionName": "0.1.152",
   "minSdk": 24,
-  "sizeBytes": 26771848,
-  "sha256": "aa4e470f363bc04712f281d531009197355b1efdc40e20ee8bce25a2e24bb852",
-  "url": "https://github.com/Ferdinando789/MOAI-GAMER/releases/download/v0.1.150-arm64-test/MOAI-GAMER-v0.1.150-ARM64.apk",
+  "sizeBytes": 26768200,
+  "sha256": "ad850bee93c42b0853115258ad80c6a1617159903c86e6d87aceeac6ca361f66",
+  "url": "https://github.com/Ferdinando789/MOAI-GAMER/releases/download/v0.1.152-arm64-test/MOAI-GAMER-v0.1.152-ARM64.apk",
   "notes": "Actualización de MOAI GAMER desde su propio GitHub. Requiere confirmación de Android.",
   "changes": [
-    "OpenTikTok: foco turquesa y navegación con las cuatro flechas en los botones y cuadros del sitio. En el video, arriba y abajo cambian de video y OK pausa o reanuda."
+    "MoaiTok: acceso a TikTokTV build 126 desde Configuración. Al abrirlo por primera vez, ofrece la descarga si la app aún no está instalada."
   ]
 }
