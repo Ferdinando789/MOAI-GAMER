@@ -1,14 +1,14 @@
 {
   "schemaVersion": 1,
   "applicationId": "com.infomak.moailite.flycastnative",
-  "versionCode": 149,
-  "versionName": "0.1.149",
+  "versionCode": 150,
+  "versionName": "0.1.150",
   "minSdk": 24,
-  "sizeBytes": 26741232,
-  "sha256": "b82d7faf810a30dc6a913d3604be3481abd27c9f10440894bf33b08987601f9b",
-  "url": "https://github.com/Ferdinando789/MOAI-GAMER/releases/download/v0.1.149-arm32-test/MOAI-GAMER-v0.1.149-FULL.apk",
+  "sizeBytes": 26742220,
+  "sha256": "501f3f955aa45448bd3a27894965e239515ac28c88a4c794e089fe960454ba52",
+  "url": "https://github.com/Ferdinando789/MOAI-GAMER/releases/download/v0.1.150-arm32-test/MOAI-GAMER-v0.1.150-FULL.apk",
   "notes": "Actualización de MOAI GAMER desde su propio GitHub. Requiere confirmación de Android.",
   "changes": [
-    "OpenTikTok integrado en Configuración. Usá las flechas arriba y abajo para cambiar de video, OK para pausar o continuar y Atrás para volver al menú."
+    "OpenTikTok: foco turquesa y navegación con las cuatro flechas en los botones y cuadros del sitio. En el video, arriba y abajo cambian de video y OK pausa o reanuda."
   ]
 }
