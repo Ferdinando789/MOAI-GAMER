@@ -8,6 +8,10 @@
     <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
 
 
+    <queries>
+        <package android:name="dev.yusuf.opentiktok" />
+    </queries>
+
     <application
         android:name=".MoaiLiteApp"
         android:allowBackup="true"
