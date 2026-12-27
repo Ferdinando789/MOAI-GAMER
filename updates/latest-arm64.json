@@ -1,14 +1,14 @@
 {
   "schemaVersion": 1,
   "applicationId": "com.infomak.moailite.flycastnative",
-  "versionCode": 153,
-  "versionName": "0.1.153",
+  "versionCode": 154,
+  "versionName": "0.1.154",
   "minSdk": 24,
-  "sizeBytes": 26773286,
-  "sha256": "66101e92fdf14c3042709a7cc18fcb13a6186c306d5041b27bbffc062c9fb68b",
-  "url": "https://github.com/Ferdinando789/MOAI-GAMER/releases/download/v0.1.153-arm64-test/MOAI-GAMER-v0.1.153-ARM64.apk",
+  "sizeBytes": 26773758,
+  "sha256": "758482f5ff9a3e25287063515c364cfe1d3c3aa30e5de4951c6a9b2531ecc53e",
+  "url": "https://github.com/Ferdinando789/MOAI-GAMER/releases/download/v0.1.154-arm64-test/MOAI-GAMER-v0.1.154-ARM64.apk",
   "notes": "Actualización de MOAI GAMER desde su propio GitHub. Requiere confirmación de Android.",
   "changes": [
-    "MoaiTok dentro de MOAI GAMER: feed Para ti, lupa con teclado para TV y navegación con el control."
+    "MoaiTok: al abrir queda listo para navegar el feed. Izquierda lleva a la lupa y abajo vuelve al contenido. Se mejoró la selección de resultados y se quitaron enlaces duplicados del recorrido con el control."
   ]
 }
