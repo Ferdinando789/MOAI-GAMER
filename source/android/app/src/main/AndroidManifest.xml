@@ -8,10 +8,6 @@
     <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
 
 
-    <queries>
-        <package android:name="com.tiktoktv.app" />
-    </queries>
-
     <application
         android:name=".MoaiLiteApp"
         android:allowBackup="true"
@@ -23,6 +19,8 @@
         android:usesCleartextTraffic="true"
         android:theme="@style/Theme.MoaiLite">
 
+        <activity android:name=".MoaiTokActivity" android:exported="false"
+            android:screenOrientation="sensorLandscape" />
         <activity android:name=".ActivationActivity" android:screenOrientation="sensorLandscape" android:exported="false" />
         <activity android:name=".TubeActivity" android:enableOnBackInvokedCallback="false" android:screenOrientation="sensorLandscape" android:exported="false" />
         <activity android:name=".MainActivity" android:screenOrientation="sensorLandscape" android:launchMode="singleTop" android:exported="false"/>

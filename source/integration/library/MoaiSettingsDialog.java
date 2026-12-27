@@ -48,7 +48,7 @@ public final class MoaiSettingsDialog {
         row(right,rightRows,"favorites","Favoritos","Volvé a los canales que guardaste",0xffff7f9b);
         row(right,rightRows,"recent","Últimos vistos","Continuá desde tus canales recientes",0xff70c8ff);
         row(right,rightRows,"tools","Canales, extensiones y copias","Administrá las fuentes y tus respaldos",0xff8cbaff);
-        row(right,rightRows,"tiktoktv","MoaiTok","Abrir la app de TikTok para TV",0xff71d1ff);
+        row(right,rightRows,"tiktoktv","MoaiTok","Ver y buscar videos de TikTok",0xff71d1ff);
         row(right,rightRows,"updates","Actualizaciones de MOAI","Buscá e instalá una nueva versión",0xff79dfb2);
         row(right,rightRows,"report","Informe del último cierre","Consultá el diagnóstico de la aplicación",0xffb7a2ff);
         root.addView(columns,new LinearLayout.LayoutParams(-1,0,1));
