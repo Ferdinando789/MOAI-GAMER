@@ -30,5 +30,8 @@
   ],
   "0.1.151": [
     "Configuración: TikTokTV build 126 reemplaza a OpenTikTok. El acceso abre la aplicación independiente y ofrece el enlace de descarga si falta instalarla."
+  ],
+  "0.1.152": [
+    "MoaiTok: acceso a TikTokTV build 126 desde Configuración. Al abrirlo por primera vez, ofrece la descarga si la app aún no está instalada."
   ]
 }

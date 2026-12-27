@@ -27,7 +27,7 @@ final class TikTokTvShortcut {
             }
         }
         new AlertDialog.Builder(activity)
-            .setTitle("TikTokTV")
+            .setTitle("MoaiTok")
             .setMessage("Instalá TikTokTV build 126 desde GitHub para abrirla en tu TV. Si tu TV no tiene navegador, podés descargarla en tu PC y pasarla al Streamer.")
             .setPositiveButton("Abrir descarga", (dialog, which) -> openRelease(activity))
             .setNegativeButton("Volver", null)
