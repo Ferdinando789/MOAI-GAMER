@@ -27,5 +27,8 @@
   ],
   "0.1.150": [
     "OpenTikTok: foco turquesa y navegación con las cuatro flechas en los botones y cuadros del sitio. En el video, arriba y abajo cambian de video y OK pausa o reanuda."
+  ],
+  "0.1.151": [
+    "Configuración: TikTokTV build 126 reemplaza a OpenTikTok. El acceso abre la aplicación independiente y ofrece el enlace de descarga si falta instalarla."
   ]
 }
