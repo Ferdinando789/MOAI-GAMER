@@ -32,12 +32,13 @@ public class TubeStoreTest {
             .put("dex",entry("plugin.dex")).put("assets",entry("assets.zip"))
             .put("nativeLibs",new JSONObject().put(TubeStore.ABI,entry(lib)));
         Files.write(new File(repo,"manifest.json").toPath(),m.toString().getBytes());
-        Files.write(new File(repo,"moai-tube.json").toPath(),entry("manifest.json").put("version",version).toString().getBytes());
+        Files.write(new File(repo,filename(TubeStore.CHANNEL)).toPath(),entry("manifest.json").put("version",version).toString().getBytes());
     }
+    private static String filename(String url) { return url.substring(url.lastIndexOf('/') + 1); }
     private TubeStore client(){
         return new TubeStore(RuntimeEnvironment.getApplication(),(url,dest,limit,p)->{
             requests++;
-            Files.copy(new File(repo,url.substring(url.lastIndexOf('/')+1)).toPath(),dest.toPath());
+            Files.copy(new File(repo,filename(url)).toPath(),dest.toPath());
         },(dir,v)->null);
     }
     @Test public void reuseAndUpdate()throws Exception{
