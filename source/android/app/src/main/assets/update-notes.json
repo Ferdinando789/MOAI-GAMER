@@ -21,5 +21,8 @@
   ],
   "0.1.148": [
     "Configuración: acceso a OpenTikTok, una app independiente para ver TikTok con el control remoto en Android 11 o superior."
+  ],
+  "0.1.149": [
+    "OpenTikTok integrado en Configuración. Usá las flechas arriba y abajo para cambiar de video, OK para pausar o continuar y Atrás para volver al menú."
   ]
 }

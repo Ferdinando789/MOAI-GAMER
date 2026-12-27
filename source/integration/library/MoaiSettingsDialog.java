@@ -49,7 +49,7 @@ public final class MoaiSettingsDialog {
         row(right,rightRows,"recent","Últimos vistos","Continuá desde tus canales recientes",0xff70c8ff);
         row(right,rightRows,"tools","Canales, extensiones y copias","Administrá las fuentes y tus respaldos",0xff8cbaff);
         if (android.os.Build.VERSION.SDK_INT >= 30) {
-            row(right,rightRows,"opentiktok","OpenTikTok","Abrir la app de TikTok para TV",0xff71d1ff);
+            row(right,rightRows,"opentiktok","OpenTikTok","Ver videos de TikTok con el control",0xff71d1ff);
         }
         row(right,rightRows,"updates","Actualizaciones de MOAI","Buscá e instalá una nueva versión",0xff79dfb2);
         row(right,rightRows,"report","Informe del último cierre","Consultá el diagnóstico de la aplicación",0xffb7a2ff);

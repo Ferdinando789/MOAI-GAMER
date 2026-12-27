@@ -10,7 +10,7 @@
                     case "favorites":if(atHome()){navigate("favorites");break;}showCollection("favorites");break;
                     case "recent":if(atHome()){dashboard.stop();dashboard.setVisibility(View.GONE);findViewById(R.id.safeArea).setVisibility(View.VISIBLE);}showCollection("recent");break;
                     case "tools":startActivityForResult(new Intent(MainActivity.this,ToolsActivity.class),43);break;
-                    case "opentiktok":OpenTikTokShortcut.open(MainActivity.this);break;
+                    case "opentiktok":startActivity(new Intent(MainActivity.this,OpenTikTokActivity.class));break;
                     case "updates":startActivity(new Intent(MainActivity.this,AppUpdateActivity.class));break;
                     case "report":CrashReport.show(MainActivity.this,false);break;
                 }
