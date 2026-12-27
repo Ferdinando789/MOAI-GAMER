@@ -1,0 +1,29 @@
+name: Publicar pruebas MOAI GAMER ARM32 y ARM64
+on:
+  push:
+    branches: [release/gamer-148]
+    paths: ['.github/workflows/release-v0148.yml']
+permissions:
+  actions: read
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    env:
+      GH_TOKEN: ${{ github.token }}
+      BUILD_RUN: '52127218172'
+      BUILD_SHA: 'ba0792526fcea3bf705b09b76236c40335859e05'
+    steps:
+      - name: Comprobar compilación y publicar por separado
+        run: |
+          set -euo pipefail
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$BUILD_RUN" | jq -e --arg sha "$BUILD_SHA" '.head_sha == $sha and .conclusion == "success" and .path == ".github/workflows/build-v0148.yml"'
+          for suffix in FULL ARM64; do
+            gh run download "$BUILD_RUN" -R "$GITHUB_REPOSITORY" -n "MOAI-GAMER-v0.1.148-$suffix"
+          done
+          sha256sum *.apk
+          for arch in arm32 arm64; do
+            suffix=FULL
+            if [[ "$arch" == arm64 ]]; then suffix=ARM64; fi
+            gh release create "v0.1.148-$arch-test" "MOAI-GAMER-v0.1.148-$suffix.apk" --repo "$GITHUB_REPOSITORY" --target "$BUILD_SHA" --prerelease --title "MOAI GAMER 0.1.148 · ${arch^^}" --notes "Edición de prueba ${arch^^}. Agrega un acceso a la app independiente OpenTikTok desde Configuración. Conservá la arquitectura al actualizar."
+          done
