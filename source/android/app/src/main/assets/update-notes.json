@@ -36,5 +36,8 @@
   ],
   "0.1.153": [
     "MoaiTok dentro de MOAI GAMER: feed Para ti, lupa con teclado para TV y navegación con el control."
+  ],
+  "0.1.154": [
+    "MoaiTok: al abrir queda listo para navegar el feed. Izquierda lleva a la lupa y abajo vuelve al contenido. Se mejoró la selección de resultados y se quitaron enlaces duplicados del recorrido con el control."
   ]
 }

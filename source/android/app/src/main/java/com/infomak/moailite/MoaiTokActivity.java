@@ -67,7 +67,7 @@ public final class MoaiTokActivity extends Activity {
         });
         buildScreen();
         if (state != null) query = state.getString("query", "");
-        search.requestFocus();
+        web.requestFocus();
         if (state == null || web.restoreState(state) == null) web.loadUrl(FEED);
     }
 
@@ -103,6 +103,8 @@ public final class MoaiTokActivity extends Activity {
         searchLayout.setMarginStart(dp(8));
         toolbar.addView(search, searchLayout);
 
+        web.setFocusable(true);
+        web.setFocusableInTouchMode(true);
         web.setId(View.generateViewId());
         feed.setNextFocusDownId(web.getId());
         search.setNextFocusDownId(web.getId());
@@ -149,7 +151,11 @@ public final class MoaiTokActivity extends Activity {
             if (event.getAction() == KeyEvent.ACTION_UP && !event.isCanceled()) openSearch();
             return true;
         }
-        if (!web.hasFocus()) return super.dispatchKeyEvent(event);
+        if (!web.hasFocus()) {
+            if (key != KeyEvent.KEYCODE_DPAD_DOWN) return super.dispatchKeyEvent(event);
+            if (event.getAction() == KeyEvent.ACTION_UP && !event.isCanceled()) web.requestFocus();
+            return true;
+        }
         int direction;
         switch (key) {
             case KeyEvent.KEYCODE_DPAD_LEFT: direction = -2; break;
@@ -157,6 +163,8 @@ public final class MoaiTokActivity extends Activity {
             case KeyEvent.KEYCODE_DPAD_UP: direction = -1; break;
             case KeyEvent.KEYCODE_DPAD_DOWN: direction = 1; break;
             case KeyEvent.KEYCODE_DPAD_CENTER:
+            case KeyEvent.KEYCODE_BUTTON_A:
+            case KeyEvent.KEYCODE_NUMPAD_ENTER:
             case KeyEvent.KEYCODE_ENTER:
             case KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE: direction = 0; break;
             default: return super.dispatchKeyEvent(event);
@@ -166,7 +174,11 @@ public final class MoaiTokActivity extends Activity {
             return super.dispatchKeyEvent(event);
         }
         if (event.getAction() == KeyEvent.ACTION_UP && !event.isCanceled()) {
-            web.evaluateJavascript("(() => { const direction = " + direction + ";\n" + remoteScript + "})()", null);
+            web.evaluateJavascript("(() => { const direction = " + direction + ";\n" + remoteScript + "})()", result -> {
+                if (!isFinishing() && web != null && web.hasFocus() && "\"toolbar\"".equals(result)) {
+                    search.requestFocus();
+                }
+            });
         }
         return true;
     }
