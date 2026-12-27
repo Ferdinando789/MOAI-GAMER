@@ -11,8 +11,8 @@ jobs:
     runs-on: ubuntu-24.04
     env:
       GH_TOKEN: ${{ github.token }}
-      BUILD_RUN: '52022033894'
-      BUILD_SHA: '7279685ad5f9fa024dcfd7d2cf043b6c17e0b67d'
+      BUILD_RUN: '52036722097'
+      BUILD_SHA: '9236e3735b9ad096bd66d35e3d60cbaac9d4e390'
     steps:
       - name: Comprobar compilación y publicar por separado
         run: |
