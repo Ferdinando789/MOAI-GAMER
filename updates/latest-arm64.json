@@ -1,15 +1,14 @@
 {
   "schemaVersion": 1,
   "applicationId": "com.infomak.moailite.flycastnative",
-  "versionCode": 147,
-  "versionName": "0.1.147",
+  "versionCode": 149,
+  "versionName": "0.1.149",
   "minSdk": 24,
-  "sizeBytes": 26767220,
-  "sha256": "7087a23059bfdbbe81272397fd8fa0c5b391a67ffb813df90c1948bffcb02907",
-  "url": "https://github.com/Ferdinando789/MOAI-GAMER/releases/download/v0.1.147-arm64-test/MOAI-GAMER-v0.1.147-ARM64.apk",
+  "sizeBytes": 26770880,
+  "sha256": "42e6244b60f3b5af3887463bde373fb90a36ea58f2d62c0c566f7ffc07226e64",
+  "url": "https://github.com/Ferdinando789/MOAI-GAMER/releases/download/v0.1.149-arm64-test/MOAI-GAMER-v0.1.149-ARM64.apk",
   "notes": "Actualización de MOAI GAMER desde su propio GitHub. Requiere confirmación de Android.",
   "changes": [
-    "YouTube: MOAI GAMER admite Moai Tube 1.0.16, que actualiza la conexión del plugin para corregir videos que fallaban al abrir.",
-    "MOAI Kids: compatibilidad con el plugin actualizado. La descarga de Moai Tube sigue disponible por separado."
+    "OpenTikTok integrado en Configuración. Usá las flechas arriba y abajo para cambiar de video, OK para pausar o continuar y Atrás para volver al menú."
   ]
 }
