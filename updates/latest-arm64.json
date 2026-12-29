@@ -1,14 +1,14 @@
 {
   "schemaVersion": 1,
   "applicationId": "com.infomak.moailite.flycastnative",
-  "versionCode": 154,
-  "versionName": "0.1.154",
+  "versionCode": 155,
+  "versionName": "0.1.155",
   "minSdk": 24,
-  "sizeBytes": 26773758,
-  "sha256": "758482f5ff9a3e25287063515c364cfe1d3c3aa30e5de4951c6a9b2531ecc53e",
-  "url": "https://github.com/Ferdinando789/MOAI-GAMER/releases/download/v0.1.154-arm64-test/MOAI-GAMER-v0.1.154-ARM64.apk",
+  "sizeBytes": 26775734,
+  "sha256": "d67a24465b1e174599bcc4bbd22e8f1493cb650ede95110e67e58276a01db606",
+  "url": "https://github.com/Ferdinando789/MOAI-GAMER/releases/download/v0.1.155-arm64-test/MOAI-GAMER-v0.1.155-ARM64.apk",
   "notes": "Actualización de MOAI GAMER desde su propio GitHub. Requiere confirmación de Android.",
   "changes": [
-    "MoaiTok: al abrir queda listo para navegar el feed. Izquierda lleva a la lupa y abajo vuelve al contenido. Se mejoró la selección de resultados y se quitaron enlaces duplicados del recorrido con el control."
+    "MoaiTok: el botón Puntero permite mover un cursor con las flechas y tocar la página con OK. Atrás vuelve a los controles de MOAI GAMER."
   ]
 }
