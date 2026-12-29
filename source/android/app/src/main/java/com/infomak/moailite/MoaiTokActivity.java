@@ -3,14 +3,20 @@ package com.infomak.moailite;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.net.Uri;
+import android.graphics.Canvas;
+import android.graphics.Paint;
+import android.os.SystemClock;
 import android.os.Bundle;
 import android.view.KeyEvent;
 import android.view.WindowManager;
 import android.webkit.WebResourceRequest;
 import android.widget.Button;
+import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.view.Gravity;
+import android.view.InputDevice;
+import android.view.MotionEvent;
 import android.view.View;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
@@ -25,6 +31,10 @@ public final class MoaiTokActivity extends Activity {
     private WebView web;
     private String remoteScript;
     private Button search;
+    private Button pointerButton;
+    private PointerOverlay pointer;
+    private float pointerX = 0.5f;
+    private float pointerY = 0.5f;
     private String query = "";
 
     @Override protected void onCreate(Bundle state) {
@@ -103,13 +113,27 @@ public final class MoaiTokActivity extends Activity {
         searchLayout.setMarginStart(dp(8));
         toolbar.addView(search, searchLayout);
 
+        pointerButton = new Button(this);
+        pointerButton.setText("Puntero");
+        Appearance.arcadeControl(pointerButton);
+        pointerButton.setOnClickListener(v -> setPointerMode(true));
+        LinearLayout.LayoutParams pointerLayout = new LinearLayout.LayoutParams(-2, dp(46));
+        pointerLayout.setMarginStart(dp(8));
+        toolbar.addView(pointerButton, pointerLayout);
+
         web.setFocusable(true);
         web.setFocusableInTouchMode(true);
         web.setId(View.generateViewId());
         feed.setNextFocusDownId(web.getId());
         search.setNextFocusDownId(web.getId());
         page.addView(toolbar, new LinearLayout.LayoutParams(-1, -2));
-        page.addView(web, new LinearLayout.LayoutParams(-1, 0, 1));
+        pointerButton.setNextFocusDownId(web.getId());
+        FrameLayout content = new FrameLayout(this);
+        content.addView(web, new FrameLayout.LayoutParams(-1, -1));
+        pointer = new PointerOverlay();
+        pointer.setVisibility(View.GONE);
+        content.addView(pointer, new FrameLayout.LayoutParams(-1, -1));
+        page.addView(content, new LinearLayout.LayoutParams(-1, 0, 1));
         setContentView(page);
         ScreenCalibration.apply(this, page);
     }
@@ -119,6 +143,7 @@ public final class MoaiTokActivity extends Activity {
     }
 
     private void openSearch() {
+        if (pointer.getVisibility() == View.VISIBLE) setPointerMode(false);
         MoaiKeyboard.search(this, "Buscar videos en MoaiTok", query, null, value -> {
             String term = value.trim();
             if (term.isEmpty()) return;
@@ -136,8 +161,95 @@ public final class MoaiTokActivity extends Activity {
             (host.equals("tiktok.com") || host.endsWith(".tiktok.com"));
     }
 
+    private void setPointerMode(boolean enabled) {
+        pointer.setVisibility(enabled ? View.VISIBLE : View.GONE);
+        if (enabled) {
+            web.requestFocus();
+            Toast.makeText(this, "Flechas: mover · OK: tocar · Atrás: salir del puntero", Toast.LENGTH_SHORT).show();
+        } else {
+            pointerButton.requestFocus();
+        }
+    }
+
+    private boolean handlePointer(KeyEvent event) {
+        int key = event.getKeyCode();
+        boolean released = event.getAction() == KeyEvent.ACTION_UP && !event.isCanceled();
+        switch (key) {
+            case KeyEvent.KEYCODE_BACK:
+                if (released) setPointerMode(false);
+                return true;
+            case KeyEvent.KEYCODE_DPAD_CENTER:
+            case KeyEvent.KEYCODE_ENTER:
+            case KeyEvent.KEYCODE_NUMPAD_ENTER:
+            case KeyEvent.KEYCODE_BUTTON_A:
+                if (released) tapPointer();
+                return true;
+            case KeyEvent.KEYCODE_DPAD_UP:
+            case KeyEvent.KEYCODE_DPAD_DOWN:
+            case KeyEvent.KEYCODE_DPAD_LEFT:
+            case KeyEvent.KEYCODE_DPAD_RIGHT:
+                if (event.getAction() == KeyEvent.ACTION_DOWN) movePointer(key, event.getRepeatCount());
+                return true;
+            default:
+                return false;
+        }
+    }
+
+    private void movePointer(int key, int repeat) {
+        int width = web.getWidth();
+        int height = web.getHeight();
+        if (width == 0 || height == 0) return;
+        float step = dp(13 + Math.min(repeat, 10) * 3);
+        if (key == KeyEvent.KEYCODE_DPAD_LEFT) pointerX -= step / width;
+        if (key == KeyEvent.KEYCODE_DPAD_RIGHT) pointerX += step / width;
+        if (key == KeyEvent.KEYCODE_DPAD_UP) pointerY -= step / height;
+        if (key == KeyEvent.KEYCODE_DPAD_DOWN) pointerY += step / height;
+        pointerX = Math.max(0.01f, Math.min(0.99f, pointerX));
+        pointerY = Math.max(0.01f, Math.min(0.99f, pointerY));
+        pointer.invalidate();
+    }
+
+    private void tapPointer() {
+        if (web.getWidth() == 0 || web.getHeight() == 0) return;
+        long now = SystemClock.uptimeMillis();
+        float x = pointerX * web.getWidth();
+        float y = pointerY * web.getHeight();
+        MotionEvent down = MotionEvent.obtain(now, now, MotionEvent.ACTION_DOWN, x, y, 0);
+        MotionEvent up = MotionEvent.obtain(now, now, MotionEvent.ACTION_UP, x, y, 0);
+        down.setSource(InputDevice.SOURCE_TOUCHSCREEN);
+        up.setSource(InputDevice.SOURCE_TOUCHSCREEN);
+        try {
+            web.dispatchTouchEvent(down);
+            web.dispatchTouchEvent(up);
+        } finally {
+            down.recycle();
+            up.recycle();
+        }
+    }
+
+    private final class PointerOverlay extends View {
+        private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+
+        PointerOverlay() {
+            super(MoaiTokActivity.this);
+            setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        }
+
+        @Override protected void onDraw(Canvas canvas) {
+            float x = pointerX * getWidth();
+            float y = pointerY * getHeight();
+            paint.setColor(0xff071525);
+            canvas.drawCircle(x, y, dp(10), paint);
+            paint.setColor(0xff66e5f3);
+            canvas.drawCircle(x, y, dp(7), paint);
+            paint.setColor(0xff071525);
+            canvas.drawCircle(x, y, dp(2), paint);
+        }
+    }
+
     @Override public boolean dispatchKeyEvent(KeyEvent event) {
         if (web == null) return super.dispatchKeyEvent(event);
+        if (pointer.getVisibility() == View.VISIBLE && handlePointer(event)) return true;
         int key = event.getKeyCode();
         if (key == KeyEvent.KEYCODE_BACK) {
             if (event.getAction() == KeyEvent.ACTION_UP && !event.isCanceled()) {

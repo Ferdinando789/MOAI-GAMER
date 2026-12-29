@@ -39,5 +39,8 @@
   ],
   "0.1.154": [
     "MoaiTok: al abrir queda listo para navegar el feed. Izquierda lleva a la lupa y abajo vuelve al contenido. Se mejoró la selección de resultados y se quitaron enlaces duplicados del recorrido con el control."
+  ],
+  "0.1.155": [
+    "MoaiTok: el botón Puntero permite mover un cursor con las flechas y tocar la página con OK. Atrás vuelve a los controles de MOAI GAMER."
   ]
 }
