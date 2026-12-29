@@ -50,5 +50,9 @@
   "0.1.157": [
     "MoaiTok: buscá con la lupa, elegí un video con las flechas y abrilo con OK. El borde celeste marca tu selección.",
     "Usá arriba y abajo para recorrer los videos de la búsqueda y Atrás para volver a la grilla."
+  ],
+  "0.1.158": [
+    "MoaiTok: la grilla muestra lo que buscaste, tu posición y hasta dos líneas por título. El borde turquesa y el ícono de reproducción indican qué video elegiste.",
+    "Las instrucciones del control ahora aparecen abajo. Al moverte por la misma página, las miniaturas quedan cargadas."
   ]
 }
