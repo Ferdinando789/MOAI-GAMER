@@ -5,23 +5,65 @@ return (() => {
         return rect.width > 4 && rect.height > 4 && rect.right > 0 && rect.left < innerWidth
             && rect.bottom > 0 && rect.top < innerHeight;
     };
-    // Adapt OpenTikTok's focus navigation to the site's visible buttons and dialogs.
+    // Android sends 9 on page load, 3 on Back, ±1 vertically, ±2 horizontally and 0 on OK.
+    const search = location.pathname.startsWith('/search');
+    const detail = location.pathname.includes('/video/');
+    if (direction === 3) {
+        if (detail) return 'results';
+        return search ? 'feed' : 'toolbar';
+    }
+    if (!search && direction === -2) return 'toolbar';
+
+    // The interests sheet can mount after playback starts, without role=dialog.
+    // Suppress only this optional prompt, never submit preferences or dismiss login.
+    if (!document.getElementById('moai-remote-style')) {
+        const style = document.createElement('style');
+        style.id = 'moai-remote-style';
+        style.textContent = [
+            '.moai-remote-focus{outline:3px solid #66e5f3!important;outline-offset:-3px!important}',
+            '[data-moai-interests]{display:none!important}'
+        ].join('');
+        document.head.appendChild(style);
+        const interests = /(?:qué te interesa|qué te gusta|elige tus intereses|what are you interested in|choose your interests|select your interests)/i;
+        const refresh = () => {
+            if (search && !document.querySelector(".moai-remote-focus")) {
+                const first = [...document.querySelectorAll('a[href*="/video/"]')].find(visible);
+                if (first) first.classList.add("moai-remote-focus");
+            }
+            for (const item of document.querySelectorAll('h1,h2,h3,[role="heading"],button')) {
+                if (!interests.test(item.textContent) && !/[(]0\s*\/\s*3[)]/.test(item.textContent)) continue;
+                for (let box = item.parentElement; box && box !== document.body; box = box.parentElement) {
+                    if (box.querySelector('video,iframe')) break;
+                    if (!/(animales|animals)/i.test(box.textContent) ||
+                        !/(deportes|sports)/i.test(box.textContent)) continue;
+                    const modal = box.closest('[role="dialog"],[aria-modal="true"],dialog') || box;
+                    if (modal.querySelector('video,iframe')) break;
+                    modal.setAttribute('data-moai-interests', '');
+                    break;
+                }
+            }
+        };
+        refresh();
+        let pending = false;
+        new MutationObserver(records => {
+            if (pending || !records.some(record => record.addedNodes.length)) return;
+            pending = true;
+            setTimeout(() => {
+                pending = false;
+                refresh();
+            }, 300);
+        }).observe(document.body, {childList:true, subtree:true});
+    }
+    if (!search && direction === 9) return;
+    if (!search && !detail && !["/", "/foryou", "/foryou/"].includes(location.pathname)) return "toolbar";
     const marker = 'moai-remote-focus';
-    const path = location.pathname;
-    const feed = path === '/' || path.replace(/\/$/, '') === '/foryou';
-    const search = path.startsWith('/search');
-    const watching = feed || path.includes('/video/');
     const previous = document.querySelector('.' + marker);
-    const dialogs = [...document.querySelectorAll('[role="dialog"], dialog[open], [aria-modal="true"]')].filter(visible);
-    const dialog = dialogs.at(-1);
     const horizontal = Math.abs(direction) === 2;
-    const selector = 'button, a[href], [role="button"], input:not([type="hidden"]), select, textarea';
-    const resultLinks = search && !dialog
-        ? [...document.querySelectorAll('a[href*="/video/"]')].filter(el => {
-            const rect = el.getBoundingClientRect();
-            return rect.width > 4 && rect.height > 4;
-        })
-        : [];
+    const resultLinks = !search ? [] : [...document.querySelectorAll('a[href*="/video/"]')].filter(el => {
+        const rect = el.getBoundingClientRect();
+        return rect.width > 4 && rect.height > 4 && el.origin === location.origin
+            && /^\/@[^/]+\/video\/\d+/.test(el.pathname);
+    });
     const resultsByUrl = new Map();
     for (const link of resultLinks) {
         const url = new URL(link.href);
@@ -32,19 +74,11 @@ return (() => {
             resultsByUrl.set(key, link);
         }
     }
-    const results = [...resultsByUrl.values()];
-    const controls = results.length ? results : [...(dialog || document).querySelectorAll(selector)]
-        .filter(el => !el.disabled && el.getAttribute('aria-disabled') !== 'true' && visible(el));
+    const controls = [...resultsByUrl.values()];
     const selected = controls.includes(previous) ? previous : null;
     const focus = element => {
         previous?.classList.remove(marker);
         if (!element) return;
-        if (!document.getElementById('moai-remote-style')) {
-            const style = document.createElement('style');
-            style.id = 'moai-remote-style';
-            style.textContent = '.' + marker + '{outline:3px solid #66e5f3!important;outline-offset:-3px!important;}';
-            document.head.appendChild(style);
-        }
         element.classList.add(marker);
         element.focus({ preventScroll: true });
         element.scrollIntoView({ block: 'nearest', inline: 'nearest' });
@@ -73,22 +107,19 @@ return (() => {
             }
         }
         if (next) focus(next);
-        else if (!dialog && direction === -2) {
-            selected.blur();
-            focus(null);
-            return "toolbar";
-        } else if (search && !dialog && !horizontal) {
-            window.scrollBy(0, direction * innerHeight / 2);
-        }
+        else if (direction < 0) return 'toolbar';
     };
-    if (watching && !dialog && direction === -2) return "toolbar";
-    if (dialog || !watching) {
-        if (direction !== 0 && controls.length === 0 && !dialog && !horizontal) {
-            window.scrollBy(0, direction * innerHeight / 2);
-        } else if (direction !== 0) return navigate();
-        else if (selected) selected.click();
-        else focus(controls.find(visible) || controls[0]);
-        return;
+    if (search) {
+        if (!controls.length) return direction < 0 ? 'toolbar' : 'empty';
+        if (direction === 0) {
+            location.assign((selected || controls.find(visible) || controls[0]).href);
+            return;
+        }
+        if (direction === 9) {
+            if (!selected) focus(controls.find(visible) || controls[0]);
+            return;
+        }
+        return navigate();
     }
 
     const videos = [...document.querySelectorAll('video')];

@@ -3,20 +3,14 @@ package com.infomak.moailite;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.net.Uri;
-import android.graphics.Canvas;
-import android.graphics.Paint;
-import android.os.SystemClock;
 import android.os.Bundle;
 import android.view.KeyEvent;
 import android.view.WindowManager;
 import android.webkit.WebResourceRequest;
 import android.widget.Button;
-import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.view.Gravity;
-import android.view.InputDevice;
-import android.view.MotionEvent;
 import android.view.View;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
@@ -31,10 +25,8 @@ public final class MoaiTokActivity extends Activity {
     private WebView web;
     private String remoteScript;
     private Button search;
-    private Button pointerButton;
-    private PointerOverlay pointer;
-    private float pointerX = 0.5f;
-    private float pointerY = 0.5f;
+    private static final int BACK = 3;
+    private static final int INITIALIZE = 9;
     private String query = "";
 
     @Override protected void onCreate(Bundle state) {
@@ -60,6 +52,10 @@ public final class MoaiTokActivity extends Activity {
         web.getSettings().setUserAgentString(ua.replaceFirst("\\([^)]*\\)", "(X11; Linux x86_64)")
             .replace(" Mobile", ""));
         web.setWebViewClient(new WebViewClient() {
+            @Override public void onPageFinished(WebView view, String url) {
+                if (web != null && !isFinishing()) control(INITIALIZE);
+            }
+
             @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                 return request.isForMainFrame() && !isTikTok(request.getUrl());
             }
@@ -95,8 +91,14 @@ public final class MoaiTokActivity extends Activity {
         title.setTextSize(21);
         toolbar.addView(title, new LinearLayout.LayoutParams(0, -2, 1));
 
+        TextView help = new TextView(this);
+        help.setText("↑ ↓ Videos   ·   OK Pausa / Seguir   ·   ← Buscar");
+        help.setTextColor(0xffc2d6e5);
+        help.setTextSize(14);
+        if (getResources().getConfiguration().screenWidthDp >= 720) toolbar.addView(help);
+
         Button feed = new Button(this);
-        feed.setText("Para ti");
+        feed.setText("Para vos");
         Appearance.arcadeControl(feed);
         feed.setOnClickListener(v -> {
             web.loadUrl(FEED);
@@ -113,27 +115,23 @@ public final class MoaiTokActivity extends Activity {
         searchLayout.setMarginStart(dp(8));
         toolbar.addView(search, searchLayout);
 
-        pointerButton = new Button(this);
-        pointerButton.setText("Puntero");
-        Appearance.arcadeControl(pointerButton);
-        pointerButton.setOnClickListener(v -> setPointerMode(true));
-        LinearLayout.LayoutParams pointerLayout = new LinearLayout.LayoutParams(-2, dp(46));
-        pointerLayout.setMarginStart(dp(8));
-        toolbar.addView(pointerButton, pointerLayout);
-
+        // Keep taps on the player from opening profiles or social actions.
+        web.setOnTouchListener((view, event) -> {
+            String url = web.getUrl();
+            if (url != null && Uri.parse(url).getPath().startsWith("/search")) return false;
+            if (event.getActionMasked() == android.view.MotionEvent.ACTION_UP) {
+                web.requestFocus();
+                control(0);
+            }
+            return true;
+        });
         web.setFocusable(true);
         web.setFocusableInTouchMode(true);
         web.setId(View.generateViewId());
         feed.setNextFocusDownId(web.getId());
         search.setNextFocusDownId(web.getId());
         page.addView(toolbar, new LinearLayout.LayoutParams(-1, -2));
-        pointerButton.setNextFocusDownId(web.getId());
-        FrameLayout content = new FrameLayout(this);
-        content.addView(web, new FrameLayout.LayoutParams(-1, -1));
-        pointer = new PointerOverlay();
-        pointer.setVisibility(View.GONE);
-        content.addView(pointer, new FrameLayout.LayoutParams(-1, -1));
-        page.addView(content, new LinearLayout.LayoutParams(-1, 0, 1));
+        page.addView(web, new LinearLayout.LayoutParams(-1, 0, 1));
         setContentView(page);
         ScreenCalibration.apply(this, page);
     }
@@ -143,12 +141,11 @@ public final class MoaiTokActivity extends Activity {
     }
 
     private void openSearch() {
-        if (pointer.getVisibility() == View.VISIBLE) setPointerMode(false);
         MoaiKeyboard.search(this, "Buscar videos en MoaiTok", query, null, value -> {
             String term = value.trim();
             if (term.isEmpty()) return;
             query = term;
-            Uri url = Uri.parse("https://www.tiktok.com/search").buildUpon()
+            Uri url = Uri.parse("https://www.tiktok.com/search/video").buildUpon()
                 .appendQueryParameter("q", term).build();
             web.loadUrl(url.toString());
             web.requestFocus();
@@ -161,101 +158,32 @@ public final class MoaiTokActivity extends Activity {
             (host.equals("tiktok.com") || host.endsWith(".tiktok.com"));
     }
 
-    private void setPointerMode(boolean enabled) {
-        pointer.setVisibility(enabled ? View.VISIBLE : View.GONE);
-        if (enabled) {
-            web.requestFocus();
-            Toast.makeText(this, "Flechas: mover · OK: tocar · Atrás: salir del puntero", Toast.LENGTH_SHORT).show();
-        } else {
-            pointerButton.requestFocus();
-        }
-    }
-
-    private boolean handlePointer(KeyEvent event) {
-        int key = event.getKeyCode();
-        boolean released = event.getAction() == KeyEvent.ACTION_UP && !event.isCanceled();
-        switch (key) {
-            case KeyEvent.KEYCODE_BACK:
-                if (released) setPointerMode(false);
-                return true;
-            case KeyEvent.KEYCODE_DPAD_CENTER:
-            case KeyEvent.KEYCODE_ENTER:
-            case KeyEvent.KEYCODE_NUMPAD_ENTER:
-            case KeyEvent.KEYCODE_BUTTON_A:
-                if (released) tapPointer();
-                return true;
-            case KeyEvent.KEYCODE_DPAD_UP:
-            case KeyEvent.KEYCODE_DPAD_DOWN:
-            case KeyEvent.KEYCODE_DPAD_LEFT:
-            case KeyEvent.KEYCODE_DPAD_RIGHT:
-                if (event.getAction() == KeyEvent.ACTION_DOWN) movePointer(key, event.getRepeatCount());
-                return true;
-            default:
-                return false;
-        }
-    }
-
-    private void movePointer(int key, int repeat) {
-        int width = web.getWidth();
-        int height = web.getHeight();
-        if (width == 0 || height == 0) return;
-        float step = dp(13 + Math.min(repeat, 10) * 3);
-        if (key == KeyEvent.KEYCODE_DPAD_LEFT) pointerX -= step / width;
-        if (key == KeyEvent.KEYCODE_DPAD_RIGHT) pointerX += step / width;
-        if (key == KeyEvent.KEYCODE_DPAD_UP) pointerY -= step / height;
-        if (key == KeyEvent.KEYCODE_DPAD_DOWN) pointerY += step / height;
-        pointerX = Math.max(0.01f, Math.min(0.99f, pointerX));
-        pointerY = Math.max(0.01f, Math.min(0.99f, pointerY));
-        pointer.invalidate();
-    }
-
-    private void tapPointer() {
-        if (web.getWidth() == 0 || web.getHeight() == 0) return;
-        long now = SystemClock.uptimeMillis();
-        float x = pointerX * web.getWidth();
-        float y = pointerY * web.getHeight();
-        MotionEvent down = MotionEvent.obtain(now, now, MotionEvent.ACTION_DOWN, x, y, 0);
-        MotionEvent up = MotionEvent.obtain(now, now, MotionEvent.ACTION_UP, x, y, 0);
-        down.setSource(InputDevice.SOURCE_TOUCHSCREEN);
-        up.setSource(InputDevice.SOURCE_TOUCHSCREEN);
-        try {
-            web.dispatchTouchEvent(down);
-            web.dispatchTouchEvent(up);
-        } finally {
-            down.recycle();
-            up.recycle();
-        }
-    }
-
-    private final class PointerOverlay extends View {
-        private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
-
-        PointerOverlay() {
-            super(MoaiTokActivity.this);
-            setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-        }
-
-        @Override protected void onDraw(Canvas canvas) {
-            float x = pointerX * getWidth();
-            float y = pointerY * getHeight();
-            paint.setColor(0xff071525);
-            canvas.drawCircle(x, y, dp(10), paint);
-            paint.setColor(0xff66e5f3);
-            canvas.drawCircle(x, y, dp(7), paint);
-            paint.setColor(0xff071525);
-            canvas.drawCircle(x, y, dp(2), paint);
-        }
+    private void control(int direction) {
+        String page = web.getUrl();
+        if (page == null || !isTikTok(Uri.parse(page))) return;
+        web.evaluateJavascript("(() => { const direction = " + direction + ";\n" + remoteScript + "})()", result -> {
+            if (web == null || isFinishing() || !web.hasFocus()) return;
+            if ("\"toolbar\"".equals(result)) search.requestFocus();
+            if ("\"feed\"".equals(result)) web.loadUrl(FEED);
+            if ("\"results\"".equals(result)) {
+                if (!query.isEmpty() && web.canGoBack()) web.goBack();
+                else web.loadUrl(FEED);
+            }
+            if ("\"empty\"".equals(result)) {
+                Toast.makeText(this, "Todavía no hay videos disponibles.", Toast.LENGTH_SHORT).show();
+            }
+        });
     }
 
     @Override public boolean dispatchKeyEvent(KeyEvent event) {
         if (web == null) return super.dispatchKeyEvent(event);
-        if (pointer.getVisibility() == View.VISIBLE && handlePointer(event)) return true;
+
         int key = event.getKeyCode();
         if (key == KeyEvent.KEYCODE_BACK) {
             if (event.getAction() == KeyEvent.ACTION_UP && !event.isCanceled()) {
-                if (web.hasFocus() && web.canGoBack()) web.goBack();
-                else if (web.hasFocus()) search.requestFocus();
-                else finish();
+                if (!web.hasFocus()) finish();
+                else if (web.getUrl() == null || !isTikTok(Uri.parse(web.getUrl()))) search.requestFocus();
+                else control(BACK);
             }
             return true;
         }
@@ -281,17 +209,7 @@ public final class MoaiTokActivity extends Activity {
             case KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE: direction = 0; break;
             default: return super.dispatchKeyEvent(event);
         }
-        String page = web.getUrl();
-        if (page == null || !isTikTok(Uri.parse(page))) {
-            return super.dispatchKeyEvent(event);
-        }
-        if (event.getAction() == KeyEvent.ACTION_UP && !event.isCanceled()) {
-            web.evaluateJavascript("(() => { const direction = " + direction + ";\n" + remoteScript + "})()", result -> {
-                if (!isFinishing() && web != null && web.hasFocus() && "\"toolbar\"".equals(result)) {
-                    search.requestFocus();
-                }
-            });
-        }
+        if (event.getAction() == KeyEvent.ACTION_UP && !event.isCanceled()) control(direction);
         return true;
     }
 
