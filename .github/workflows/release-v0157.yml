@@ -1,0 +1,35 @@
+name: Publicar pruebas MOAI GAMER ARM32 y ARM64
+on:
+  push:
+    branches: [release/gamer-157]
+    paths: ['.github/workflows/release-v0157.yml']
+permissions:
+  actions: read
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    env:
+      GH_TOKEN: ${{ github.token }}
+      BUILD_RUN: '52634544615'
+      BUILD_SHA: '4eb671c353d7b151e523a6b28847a08d9558008a'
+    steps:
+      - name: Comprobar compilación y publicar por separado
+        run: |
+          set -euo pipefail
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$BUILD_RUN" | jq -e --arg sha "$BUILD_SHA" '.head_sha == $sha and .conclusion == "success" and .path == ".github/workflows/build-v0157.yml"'
+          for suffix in FULL ARM64; do
+            gh run download "$BUILD_RUN" -R "$GITHUB_REPOSITORY" -n "MOAI-GAMER-v0.1.157-$suffix"
+          done
+          sha256sum *.apk
+          for arch in arm32 arm64; do
+            suffix=FULL
+            if [[ "$arch" == arm64 ]]; then suffix=ARM64; fi
+            gh release create "v0.1.157-$arch-test" "MOAI-GAMER-v0.1.157-$suffix.apk" --repo "$GITHUB_REPOSITORY" --target "$BUILD_SHA" --prerelease --title "MOAI GAMER 0.1.157 · ${arch^^}" --notes "Edición de prueba ${arch^^}. MoaiTok: buscá con la lupa y elegí un video con las flechas y OK. Usá arriba y abajo para recorrer los resultados y Atrás para volver a la grilla."
+            mkdir -p "check/$arch"
+            name="MOAI-GAMER-v0.1.157-$suffix.apk"
+            curl -fsSL --retry 4 "https://github.com/$GITHUB_REPOSITORY/releases/download/v0.1.157-$arch-test/$name" -o "check/$arch/$name"
+            cmp "$name" "check/$arch/$name"
+            stat -c '%n %s' "check/$arch/$name"
+            sha256sum "check/$arch/$name"
+          done
