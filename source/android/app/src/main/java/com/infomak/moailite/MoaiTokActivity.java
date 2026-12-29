@@ -16,6 +16,10 @@ import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.Toast;
 import java.io.InputStream;
+import java.util.ArrayList;
+import org.json.JSONArray;
+import org.json.JSONException;
+import org.json.JSONObject;
 import java.nio.charset.StandardCharsets;
 
 /** TikTok's web player with OpenTikTok-inspired remote control navigation. */
@@ -28,6 +32,57 @@ public final class MoaiTokActivity extends Activity {
     private static final int BACK = 3;
     private static final int INITIALIZE = 9;
     private String query = "";
+    private final ArrayList<String> results = new ArrayList<>();
+    private int playing = -1;
+    private String selectedPath = "";
+    private TextView help;
+
+    private void showFeed() {
+        results.clear();
+        playing = -1;
+        web.loadUrl(FEED);
+        web.requestFocus();
+    }
+
+    private void showResults() {
+        playing = -1;
+        Uri url = Uri.parse("https://www.tiktok.com/search/video").buildUpon()
+            .appendQueryParameter("q", query).build();
+        web.loadUrl(url.toString());
+        web.requestFocus();
+    }
+
+    private void playResult(int index) {
+        if (index < 0 || index >= results.size()) {
+            Toast.makeText(this, "Volvé con Atrás para elegir otro video.", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        playing = index;
+        selectedPath = Uri.parse(results.get(index)).getEncodedPath();
+        web.loadUrl(results.get(index));
+        web.requestFocus();
+    }
+
+    private void selectResult(String json) {
+        try {
+            JSONObject selection = new JSONObject(json);
+            JSONArray links = selection.getJSONArray("links");
+            int index = selection.getInt("index");
+            if (links.length() > 200 || index < 0 || index >= links.length()) return;
+            ArrayList<String> validated = new ArrayList<>();
+            for (int i = 0; i < links.length(); i++) {
+                Uri uri = Uri.parse(links.getString(i));
+                if (!"https".equals(uri.getScheme()) || !"www.tiktok.com".equals(uri.getAuthority())
+                        || !uri.getEncodedPath().matches("/@[^/]+/video/[0-9]+")) return;
+                validated.add("https://www.tiktok.com" + uri.getEncodedPath());
+            }
+            results.clear();
+            results.addAll(validated);
+            playResult(index);
+        } catch (JSONException invalid) {
+            Toast.makeText(this, "No se pudo abrir el video.", Toast.LENGTH_SHORT).show();
+        }
+    }
 
     @Override protected void onCreate(Bundle state) {
         Appearance.theme(this);
@@ -65,16 +120,22 @@ public final class MoaiTokActivity extends Activity {
                     new AlertDialog.Builder(MoaiTokActivity.this)
                         .setTitle("MoaiTok")
                         .setMessage("No se pudo abrir TikTok. Revisá la conexión y volvé a intentar.")
-                        .setPositiveButton("Reintentar", (dialog, which) -> view.loadUrl(FEED))
+                        .setPositiveButton("Reintentar", (dialog, which) -> view.reload())
                         .setNegativeButton("Volver", (dialog, which) -> finish())
                         .show();
                 }
             }
         });
         buildScreen();
-        if (state != null) query = state.getString("query", "");
+        if (state != null) {
+            query = state.getString("query", "");
+            ArrayList<String> saved = state.getStringArrayList("results");
+            if (saved != null) results.addAll(saved);
+            playing = state.getInt("playing", -1);
+            selectedPath = state.getString("selectedPath", "");
+        }
         web.requestFocus();
-        if (state == null || web.restoreState(state) == null) web.loadUrl(FEED);
+        if (state == null || web.restoreState(state) == null) showFeed();
     }
 
     private void buildScreen() {
@@ -91,7 +152,7 @@ public final class MoaiTokActivity extends Activity {
         title.setTextSize(21);
         toolbar.addView(title, new LinearLayout.LayoutParams(0, -2, 1));
 
-        TextView help = new TextView(this);
+        help = new TextView(this);
         help.setText("↑ ↓ Videos   ·   OK Pausa / Seguir   ·   ← Buscar");
         help.setTextColor(0xffc2d6e5);
         help.setTextSize(14);
@@ -100,10 +161,7 @@ public final class MoaiTokActivity extends Activity {
         Button feed = new Button(this);
         feed.setText("Para vos");
         Appearance.arcadeControl(feed);
-        feed.setOnClickListener(v -> {
-            web.loadUrl(FEED);
-            web.requestFocus();
-        });
+        feed.setOnClickListener(v -> showFeed());
         toolbar.addView(feed, new LinearLayout.LayoutParams(-2, dp(46)));
 
         search = new Button(this);
@@ -118,7 +176,13 @@ public final class MoaiTokActivity extends Activity {
         // Keep taps on the player from opening profiles or social actions.
         web.setOnTouchListener((view, event) -> {
             String url = web.getUrl();
-            if (url != null && Uri.parse(url).getPath().startsWith("/search")) return false;
+            if (url != null && isTikTok(Uri.parse(url)) && Uri.parse(url).getPath().startsWith("/search")) {
+                if (event.getActionMasked() == android.view.MotionEvent.ACTION_UP) {
+                    web.requestFocus();
+                    control(0, event.getX() / Math.max(1, web.getWidth()), event.getY() / Math.max(1, web.getHeight()));
+                }
+                return true;
+            }
             if (event.getActionMasked() == android.view.MotionEvent.ACTION_UP) {
                 web.requestFocus();
                 control(0);
@@ -145,10 +209,8 @@ public final class MoaiTokActivity extends Activity {
             String term = value.trim();
             if (term.isEmpty()) return;
             query = term;
-            Uri url = Uri.parse("https://www.tiktok.com/search/video").buildUpon()
-                .appendQueryParameter("q", term).build();
-            web.loadUrl(url.toString());
-            web.requestFocus();
+            results.clear();
+            showResults();
         });
     }
 
@@ -159,18 +221,40 @@ public final class MoaiTokActivity extends Activity {
     }
 
     private void control(int direction) {
-        String page = web.getUrl();
-        if (page == null || !isTikTok(Uri.parse(page))) return;
-        web.evaluateJavascript("(() => { const direction = " + direction + ";\n" + remoteScript + "})()", result -> {
-            if (web == null || isFinishing() || !web.hasFocus()) return;
-            if ("\"toolbar\"".equals(result)) search.requestFocus();
-            if ("\"feed\"".equals(result)) web.loadUrl(FEED);
-            if ("\"results\"".equals(result)) {
-                if (!query.isEmpty() && web.canGoBack()) web.goBack();
-                else web.loadUrl(FEED);
+        control(direction, -1, -1);
+    }
+
+    private void control(int direction, float x, float y) {
+        if (playing >= 0) {
+            if (direction == -1 || direction == 1 || direction == 2) {
+                playResult(playing + Integer.signum(direction));
+                return;
             }
-            if ("\"empty\"".equals(result)) {
-                Toast.makeText(this, "Todavía no hay videos disponibles.", Toast.LENGTH_SHORT).show();
+        }
+        String page = web.getUrl();
+        if (page == null) return;
+        Uri uri = Uri.parse(page);
+        if (!isTikTok(uri)) return;
+        boolean grid = uri.getPath().startsWith("/search");
+        if (direction == BACK && grid) {
+            showFeed();
+            return;
+        }
+        if (direction == INITIALIZE) {
+            help.setText(grid ? "Flechas · Elegir    OK · Ver    Atrás · Para vos"
+                : "↑ ↓ Videos   ·   OK Pausa / Seguir   ·   ← Buscar");
+        }
+        String selected = results.isEmpty() ? "" : selectedPath;
+        String script = "(() => { const direction = " + direction + "; const restore = "
+            + JSONObject.quote(selected) + "; const tap = [" + x + "," + y + "];\n" + remoteScript + "})()";
+        web.evaluateJavascript(script, result -> {
+            if (web == null || isFinishing() || !web.hasFocus() || !page.equals(web.getUrl())) return;
+            if (result != null && result.startsWith("{") && grid) selectResult(result);
+            else if ("\"toolbar\"".equals(result)) search.requestFocus();
+            else if ("\"guest\"".equals(result)) {
+                Toast.makeText(this, "TikTok pide una cuenta. Elegí otro video o buscá con la lupa.", Toast.LENGTH_LONG).show();
+            } else if ("\"empty\"".equals(result)) {
+                Toast.makeText(this, "No hay videos públicos disponibles por ahora.", Toast.LENGTH_SHORT).show();
             }
         });
     }
@@ -181,7 +265,8 @@ public final class MoaiTokActivity extends Activity {
         int key = event.getKeyCode();
         if (key == KeyEvent.KEYCODE_BACK) {
             if (event.getAction() == KeyEvent.ACTION_UP && !event.isCanceled()) {
-                if (!web.hasFocus()) finish();
+                if (playing >= 0) showResults();
+                else if (!web.hasFocus()) finish();
                 else if (web.getUrl() == null || !isTikTok(Uri.parse(web.getUrl()))) search.requestFocus();
                 else control(BACK);
             }
@@ -216,6 +301,9 @@ public final class MoaiTokActivity extends Activity {
     @Override protected void onSaveInstanceState(Bundle state) {
         super.onSaveInstanceState(state);
         state.putString("query", query);
+        state.putStringArrayList("results", new ArrayList<>(results));
+        state.putInt("playing", playing);
+        state.putString("selectedPath", selectedPath);
         if (web != null) web.saveState(state);
     }
 

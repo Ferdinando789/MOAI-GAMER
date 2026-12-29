@@ -1,0 +1,89 @@
+﻿const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const vm = require("node:vm");
+
+// Run the actual WebView script against a changing set of public links.
+const script = fs.readFileSync("source/android/app/src/main/assets/moaitok/remote.js", "utf8");
+function page(pathname, restore = "") {
+    const origin = "https://www.tiktok.com";
+    const nodes = new Map();
+    const links = [];
+    const createElement = () => ({
+        style: {}, dataset: {}, children: [],
+        append(...items) { this.children.push(...items); },
+        appendChild(item) { nodes.set(item.id, item); },
+        replaceChildren() { this.children = []; },
+        contains() { return false; }
+    });
+    const video = {
+        paused: false,
+        getBoundingClientRect: () => ({width:500,height:400,left:0,right:500,top:0,bottom:400}),
+        pause() { this.paused = true; },
+        play() { this.paused = false; return Promise.resolve(); }
+    };
+    const document = {
+        createElement, head:createElement(), body:createElement(),
+        getElementById: id => nodes.get(id),
+        querySelectorAll(selector) {
+            if (selector.startsWith("a[")) return links;
+            if (selector === "video") return [video];
+            return [];
+        },
+        elementFromPoint: () => ({closest: () => ({dataset:{index:"2"}})})
+    };
+    const context = vm.createContext({
+        document, location:{origin,pathname}, window:{}, innerWidth:800, innerHeight:450,
+        MutationObserver:class { observe() {} }, setTimeout() {}
+    });
+    function key(direction, tap = [-1,-1]) {
+        context.direction = direction;
+        context.restore = restore;
+        context.tap = tap;
+        return vm.runInContext("(() => {" + script + "})()",context);
+    }
+    function add(id, host = origin) {
+        links.push({
+            origin:host, pathname:"/@persona/video/" + id, textContent:"Video " + id,
+            getBoundingClientRect:video.getBoundingClientRect,
+            querySelector:() => null, scrollIntoView() {}
+        });
+    }
+    return {key,add,links,video};
+}
+
+const grid = page("/search/video");
+grid.key(9);
+assert.equal(grid.key(0),"empty");
+for (let id = 0; id < 13; id++) grid.add(id);
+grid.add(1);
+grid.add(99,"https://example.org");
+grid.add("invalid");
+assert.equal(grid.key(-2),"toolbar");
+grid.key(2);
+grid.key(1);
+grid.key(1);
+const selection = grid.key(0);
+assert.equal(selection.index,9);
+assert.equal(selection.links.length,13);
+assert.equal(selection.links[9],"https://www.tiktok.com/@persona/video/9");
+grid.links.reverse();
+assert.equal(grid.key(0).index,9);
+grid.key(-1);
+grid.key(-2);
+assert.equal(grid.key(0).index,4);
+assert.equal(grid.key(0,[0.6,0.2]).index,2);
+assert.equal(grid.key(3),"feed");
+
+const restored = page("/search/video","/@persona/video/9");
+for (let id = 0; id < 12; id++) restored.add(id);
+restored.key(9);
+assert.equal(restored.key(0).index,9);
+const feed = page("/foryou");
+feed.key(9);
+feed.key(0);
+assert(feed.video.paused);
+feed.key(0);
+assert(!feed.video.paused);
+assert.equal(feed.key(-2),"toolbar");
+assert.equal(page("/login").key(9),"guest");
+console.log("MoaiTok OK");
