@@ -1,14 +1,11 @@
 {
   "schemaVersion": 1,
   "applicationId": "com.infomak.moailite.flycastnative",
-  "versionCode": 155,
-  "versionName": "0.1.155",
+  "versionCode": 156,
+  "versionName": "0.1.156",
   "minSdk": 24,
-  "sizeBytes": 26775734,
-  "sha256": "d67a24465b1e174599bcc4bbd22e8f1493cb650ede95110e67e58276a01db606",
-  "url": "https://github.com/Ferdinando789/MOAI-GAMER/releases/download/v0.1.155-arm64-test/MOAI-GAMER-v0.1.155-ARM64.apk",
-  "notes": "Actualización de MOAI GAMER desde su propio GitHub. Requiere confirmación de Android.",
-  "changes": [
-    "MoaiTok: el botón Puntero permite mover un cursor con las flechas y tocar la página con OK. Atrás vuelve a los controles de MOAI GAMER."
-  ]
+  "sizeBytes": 26775150,
+  "sha256": "fccfe7f7ee2da9e59eded77653346b9d90ed804674bf928d73182adb012733aa",
+  "url": "https://github.com/Ferdinando789/MOAI-GAMER/releases/download/v0.1.156-arm64-test/MOAI-GAMER-v0.1.156-ARM64.apk",
+  "notes": "Actualización de MOAI GAMER desde su propio GitHub. Requiere confirmación de Android."
 }
