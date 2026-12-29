@@ -46,5 +46,9 @@
   "0.1.156": [
     "MoaiTok: usá arriba y abajo para cambiar de video y OK para pausar o seguir. Con izquierda llegás a la lupa para buscar videos.",
     "Se quitó el puntero y se ajustó la navegación para evitar que el selector de intereses interrumpa los videos."
+  ],
+  "0.1.157": [
+    "MoaiTok: buscá con la lupa, elegí un video con las flechas y abrilo con OK. El borde celeste marca tu selección.",
+    "Usá arriba y abajo para recorrer los videos de la búsqueda y Atrás para volver a la grilla."
   ]
 }
