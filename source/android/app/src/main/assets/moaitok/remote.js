@@ -70,10 +70,55 @@ return (() => {
         if (!window.moaiGrid) {
             const panel = document.createElement('div');
             panel.id = 'moai-grid';
-            panel.style.cssText = 'position:fixed;inset:0;z-index:2147483647;background:#09192b;color:white;padding:2vh 3vw;font:3.4vh sans-serif;display:grid;grid-template-rows:7vh 1fr;gap:1vh;box-sizing:border-box';
-            const heading = document.createElement('div');
-            const tiles = document.createElement('div');
-            tiles.style.cssText = 'display:grid;grid-template-columns:repeat(4,1fr);grid-template-rows:repeat(2,1fr);gap:2vh;min-height:0';
+            const css = document.createElement('style');
+            css.textContent = `
+                #moai-grid {
+                    position:fixed; inset:0; z-index:2147483647; box-sizing:border-box;
+                    background:linear-gradient(150deg,#0d2034,#071322 60%);
+                    color:#f5f9ff; padding:1vh 3.75vw 3vh; font:3.6vh sans-serif;
+                    display:grid; grid-template-rows:10vh 1fr; gap:1.8vh;
+                }
+                #moai-grid .heading {display:flex;align-items:center;gap:2vw;min-width:0}
+                #moai-grid .term {font-size:5vh;font-weight:700;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+                #moai-grid .count {margin-left:auto;white-space:nowrap;color:#bdd0e3;font-variant-numeric:tabular-nums}
+                #moai-grid .tiles {display:grid;grid-template-columns:repeat(4,1fr);grid-template-rows:repeat(2,minmax(0,1fr));gap:2.8vh;min-height:0}
+                #moai-grid .tile {
+                    position:relative;overflow:hidden;border-radius:2.4vh;min-width:0;
+                    background:#183049;box-shadow:0 0 0 .35vh #ffffff24;
+                }
+                #moai-grid .tile[data-active="true"] {
+                    box-shadow:0 0 0 1vh #63eadf,0 1vh 3vh #0008;z-index:1;
+                }
+                #moai-grid .ambient {position:absolute;inset:-12%;background-size:cover;background-position:center;filter:blur(2vh);opacity:.48}
+                #moai-grid img {position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+                #moai-grid .caption {
+                    position:absolute;bottom:0;left:0;right:0;padding:7vh 1.7vh 1.4vh;
+                    background:linear-gradient(transparent,#040c18e8 52%,#040c18);
+                }
+                #moai-grid .label {
+                    color:white;font:600 3.65vh/1.18 sans-serif;display:-webkit-box;
+                    -webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere;
+                }
+                #moai-grid .play {
+                    display:none;position:absolute;left:1.6vh;top:1.6vh;background:#63eadf;color:#071322;
+                    border-radius:50%;width:6.5vh;height:6.5vh;text-align:center;font:700 3vh/6.5vh sans-serif;
+                }
+                #moai-grid [data-active="true"] .play {display:block}
+                #moai-grid.away .tile[data-active="true"] {box-shadow:0 0 0 .5vh #7890a5}
+                #moai-grid.away .play {display:none}
+                #moai-grid .notice {grid-area:1/1/3/5;align-self:center;text-align:center;color:#c6d9eb;font-size:4.2vh}
+            `;
+            document.head.appendChild(css);
+            const part = (name, text = '') => {
+                const node = document.createElement('div');
+                node.className = name;
+                node.textContent = text;
+                return node;
+            };
+            const heading = part('heading');
+            const count = part('count');
+            heading.append(part('term', location.search ? new URLSearchParams(location.search).get('q') || 'Videos' : 'Videos'), count);
+            const tiles = part('tiles');
             panel.append(heading, tiles);
             document.body.appendChild(panel);
             const entries = new Map();
@@ -84,32 +129,38 @@ return (() => {
             let loadedCount = 0;
             const paint = () => {
                 const list = [...entries.values()];
-                heading.textContent = list.length
-                    ? 'Videos   ·   ' + (index + 1) + ' de ' + list.length
-                    : waiting ? 'Buscando videos…' : 'Sin videos públicos disponibles. Probá otra búsqueda con la lupa.';
+                count.textContent = list.length ? (index + 1) + ' de ' + list.length : '';
                 const page = Math.floor(index / 8) * 8;
                 const cards = list.slice(page, page + 8);
-                const signature = JSON.stringify([index, cards]);
-                if (signature === last) return;
-                last = signature;
-                tiles.replaceChildren();
-                cards.forEach((item, offset) => {
-                    const active = page + offset === index;
-                    const tile = document.createElement('div');
-                    tile.style.cssText = 'position:relative;overflow:hidden;border-radius:2vh;min-width:0;background:#162c43;border:1vh solid ' + (active ? '#66e5f3' : 'transparent');
-                    if (item.image) {
-                        const image = document.createElement('img');
-                        image.src = item.image;
-                        image.style.cssText = 'width:100%;height:100%;object-fit:contain';
-                        tile.appendChild(image);
+                // Keep the decoded thumbnails mounted while navigating the same page.
+                const signature = JSON.stringify([page, cards, !cards.length && waiting]);
+                if (signature !== last) {
+                    last = signature;
+                    tiles.replaceChildren();
+                    if (!cards.length) {
+                        tiles.appendChild(part('notice', waiting ? 'Buscando videos…'
+                            : 'Sin videos públicos disponibles. Probá otra búsqueda con la lupa.'));
                     }
-                    const caption = document.createElement('div');
-                    caption.style.cssText = 'position:absolute;bottom:0;left:0;right:0;padding:1vh;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;background:' + (active ? '#66e5f3;color:#061729' : '#071523ed;color:white');
-                    caption.textContent = (page + offset + 1) + ' · ' + item.title;
-                    tile.dataset.index = page + offset;
-                    tile.appendChild(caption);
-                    tiles.appendChild(tile);
-                });
+                    cards.forEach((item, offset) => {
+                        const tile = part('tile');
+                        tile.dataset.index = String(page + offset);
+                        if (item.image) {
+                            const image = document.createElement('img');
+                            image.src = item.image;
+                            image.alt = '';
+                            const ambient = part('ambient');
+                            ambient.style.backgroundImage = 'url(' + JSON.stringify(item.image) + ')';
+                            tile.append(ambient, image);
+                        }
+                        const caption = part('caption');
+                        caption.appendChild(part('label', item.title));
+                        tile.append(caption, part('play', '▶'));
+                        tiles.append(tile);
+                    });
+                }
+                for (const tile of tiles.children) {
+                    tile.dataset.active = String(tile.dataset.index === String(index));
+                }
             };
             const collect = () => {
                 for (const link of document.querySelectorAll('a[href*="/video/"]')) {

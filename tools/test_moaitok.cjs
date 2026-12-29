@@ -1,4 +1,4 @@
-﻿const assert = require("node:assert/strict");
+const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const vm = require("node:vm");
 
@@ -48,7 +48,7 @@ function page(pathname, restore = "") {
             querySelector:() => null, scrollIntoView() {}
         });
     }
-    return {key,add,links,video};
+    return {key,add,links,video,grid: () => nodes.get("moai-grid")};
 }
 
 const grid = page("/search/video");
@@ -61,6 +61,13 @@ grid.add("invalid");
 assert.equal(grid.key(-2),"toolbar");
 grid.key(2);
 grid.key(1);
+const tiles = grid.grid().children[1];
+const original = tiles.children[1];
+grid.key(-2);
+assert.equal(tiles.children[1],original);
+assert.equal(tiles.children[4].dataset.active,"true");
+assert.equal(tiles.children.filter(tile => tile.dataset.active === "true").length,1);
+grid.key(2);
 grid.key(1);
 const selection = grid.key(0);
 assert.equal(selection.index,9);

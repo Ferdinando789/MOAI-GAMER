@@ -3,6 +3,10 @@ package com.infomak.moailite;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.net.Uri;
+import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
+import android.text.SpannableString;
+import android.text.style.ForegroundColorSpan;
 import android.os.Bundle;
 import android.view.KeyEvent;
 import android.view.WindowManager;
@@ -138,38 +142,53 @@ public final class MoaiTokActivity extends Activity {
         if (state == null || web.restoreState(state) == null) showFeed();
     }
 
+    private void styleTab(Button tab) {
+        tab.setAllCaps(false);
+        tab.setTextSize(16);
+        tab.setTypeface(Typeface.DEFAULT_BOLD);
+        tab.setMinWidth(dp(104));
+        tab.setPadding(dp(18), 0, dp(18), 0);
+        GradientDrawable pill = new GradientDrawable();
+        pill.setCornerRadius(dp(22));
+        tab.setBackground(pill);
+        View.OnFocusChangeListener highlight = (view, focused) -> {
+            pill.setColor(focused ? 0xff63eadf : 0xff183049);
+            tab.setTextColor(focused ? 0xff071322 : 0xfff5f9ff);
+        };
+        tab.setOnFocusChangeListener(highlight);
+        highlight.onFocusChange(tab, false);
+    }
+
     private void buildScreen() {
         LinearLayout page = new LinearLayout(this);
         page.setOrientation(LinearLayout.VERTICAL);
         page.setBackgroundColor(0xff09192b);
         LinearLayout toolbar = new LinearLayout(this);
         toolbar.setGravity(Gravity.CENTER_VERTICAL);
-        toolbar.setPadding(dp(16), dp(4), dp(16), dp(4));
+        toolbar.setPadding(dp(24), dp(8), dp(24), dp(8));
 
         TextView title = new TextView(this);
-        title.setText("MoaiTok");
+        SpannableString brand = new SpannableString("MoaiTok");
+        brand.setSpan(new ForegroundColorSpan(0xff63eadf), 4, brand.length(), 0);
+        title.setText(brand);
+        title.setTypeface(Typeface.DEFAULT_BOLD);
         title.setTextColor(0xfff4f8fe);
-        title.setTextSize(21);
+        title.setTextSize(25);
         toolbar.addView(title, new LinearLayout.LayoutParams(0, -2, 1));
-
-        help = new TextView(this);
-        help.setText("↑ ↓ Videos   ·   OK Pausa / Seguir   ·   ← Buscar");
-        help.setTextColor(0xffc2d6e5);
-        help.setTextSize(14);
-        if (getResources().getConfiguration().screenWidthDp >= 720) toolbar.addView(help);
 
         Button feed = new Button(this);
         feed.setText("Para vos");
-        Appearance.arcadeControl(feed);
+        styleTab(feed);
         feed.setOnClickListener(v -> showFeed());
-        toolbar.addView(feed, new LinearLayout.LayoutParams(-2, dp(46)));
+        toolbar.addView(feed, new LinearLayout.LayoutParams(-2, dp(42)));
 
         search = new Button(this);
         search.setText("Buscar");
         search.setCompoundDrawablesRelativeWithIntrinsicBounds(android.R.drawable.ic_menu_search, 0, 0, 0);
-        Appearance.arcadeControl(search);
+        styleTab(search);
+        search.setCompoundDrawablePadding(dp(6));
         search.setOnClickListener(v -> openSearch());
-        LinearLayout.LayoutParams searchLayout = new LinearLayout.LayoutParams(-2, dp(46));
+        LinearLayout.LayoutParams searchLayout = new LinearLayout.LayoutParams(-2, dp(42));
         searchLayout.setMarginStart(dp(8));
         toolbar.addView(search, searchLayout);
 
@@ -189,6 +208,13 @@ public final class MoaiTokActivity extends Activity {
             }
             return true;
         });
+        web.setOnFocusChangeListener((view, focused) -> {
+            String url = web.getUrl();
+            if (url != null && isTikTok(Uri.parse(url))) {
+                web.evaluateJavascript("document.getElementById('moai-grid')?.classList.toggle('away', "
+                    + !focused + ")", null);
+            }
+        });
         web.setFocusable(true);
         web.setFocusableInTouchMode(true);
         web.setId(View.generateViewId());
@@ -196,6 +222,13 @@ public final class MoaiTokActivity extends Activity {
         search.setNextFocusDownId(web.getId());
         page.addView(toolbar, new LinearLayout.LayoutParams(-1, -2));
         page.addView(web, new LinearLayout.LayoutParams(-1, 0, 1));
+        help = new TextView(this);
+        help.setGravity(Gravity.CENTER);
+        help.setTextColor(0xffc2d6e5);
+        help.setTextSize(15);
+        help.setText("↑ ↓  Videos      ·      OK  Pausa / Seguir      ·      ←  Buscar");
+        help.setPadding(dp(8), dp(5), dp(8), dp(7));
+        page.addView(help, new LinearLayout.LayoutParams(-1, -2));
         setContentView(page);
         ScreenCalibration.apply(this, page);
     }
@@ -241,8 +274,9 @@ public final class MoaiTokActivity extends Activity {
             return;
         }
         if (direction == INITIALIZE) {
-            help.setText(grid ? "Flechas · Elegir    OK · Ver    Atrás · Para vos"
-                : "↑ ↓ Videos   ·   OK Pausa / Seguir   ·   ← Buscar");
+            help.setText(grid ? "Flechas  Elegir      ·      OK  Ver video      ·      Atrás  Para vos"
+                : playing >= 0 ? "↑ ↓  Videos      ·      OK  Pausa / Seguir      ·      Atrás  Resultados"
+                : "↑ ↓  Videos      ·      OK  Pausa / Seguir      ·      ←  Buscar");
         }
         String selected = results.isEmpty() ? "" : selectedPath;
         String script = "(() => { const direction = " + direction + "; const restore = "
