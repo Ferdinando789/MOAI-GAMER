@@ -1,0 +1,35 @@
+name: Publicar pruebas MOAI GAMER ARM32 y ARM64
+on:
+  push:
+    branches: [release/gamer-158]
+    paths: ['.github/workflows/release-v0158.yml']
+permissions:
+  actions: read
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    env:
+      GH_TOKEN: ${{ github.token }}
+      BUILD_RUN: '52637219004'
+      BUILD_SHA: '2efb669d04efd78bcfc3a5159296a2b3f23764bf'
+    steps:
+      - name: Comprobar compilación y publicar por separado
+        run: |
+          set -euo pipefail
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$BUILD_RUN" | jq -e --arg sha "$BUILD_SHA" '.head_sha == $sha and .conclusion == "success" and .path == ".github/workflows/build-v0158.yml"'
+          for suffix in FULL ARM64; do
+            gh run download "$BUILD_RUN" -R "$GITHUB_REPOSITORY" -n "MOAI-GAMER-v0.1.158-$suffix"
+          done
+          sha256sum *.apk
+          for arch in arm32 arm64; do
+            suffix=FULL
+            if [[ "$arch" == arm64 ]]; then suffix=ARM64; fi
+            gh release create "v0.1.158-$arch-test" "MOAI-GAMER-v0.1.158-$suffix.apk" --repo "$GITHUB_REPOSITORY" --target "$BUILD_SHA" --prerelease --title "MOAI GAMER 0.1.158 · ${arch^^}" --notes "Edición de prueba ${arch^^}. MoaiTok: nueva grilla con títulos de dos líneas, selección turquesa e instrucciones del control al pie de la pantalla."
+            mkdir -p "check/$arch"
+            name="MOAI-GAMER-v0.1.158-$suffix.apk"
+            curl -fsSL --retry 4 "https://github.com/$GITHUB_REPOSITORY/releases/download/v0.1.158-$arch-test/$name" -o "check/$arch/$name"
+            cmp "$name" "check/$arch/$name"
+            stat -c '%n %s' "check/$arch/$name"
+            sha256sum "check/$arch/$name"
+          done
