@@ -1,0 +1,29 @@
+name: Publicar pruebas MOAI GAMER ARM32 y ARM64
+on:
+  push:
+    branches: [release/gamer-155]
+    paths: ['.github/workflows/release-v0155.yml']
+permissions:
+  actions: read
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    env:
+      GH_TOKEN: ${{ github.token }}
+      BUILD_RUN: '52623394155'
+      BUILD_SHA: 'ed12fd7f04b5c35c94f0938eeb568b725d3fb226'
+    steps:
+      - name: Comprobar compilación y publicar por separado
+        run: |
+          set -euo pipefail
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$BUILD_RUN" | jq -e --arg sha "$BUILD_SHA" '.head_sha == $sha and .conclusion == "success" and .path == ".github/workflows/build-v0155.yml"'
+          for suffix in FULL ARM64; do
+            gh run download "$BUILD_RUN" -R "$GITHUB_REPOSITORY" -n "MOAI-GAMER-v0.1.155-$suffix"
+          done
+          sha256sum *.apk
+          for arch in arm32 arm64; do
+            suffix=FULL
+            if [[ "$arch" == arm64 ]]; then suffix=ARM64; fi
+            gh release create "v0.1.155-$arch-test" "MOAI-GAMER-v0.1.155-$suffix.apk" --repo "$GITHUB_REPOSITORY" --target "$BUILD_SHA" --prerelease --title "MOAI GAMER 0.1.155 · ${arch^^}" --notes "Edición de prueba ${arch^^}. Agrega un puntero para navegar MoaiTok con el control. Conservá la arquitectura al actualizar."
+          done
