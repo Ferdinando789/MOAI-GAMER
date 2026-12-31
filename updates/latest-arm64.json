@@ -1,11 +1,15 @@
 {
   "schemaVersion": 1,
   "applicationId": "com.infomak.moailite.flycastnative",
-  "versionCode": 158,
-  "versionName": "0.1.158",
+  "versionCode": 160,
+  "versionName": "0.1.160",
   "minSdk": 24,
-  "sizeBytes": 26780642,
-  "sha256": "ce0176a9f7f736dcba7f02d491fdefe7455219decd1866be288e717660bc2de3",
-  "url": "https://github.com/Ferdinando789/MOAI-GAMER/releases/download/v0.1.158-arm64-test/MOAI-GAMER-v0.1.158-ARM64.apk",
-  "notes": "Actualización de MOAI GAMER desde su propio GitHub. Requiere confirmación de Android."
+  "sizeBytes": 26782634,
+  "sha256": "0a59be8a88211dbebf8faf277f8ffb0a30ec5cafa214bbceb218642508a74cd1",
+  "url": "https://github.com/Ferdinando789/MOAI-GAMER/releases/download/v0.1.160-arm64-test/MOAI-GAMER-v0.1.160-ARM64.apk",
+  "notes": "Actualización de MOAI GAMER desde su propio GitHub. Requiere confirmación de Android.",
+  "changes": [
+    "MoaiTok tiene su propio acceso con icono en Inicio y reemplaza la tarjeta de Dreamcast.",
+    "MoaiTok se abre desde Inicio. Dreamcast sigue disponible desde Arcade."
+  ]
 }
