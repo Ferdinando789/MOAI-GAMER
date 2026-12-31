@@ -26,7 +26,8 @@ return (() => {
             // Keep the original media element and its audio clock in place.
             'body.moai-stage *{visibility:hidden!important}',
             '.moai-parent{contain:none!important;transform:none!important;',
-            'will-change:auto!important;content-visibility:visible!important;overflow:visible!important}',
+            // Preserve scrollTop so the feed keeps the selected clip playing.
+            'will-change:auto!important;content-visibility:visible!important}',
             // The feed overrides size and offsets with its own !important rules.
             'html body.moai-stage .moai-parent video.moai-cinema{position:fixed!important;inset:0!important;width:100vw!important;',
             'visibility:visible!important;object-position:center!important;',
