@@ -107,8 +107,11 @@ public class HomeTest {
         v.focusHome();assertTrue(v.countries.hasFocus());assertNotNull(v.art);
         v.countries.performClick();v.climate.performClick();
         assertEquals(v.shortcuts[0].getId(),v.countries.getNextFocusDownId());
+        assertSame(v.shortcuts[3], findDescription(v, "MoaiTok"));
+        assertNull(findDescription(v, "Dreamcast"));
+        assertEquals(v.shortcuts[3].getId(), v.climate.getNextFocusDownId());
         for(View shortcut:v.shortcuts)shortcut.performClick();
-        assertEquals(java.util.Arrays.asList("countries","weather","YouTube","MOAI Kids","Arcade","Dreamcast"),calls);
+        assertEquals(java.util.Arrays.asList("countries","weather","YouTube","MOAI Kids","Arcade","MoaiTok"),calls);
         v.close();
     }
 }

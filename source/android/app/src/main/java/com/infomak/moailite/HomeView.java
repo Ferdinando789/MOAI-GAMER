@@ -23,6 +23,9 @@ final class HomeView extends FrameLayout implements WeatherStore.Listener {
     final Paint p=new Paint(Paint.ANTI_ALIAS_FLAG|Paint.FILTER_BITMAP_FLAG);
     final Typeface bold=Typeface.create("sans-serif",Typeface.BOLD);
     final Typeface logo=Typeface.create("sans-serif-black",Typeface.BOLD_ITALIC);
+    private final Shader moaiTokBackground =
+        new LinearGradient(0, 0, 228, 86, 0xff13283d, 0xff124653, Shader.TileMode.CLAMP);
+    private final Path moaiTokPlay = new Path();
     final Locale locale=new Locale("es","AR");
     Bitmap art;
     boolean running;
@@ -96,9 +99,28 @@ final class HomeView extends FrameLayout implements WeatherStore.Listener {
         p.setShader(new LinearGradient(0,0,w*.66f,0,0x99021022,0,Shader.TileMode.CLAMP));
         c.drawRect(0,0,w,h,p);p.setShader(null);
     }
+    private void drawMoaiTok(Canvas canvas) {
+        p.setShader(moaiTokBackground);
+        canvas.drawRect(0, 0, 228, 86, p);
+        p.setShader(null);
+
+        p.setColor(0xff266476);
+        canvas.drawRoundRect(159, 19, 215, 73, 11, 11, p);
+        p.setColor(0xff0b2639);
+        canvas.drawRoundRect(151, 13, 207, 67, 11, 11, p);
+        p.setColor(MINT);
+        canvas.drawRoundRect(163, 21, 195, 59, 6, 6, p);
+        p.setColor(NAVY);
+        canvas.drawPath(moaiTokPlay, p);
+    }
+
     HomeView(Activity a,Navigate nav){
         super(a);host=a;this.nav=nav;weather=WeatherStore.get(a);deals=new HomeDeals(a,this::changed);
         setBackgroundColor(NAVY);ScreenCalibration.apply(a,this);
+        moaiTokPlay.moveTo(175, 32);
+        moaiTokPlay.lineTo(186, 40);
+        moaiTokPlay.lineTo(175, 48);
+        moaiTokPlay.close();
         try(InputStream in=a.getAssets().open("home121.png")){art=BitmapFactory.decodeStream(in);}catch(IOException ignored){}
         new Tile("MOAI GAMER",12,6,208,46,null,c->{
             p.setTypeface(logo);p.setTextSize(26);p.setColor(WHITE);c.drawText("MOAI",4,32,p);
@@ -137,11 +159,13 @@ final class HomeView extends FrameLayout implements WeatherStore.Listener {
         });
         continueTube.setVisibility(GONE);
         climate=new Tile("Clima",618,60,330,225,()->nav.open("weather"),this::forecast);
-        String[] games={"YouTube","MOAI Kids","Arcade","Dreamcast"};
+        String[] games={"YouTube","MOAI Kids","Arcade","MoaiTok"};
         for(int i=0;i<4;i++){
             int index=i;
             shortcuts[i]=new Tile(games[i],12+i*236,295,228,86,()->nav.open(games[index]),c->{
-                picture(c,index,228,86);text(c,games[index],12,51,22,122,WHITE);
+                if (index == 3) drawMoaiTok(c);
+                else picture(c,index,228,86);
+                text(c,games[index],12,51,22,122,WHITE);
             });
         }
         new Tile("Promociones bancarias",12,391,736,40,null,c->{

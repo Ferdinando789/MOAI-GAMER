@@ -180,7 +180,7 @@ public class MainActivity extends Activity {
             case "YouTube":
             case "MOAI Kids":startActivity(new Intent(this,TubeActivity.class).putExtra("openKids",section.equals("MOAI Kids")));break;
             case "Arcade":startActivityForResult(new Intent(this,ArcadeHubActivity.class),70);break;
-            case "Dreamcast":startActivity(new Intent(this,MoaiFlycastNativeActivity.class));break;
+            case "MoaiTok":startActivity(new Intent(this,MoaiTokActivity.class));break;
         }
     }
     private void showContinueTubeOptions(){

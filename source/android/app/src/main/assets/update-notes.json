@@ -58,5 +58,9 @@
   "0.1.159": [
     "MoaiTok: reproducción a pantalla completa con la barra de búsqueda disponible con Atrás.",
     "OK pausa o reanuda. Izquierda y derecha mueven la reproducción 10 segundos en videos que permiten cambiar de posición."
+  ],
+  "0.1.160": [
+    "MoaiTok tiene su propio acceso con icono en Inicio y reemplaza la tarjeta de Dreamcast.",
+    "MoaiTok se abre desde Inicio. Dreamcast sigue disponible desde Arcade."
   ]
 }
