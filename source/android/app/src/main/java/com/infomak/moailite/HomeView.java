@@ -23,9 +23,16 @@ final class HomeView extends FrameLayout implements WeatherStore.Listener {
     final Paint p=new Paint(Paint.ANTI_ALIAS_FLAG|Paint.FILTER_BITMAP_FLAG);
     final Typeface bold=Typeface.create("sans-serif",Typeface.BOLD);
     final Typeface logo=Typeface.create("sans-serif-black",Typeface.BOLD_ITALIC);
-    private final Shader moaiTokBackground =
-        new LinearGradient(0, 0, 228, 86, 0xff13283d, 0xff124653, Shader.TileMode.CLAMP);
-    private final Path moaiTokPlay = new Path();
+    private final Shader moaiTokBackground = new LinearGradient(0, 0, 228, 0,
+        new int[]{0xff10081e, 0xff230e30, 0xffac124c, 0xff35183e, 0xff037d94},
+        new float[]{0, .42f, .66f, .8f, 1}, Shader.TileMode.CLAMP);
+    private final Shader neonRim = new LinearGradient(0, 0, 62, 52,
+        new int[]{0xffff5582, 0xfffe174e, 0xff4b1644, 0xff25f4ee}, null, Shader.TileMode.CLAMP);
+    private final Shader darkGlass = new LinearGradient(0, 0, 38, 62,
+        new int[]{0xff50405d, 0xff161324, 0xff05050b, 0xff11303b}, null, Shader.TileMode.CLAMP);
+    private final Path moaiTokNote = new Path();
+    private final Shader moaiTokGlow = new RadialGradient(177, 78, 47,
+        new int[]{0xffffb5e0, 0x9bff225e, 0x00ff225e}, null, Shader.TileMode.CLAMP);
     final Locale locale=new Locale("es","AR");
     Bitmap art;
     boolean running;
@@ -102,25 +109,55 @@ final class HomeView extends FrameLayout implements WeatherStore.Listener {
     private void drawMoaiTok(Canvas canvas) {
         p.setShader(moaiTokBackground);
         canvas.drawRect(0, 0, 228, 86, p);
+        p.setShader(moaiTokGlow);
+        canvas.drawRect(128, 0, 228, 86, p);
         p.setShader(null);
+        p.setColor(0x9aff6992);
+        canvas.drawCircle(130, 28, 2, p);
+        canvas.drawCircle(141, 17, 1, p);
+        canvas.drawCircle(116, 66, 1.5f, p);
+        p.setColor(0xcc34f5ff);
+        canvas.drawCircle(218, 41, 2, p);
+        canvas.drawCircle(211, 71, 1.5f, p);
+        canvas.drawCircle(138, 60, 2.5f, p);
 
-        p.setColor(0xff266476);
-        canvas.drawRoundRect(159, 19, 215, 73, 11, 11, p);
-        p.setColor(0xff0b2639);
-        canvas.drawRoundRect(151, 13, 207, 67, 11, 11, p);
-        p.setColor(MINT);
-        canvas.drawRoundRect(163, 21, 195, 59, 6, 6, p);
-        p.setColor(NAVY);
-        canvas.drawPath(moaiTokPlay, p);
+        canvas.save();
+        canvas.translate(146, 10);
+        canvas.rotate(8, 32, 32);
+        p.setColor(0x86070116);
+        canvas.drawRoundRect(3, 5, 68, 70, 16, 16, p);
+        p.setShader(neonRim);
+        canvas.drawRoundRect(0, 0, 65, 65, 16, 16, p);
+        p.setShader(darkGlass);
+        canvas.drawRoundRect(1.5f, 1.5f, 63, 63, 15, 15, p);
+        p.setShader(null);
+        canvas.translate(-2, -2);
+        p.setColor(0xff25f4ee);
+        canvas.drawPath(moaiTokNote, p);
+        canvas.translate(4, 4);
+        p.setColor(0xfffe2c55);
+        canvas.drawPath(moaiTokNote, p);
+        canvas.translate(-2, -2);
+        p.setColor(Color.WHITE);
+        canvas.drawPath(moaiTokNote, p);
+        canvas.restore();
     }
 
     HomeView(Activity a,Navigate nav){
         super(a);host=a;this.nav=nav;weather=WeatherStore.get(a);deals=new HomeDeals(a,this::changed);
         setBackgroundColor(NAVY);ScreenCalibration.apply(a,this);
-        moaiTokPlay.moveTo(175, 32);
-        moaiTokPlay.lineTo(186, 40);
-        moaiTokPlay.lineTo(175, 48);
-        moaiTokPlay.close();
+        moaiTokNote.moveTo(31, 10);
+        moaiTokNote.lineTo(40, 10);
+        moaiTokNote.cubicTo(40, 17, 45, 22, 52, 22);
+        moaiTokNote.lineTo(52, 31);
+        moaiTokNote.quadTo(45, 31, 40, 27);
+        moaiTokNote.lineTo(40, 41);
+        moaiTokNote.cubicTo(40, 60, 12, 60, 12, 41);
+        moaiTokNote.cubicTo(12, 32, 20, 26, 28, 27);
+        moaiTokNote.lineTo(28, 36);
+        moaiTokNote.cubicTo(19, 34, 19, 46, 26, 46);
+        moaiTokNote.quadTo(31, 46, 31, 41);
+        moaiTokNote.close();
         try(InputStream in=a.getAssets().open("home121.png")){art=BitmapFactory.decodeStream(in);}catch(IOException ignored){}
         new Tile("MOAI GAMER",12,6,208,46,null,c->{
             p.setTypeface(logo);p.setTextSize(26);p.setColor(WHITE);c.drawText("MOAI",4,32,p);
