@@ -12,6 +12,7 @@ import android.view.KeyEvent;
 import android.view.WindowManager;
 import android.webkit.WebResourceRequest;
 import android.widget.Button;
+import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.view.Gravity;
@@ -40,12 +41,14 @@ public final class MoaiTokActivity extends Activity {
     private int playing = -1;
     private String selectedPath = "";
     private TextView help;
+    private LinearLayout toolbar;
+    private final Runnable hideHelp = () -> help.setVisibility(View.GONE);
 
     private void showFeed() {
         results.clear();
         playing = -1;
         web.loadUrl(FEED);
-        web.requestFocus();
+        focusVideo();
     }
 
     private void showResults() {
@@ -53,7 +56,7 @@ public final class MoaiTokActivity extends Activity {
         Uri url = Uri.parse("https://www.tiktok.com/search/video").buildUpon()
             .appendQueryParameter("q", query).build();
         web.loadUrl(url.toString());
-        web.requestFocus();
+        focusVideo();
     }
 
     private void playResult(int index) {
@@ -64,7 +67,7 @@ public final class MoaiTokActivity extends Activity {
         playing = index;
         selectedPath = Uri.parse(results.get(index)).getEncodedPath();
         web.loadUrl(results.get(index));
-        web.requestFocus();
+        focusVideo();
     }
 
     private void selectResult(String json) {
@@ -160,10 +163,10 @@ public final class MoaiTokActivity extends Activity {
     }
 
     private void buildScreen() {
-        LinearLayout page = new LinearLayout(this);
-        page.setOrientation(LinearLayout.VERTICAL);
-        page.setBackgroundColor(0xff09192b);
-        LinearLayout toolbar = new LinearLayout(this);
+        FrameLayout page = new FrameLayout(this);
+        page.setBackgroundColor(0xff050911);
+        toolbar = new LinearLayout(this);
+        toolbar.setBackground(panel(0xf0112034, 16));
         toolbar.setGravity(Gravity.CENTER_VERTICAL);
         toolbar.setPadding(dp(24), dp(8), dp(24), dp(8));
 
@@ -220,17 +223,48 @@ public final class MoaiTokActivity extends Activity {
         web.setId(View.generateViewId());
         feed.setNextFocusDownId(web.getId());
         search.setNextFocusDownId(web.getId());
-        page.addView(toolbar, new LinearLayout.LayoutParams(-1, -2));
-        page.addView(web, new LinearLayout.LayoutParams(-1, 0, 1));
+        page.addView(web, new FrameLayout.LayoutParams(-1, -1));
+        FrameLayout.LayoutParams toolbarLayout = new FrameLayout.LayoutParams(-1, -2, Gravity.TOP);
+        toolbarLayout.setMargins(dp(18), dp(14), dp(18), 0);
+        page.addView(toolbar, toolbarLayout);
+        toolbar.setVisibility(View.GONE);
         help = new TextView(this);
         help.setGravity(Gravity.CENTER);
         help.setTextColor(0xffc2d6e5);
         help.setTextSize(15);
-        help.setText("↑ ↓  Videos      ·      OK  Pausa / Seguir      ·      ←  Buscar");
-        help.setPadding(dp(8), dp(5), dp(8), dp(7));
-        page.addView(help, new LinearLayout.LayoutParams(-1, -2));
+        help.setPadding(dp(16), dp(8), dp(16), dp(8));
+        help.setBackground(panel(0xe6122032, 12));
+        FrameLayout.LayoutParams helpLayout = new FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
+        helpLayout.bottomMargin = dp(18);
+        page.addView(help, helpLayout);
+        help.setVisibility(View.GONE);
         setContentView(page);
         ScreenCalibration.apply(this, page);
+    }
+
+    private GradientDrawable panel(int color, int radius) {
+        GradientDrawable shape = new GradientDrawable();
+        shape.setColor(color);
+        shape.setCornerRadius(dp(radius));
+        shape.setStroke(dp(1), 0xff395475);
+        return shape;
+    }
+
+    private void showHelp(String label, long duration) {
+        help.removeCallbacks(hideHelp);
+        help.setText(label);
+        help.setVisibility(View.VISIBLE);
+        help.postDelayed(hideHelp, duration);
+    }
+
+    private void showToolbar() {
+        toolbar.setVisibility(View.VISIBLE);
+        search.requestFocus();
+    }
+
+    private void focusVideo() {
+        toolbar.setVisibility(View.GONE);
+        web.requestFocus();
     }
 
     private int dp(int value) {
@@ -238,6 +272,7 @@ public final class MoaiTokActivity extends Activity {
     }
 
     private void openSearch() {
+        showToolbar();
         MoaiKeyboard.search(this, "Buscar videos en MoaiTok", query, null, value -> {
             String term = value.trim();
             if (term.isEmpty()) return;
@@ -259,7 +294,7 @@ public final class MoaiTokActivity extends Activity {
 
     private void control(int direction, float x, float y) {
         if (playing >= 0) {
-            if (direction == -1 || direction == 1 || direction == 2) {
+            if (direction == -1 || direction == 1) {
                 playResult(playing + Integer.signum(direction));
                 return;
             }
@@ -274,9 +309,8 @@ public final class MoaiTokActivity extends Activity {
             return;
         }
         if (direction == INITIALIZE) {
-            help.setText(grid ? "Flechas  Elegir      ·      OK  Ver video      ·      Atrás  Para vos"
-                : playing >= 0 ? "↑ ↓  Videos      ·      OK  Pausa / Seguir      ·      Atrás  Resultados"
-                : "↑ ↓  Videos      ·      OK  Pausa / Seguir      ·      ←  Buscar");
+            showHelp(grid ? "Flechas: elegir   ·   OK: ver video   ·   Atrás: Para vos"
+                : "↑ ↓ Videos   ·   OK Pausa   ·   ← → 10 s   ·   Atrás Opciones", 4800);
         }
         String selected = results.isEmpty() ? "" : selectedPath;
         String script = "(() => { const direction = " + direction + "; const restore = "
@@ -284,7 +318,12 @@ public final class MoaiTokActivity extends Activity {
         web.evaluateJavascript(script, result -> {
             if (web == null || isFinishing() || !web.hasFocus() || !page.equals(web.getUrl())) return;
             if (result != null && result.startsWith("{") && grid) selectResult(result);
-            else if ("\"toolbar\"".equals(result)) search.requestFocus();
+            else if ("\"toolbar\"".equals(result)) showToolbar();
+            else if ("\"paused\"".equals(result)) showHelp("En pausa", 1600);
+            else if ("\"playing\"".equals(result)) showHelp("Reproduciendo", 1400);
+            else if ("\"forward\"".equals(result)) showHelp("+10 s", 1400);
+            else if ("\"rewind\"".equals(result)) showHelp("−10 s", 1400);
+            else if ("\"not-seekable\"".equals(result)) showHelp("Este video no permite cambiar de posición", 2000);
             else if ("\"guest\"".equals(result)) {
                 Toast.makeText(this, "TikTok pide una cuenta. Elegí otro video o buscá con la lupa.", Toast.LENGTH_LONG).show();
             } else if ("\"empty\"".equals(result)) {
@@ -299,9 +338,9 @@ public final class MoaiTokActivity extends Activity {
         int key = event.getKeyCode();
         if (key == KeyEvent.KEYCODE_BACK) {
             if (event.getAction() == KeyEvent.ACTION_UP && !event.isCanceled()) {
-                if (playing >= 0) showResults();
-                else if (!web.hasFocus()) finish();
-                else if (web.getUrl() == null || !isTikTok(Uri.parse(web.getUrl()))) search.requestFocus();
+                if (toolbar.getVisibility() == View.VISIBLE) finish();
+                else if (playing >= 0) showResults();
+                else if (web.getUrl() == null || !isTikTok(Uri.parse(web.getUrl()))) showToolbar();
                 else control(BACK);
             }
             return true;
@@ -312,13 +351,15 @@ public final class MoaiTokActivity extends Activity {
         }
         if (!web.hasFocus()) {
             if (key != KeyEvent.KEYCODE_DPAD_DOWN) return super.dispatchKeyEvent(event);
-            if (event.getAction() == KeyEvent.ACTION_UP && !event.isCanceled()) web.requestFocus();
+            if (event.getAction() == KeyEvent.ACTION_UP && !event.isCanceled()) focusVideo();
             return true;
         }
         int direction;
         switch (key) {
             case KeyEvent.KEYCODE_DPAD_LEFT: direction = -2; break;
             case KeyEvent.KEYCODE_DPAD_RIGHT: direction = 2; break;
+            case KeyEvent.KEYCODE_MEDIA_REWIND: direction = -4; break;
+            case KeyEvent.KEYCODE_MEDIA_FAST_FORWARD: direction = 4; break;
             case KeyEvent.KEYCODE_DPAD_UP: direction = -1; break;
             case KeyEvent.KEYCODE_DPAD_DOWN: direction = 1; break;
             case KeyEvent.KEYCODE_DPAD_CENTER:
@@ -355,6 +396,7 @@ public final class MoaiTokActivity extends Activity {
     }
 
     @Override protected void onDestroy() {
+        if (help != null) help.removeCallbacks(hideHelp);
         if (web != null) {
             ((android.view.ViewGroup) web.getParent()).removeView(web);
             web.destroy();

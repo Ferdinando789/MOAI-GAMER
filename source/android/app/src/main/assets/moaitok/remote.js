@@ -12,7 +12,6 @@ return (() => {
         if (detail) return 'toolbar';
         return search ? 'feed' : 'toolbar';
     }
-    if (!search && direction === -2) return 'toolbar';
 
     if (/^\/(login|signup)(\/|$)/.test(location.pathname)) return "guest";
 
@@ -63,7 +62,6 @@ return (() => {
             }, 300);
         }).observe(document.body, {childList:true, subtree:true});
     }
-    if (!search && direction === 9) return;
     if (!search && !detail && !["/", "/foryou", "/foryou/"].includes(location.pathname)) return "toolbar";
     if (search) {
         // Keep an independent TV selection even when TikTok replaces its tiles.
@@ -235,11 +233,29 @@ return (() => {
     };
     const current = videos.find(v => centered(v) && !v.paused) ||
         videos.find(centered) || videos.find(v => visible(v) && !v.paused) || videos.find(visible);
-    if (!current) return "empty";
+    if (!current) return direction === 9 ? undefined : "empty";
+    if (direction === 9) return;
     if (direction === 0) {
-        if (current.paused) current.play().catch(() => {});
-        else current.pause();
-        return;
+        if (current.paused) {
+            current.play().catch(() => {});
+            return "playing";
+        }
+        current.pause();
+        return "paused";
+    }
+    if (Math.abs(direction) >= 2) {
+        const time = current.currentTime;
+        const ranges = current.seekable;
+        if (!Number.isFinite(current.duration) || !Number.isFinite(time) || !ranges?.length) {
+            return "not-seekable";
+        }
+        for (let i = 0; i < ranges.length; i++) {
+            if (time < ranges.start(i) || time > ranges.end(i)) continue;
+            current.currentTime = Math.max(ranges.start(i),
+                Math.min(time + Math.sign(direction) * 10, ranges.end(i)));
+            return direction > 0 ? "forward" : "rewind";
+        }
+        return "not-seekable";
     }
 
     const step = Math.sign(direction);
