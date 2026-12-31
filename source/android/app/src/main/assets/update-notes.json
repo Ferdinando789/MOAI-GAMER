@@ -66,5 +66,8 @@
   "0.1.161": [
     "MoaiTok muestra los videos completos y centrados, tanto en Para vos como en los resultados de búsqueda.",
     "Al cambiar de video con las flechas, MoaiTok conserva la posición de la lista y pausa los videos de fondo."
+  ],
+  "0.1.162": [
+    "Inicio: la tarjeta de MoaiTok ahora tiene una nota musical blanca con bordes cian y rosa sobre un fondo iluminado."
   ]
 }
