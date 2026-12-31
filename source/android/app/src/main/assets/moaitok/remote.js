@@ -5,90 +5,227 @@ return (() => {
         return rect.width > 4 && rect.height > 4 && rect.right > 0 && rect.left < innerWidth
             && rect.bottom > 0 && rect.top < innerHeight;
     };
-    // Adapt OpenTikTok's focus navigation to the site's visible buttons and dialogs.
-    const marker = 'moai-remote-focus';
-    const path = location.pathname;
-    const feed = path === '/' || path.replace(/\/$/, '') === '/foryou';
-    const search = path.startsWith('/search');
-    const watching = feed || path.includes('/video/');
-    const previous = document.querySelector('.' + marker);
-    const dialogs = [...document.querySelectorAll('[role="dialog"], dialog[open], [aria-modal="true"]')].filter(visible);
-    const dialog = dialogs.at(-1);
-    const horizontal = Math.abs(direction) === 2;
-    const selector = 'button, a[href], [role="button"], input:not([type="hidden"]), select, textarea';
-    const resultLinks = search && !dialog
-        ? [...document.querySelectorAll('a[href*="/video/"]')].filter(el => {
-            const rect = el.getBoundingClientRect();
-            return rect.width > 4 && rect.height > 4;
-        })
-        : [];
-    const resultsByUrl = new Map();
-    for (const link of resultLinks) {
-        const url = new URL(link.href);
-        const key = url.pathname;
-        const existing = resultsByUrl.get(key);
-        // Prefer the tile over the smaller duplicate thumbnail/title links.
-        if (!existing || link.getBoundingClientRect().height > existing.getBoundingClientRect().height) {
-            resultsByUrl.set(key, link);
-        }
+    // Android sends 9 on page load, 3 on Back, ±1 vertically, ±2 horizontally and 0 on OK.
+    const search = location.pathname.startsWith('/search');
+    const detail = location.pathname.includes('/video/');
+    if (direction === 3) {
+        if (detail) return 'toolbar';
+        return search ? 'feed' : 'toolbar';
     }
-    const results = [...resultsByUrl.values()];
-    const controls = results.length ? results : [...(dialog || document).querySelectorAll(selector)]
-        .filter(el => !el.disabled && el.getAttribute('aria-disabled') !== 'true' && visible(el));
-    const selected = controls.includes(previous) ? previous : null;
-    const focus = element => {
-        previous?.classList.remove(marker);
-        if (!element) return;
-        if (!document.getElementById('moai-remote-style')) {
-            const style = document.createElement('style');
-            style.id = 'moai-remote-style';
-            style.textContent = '.' + marker + '{outline:3px solid #66e5f3!important;outline-offset:-3px!important;}';
-            document.head.appendChild(style);
-        }
-        element.classList.add(marker);
-        element.focus({ preventScroll: true });
-        element.scrollIntoView({ block: 'nearest', inline: 'nearest' });
-    };
-    const center = element => {
-        const rect = element.getBoundingClientRect();
-        return [rect.left + rect.width / 2, rect.top + rect.height / 2];
-    };
-    const navigate = () => {
-        if (!selected) {
-            focus(controls.find(visible) || controls[0]);
-            return;
-        }
-        const [x, y] = center(selected);
-        let next = null;
-        let distance = Infinity;
-        for (const control of controls) {
-            if (control === selected) continue;
-            const [nx, ny] = center(control);
-            const step = Math.sign(direction) * (horizontal ? nx - x : ny - y);
-            if (step <= 3) continue;
-            const score = step + 3 * Math.abs(horizontal ? ny - y : nx - x);
-            if (score < distance) {
-                next = control;
-                distance = score;
+    if (!search && direction === -2) return 'toolbar';
+
+    if (/^\/(login|signup)(\/|$)/.test(location.pathname)) return "guest";
+
+    // The interests sheet can mount after playback starts, without role=dialog.
+    // Suppress only this optional prompt, never submit preferences or dismiss login.
+    if (!document.getElementById('moai-remote-style')) {
+        const style = document.createElement('style');
+        style.id = 'moai-remote-style';
+        style.textContent = [
+            '#moai-grid *{box-sizing:border-box}',
+            '[data-moai-interests]{display:none!important}'
+        ].join('');
+        document.head.appendChild(style);
+        const interests = /(?:qué te interesa|qué te gusta|elige tus intereses|what are you interested in|choose your interests|select your interests)/i;
+        const refresh = () => {
+            for (const item of document.querySelectorAll('h1,h2,h3,[role="heading"],button')) {
+                if (!interests.test(item.textContent) && !/[(]0\s*\/\s*3[)]/.test(item.textContent)) continue;
+                for (let box = item.parentElement; box && box !== document.body; box = box.parentElement) {
+                    if (box.querySelector('video,iframe')) break;
+                    if (!/(animales|animals)/i.test(box.textContent) ||
+                        !/(deportes|sports)/i.test(box.textContent)) continue;
+                    const modal = box.closest('[role="dialog"],[aria-modal="true"],dialog') || box;
+                    if (modal.querySelector('video,iframe')) break;
+                    // Include the dimmed backdrop when it belongs only to this sheet.
+                    let layer = modal;
+                    while (layer.parentElement && layer.parentElement !== document.body) {
+                        const parent = layer.parentElement;
+                        if (parent.querySelector('video,iframe,main,nav,a[href*="/video/"]')) break;
+                        if (getComputedStyle(parent).position === 'fixed') {
+                            layer = parent;
+                            break;
+                        }
+                        layer = parent;
+                    }
+                    layer.setAttribute('data-moai-interests', '');
+                    break;
+                }
             }
+        };
+        refresh();
+        let pending = false;
+        new MutationObserver(records => {
+            if (pending || !records.some(record => record.addedNodes.length)) return;
+            pending = true;
+            setTimeout(() => {
+                pending = false;
+                refresh();
+            }, 300);
+        }).observe(document.body, {childList:true, subtree:true});
+    }
+    if (!search && direction === 9) return;
+    if (!search && !detail && !["/", "/foryou", "/foryou/"].includes(location.pathname)) return "toolbar";
+    if (search) {
+        // Keep an independent TV selection even when TikTok replaces its tiles.
+        if (!window.moaiGrid) {
+            const panel = document.createElement('div');
+            panel.id = 'moai-grid';
+            const css = document.createElement('style');
+            css.textContent = `
+                #moai-grid {
+                    position:fixed; inset:0; z-index:2147483647; box-sizing:border-box;
+                    background:linear-gradient(150deg,#0d2034,#071322 60%);
+                    color:#f5f9ff; padding:1vh 3.75vw 3vh; font:3.6vh sans-serif;
+                    display:grid; grid-template-rows:10vh 1fr; gap:1.8vh;
+                }
+                #moai-grid .heading {display:flex;align-items:center;gap:2vw;min-width:0}
+                #moai-grid .term {font-size:5vh;font-weight:700;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+                #moai-grid .count {margin-left:auto;white-space:nowrap;color:#bdd0e3;font-variant-numeric:tabular-nums}
+                #moai-grid .tiles {display:grid;grid-template-columns:repeat(4,1fr);grid-template-rows:repeat(2,minmax(0,1fr));gap:2.8vh;min-height:0}
+                #moai-grid .tile {
+                    position:relative;overflow:hidden;border-radius:2.4vh;min-width:0;
+                    background:#183049;box-shadow:0 0 0 .35vh #ffffff24;
+                }
+                #moai-grid .tile[data-active="true"] {
+                    box-shadow:0 0 0 1vh #63eadf,0 1vh 3vh #0008;z-index:1;
+                }
+                #moai-grid .ambient {position:absolute;inset:-12%;background-size:cover;background-position:center;filter:blur(2vh);opacity:.48}
+                #moai-grid img {position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+                #moai-grid .caption {
+                    position:absolute;bottom:0;left:0;right:0;padding:7vh 1.7vh 1.4vh;
+                    background:linear-gradient(transparent,#040c18e8 52%,#040c18);
+                }
+                #moai-grid .label {
+                    color:white;font:600 3.65vh/1.18 sans-serif;display:-webkit-box;
+                    -webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere;
+                }
+                #moai-grid .play {
+                    display:none;position:absolute;left:1.6vh;top:1.6vh;background:#63eadf;color:#071322;
+                    border-radius:50%;width:6.5vh;height:6.5vh;text-align:center;font:700 3vh/6.5vh sans-serif;
+                }
+                #moai-grid [data-active="true"] .play {display:block}
+                #moai-grid.away .tile[data-active="true"] {box-shadow:0 0 0 .5vh #7890a5}
+                #moai-grid.away .play {display:none}
+                #moai-grid .notice {grid-area:1/1/3/5;align-self:center;text-align:center;color:#c6d9eb;font-size:4.2vh}
+            `;
+            document.head.appendChild(css);
+            const part = (name, text = '') => {
+                const node = document.createElement('div');
+                node.className = name;
+                node.textContent = text;
+                return node;
+            };
+            const heading = part('heading');
+            const count = part('count');
+            heading.append(part('term', location.search ? new URLSearchParams(location.search).get('q') || 'Videos' : 'Videos'), count);
+            const tiles = part('tiles');
+            panel.append(heading, tiles);
+            document.body.appendChild(panel);
+            const entries = new Map();
+            let index = 0;
+            let target = restore;
+            let last = '';
+            let waiting = true;
+            let loadedCount = 0;
+            const paint = () => {
+                const list = [...entries.values()];
+                count.textContent = list.length ? (index + 1) + ' de ' + list.length : '';
+                const page = Math.floor(index / 8) * 8;
+                const cards = list.slice(page, page + 8);
+                // Keep the decoded thumbnails mounted while navigating the same page.
+                const signature = JSON.stringify([page, cards, !cards.length && waiting]);
+                if (signature !== last) {
+                    last = signature;
+                    tiles.replaceChildren();
+                    if (!cards.length) {
+                        tiles.appendChild(part('notice', waiting ? 'Buscando videos…'
+                            : 'Sin videos públicos disponibles. Probá otra búsqueda con la lupa.'));
+                    }
+                    cards.forEach((item, offset) => {
+                        const tile = part('tile');
+                        tile.dataset.index = String(page + offset);
+                        if (item.image) {
+                            const image = document.createElement('img');
+                            image.src = item.image;
+                            image.alt = '';
+                            const ambient = part('ambient');
+                            ambient.style.backgroundImage = 'url(' + JSON.stringify(item.image) + ')';
+                            tile.append(ambient, image);
+                        }
+                        const caption = part('caption');
+                        caption.appendChild(part('label', item.title));
+                        tile.append(caption, part('play', '▶'));
+                        tiles.append(tile);
+                    });
+                }
+                for (const tile of tiles.children) {
+                    tile.dataset.active = String(tile.dataset.index === String(index));
+                }
+            };
+            const collect = () => {
+                for (const link of document.querySelectorAll('a[href*="/video/"]')) {
+                    if (link.origin !== location.origin || !/^\/@[^/]+\/video\/\d+$/.test(link.pathname)) continue;
+                    const rect = link.getBoundingClientRect();
+                    if (rect.width < 5 || rect.height < 5) continue;
+                    const img = link.querySelector('img');
+                    const image = img && (img.currentSrc || img.src);
+                    const old = entries.get(link.pathname);
+                    if (old?.image || (!old && entries.size >= 200)) continue;
+                    const title = (img?.alt || link.title || link.textContent.trim() || link.pathname.split('/')[1]).slice(0, 100);
+                    entries.set(link.pathname, {image: image && image.startsWith('https://') ? image : '', title});
+                    if (target === link.pathname) {
+                        index = [...entries.keys()].indexOf(target);
+                        target = '';
+                    }
+                }
+                paint();
+                if (target && entries.size > loadedCount && entries.size < 200) {
+                    loadedCount = entries.size;
+                    loadMore();
+                }
+            };
+            const loadMore = () => {
+                const links = document.querySelectorAll('a[href*="/video/"]');
+                links[links.length - 1]?.scrollIntoView({block:'end'});
+            };
+            let scheduled = false;
+            new MutationObserver(records => {
+                if (scheduled || records.every(r => panel.contains(r.target))) return;
+                scheduled = true;
+                setTimeout(() => {
+                    scheduled = false;
+                    collect();
+                }, 250);
+            }).observe(document.body, {subtree:true,childList:true,attributes:true,attributeFilter:['src','href']});
+            setTimeout(() => {
+                waiting = false;
+                collect();
+            }, 9000);
+            window.moaiGrid = (key, tap) => {
+                collect();
+                if (key === 9) return;
+                target = '';
+                if (!entries.size) return key < 0 ? 'toolbar' : 'empty';
+                if (key === 0) {
+                    if (tap[0] >= 0) {
+                        const tile = document.elementFromPoint(tap[0] * innerWidth, tap[1] * innerHeight)?.closest('#moai-grid [data-index]');
+                        if (!tile) return;
+                        index = Number(tile.dataset.index);
+                        paint();
+                    }
+                    return {index, links:[...entries.keys()].map(path => location.origin + path)};
+                }
+                if ((key === -2 && index % 4 === 0) || (key === -1 && index < 4)) return 'toolbar';
+                const next = index + (Math.abs(key) === 2 ? Math.sign(key) : key * 4);
+                if (next >= entries.size) {
+                    loadMore();
+                    if (key === 1 && index < entries.size - 1) index = entries.size - 1;
+                } else index = next;
+                paint();
+                if (index >= entries.size - 4) loadMore();
+            };
         }
-        if (next) focus(next);
-        else if (!dialog && direction === -2) {
-            selected.blur();
-            focus(null);
-            return "toolbar";
-        } else if (search && !dialog && !horizontal) {
-            window.scrollBy(0, direction * innerHeight / 2);
-        }
-    };
-    if (watching && !dialog && direction === -2) return "toolbar";
-    if (dialog || !watching) {
-        if (direction !== 0 && controls.length === 0 && !dialog && !horizontal) {
-            window.scrollBy(0, direction * innerHeight / 2);
-        } else if (direction !== 0) return navigate();
-        else if (selected) selected.click();
-        else focus(controls.find(visible) || controls[0]);
-        return;
+        return window.moaiGrid(direction, tap);
     }
 
     const videos = [...document.querySelectorAll('video')];
@@ -98,7 +235,7 @@ return (() => {
     };
     const current = videos.find(v => centered(v) && !v.paused) ||
         videos.find(centered) || videos.find(v => visible(v) && !v.paused) || videos.find(visible);
-    if (!current) return;
+    if (!current) return "empty";
     if (direction === 0) {
         if (current.paused) current.play().catch(() => {});
         else current.pause();
