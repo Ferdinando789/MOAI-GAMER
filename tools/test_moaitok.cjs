@@ -4,6 +4,8 @@ const vm = require("node:vm");
 
 // Run the actual WebView script against a changing set of public links.
 const script = fs.readFileSync("source/android/app/src/main/assets/moaitok/remote.js", "utf8");
+// Match the asset limit in MoaiTokActivity.onCreate.
+assert(Buffer.byteLength(script, "utf8") <= 32 * 1024, "remote.js supera el límite de lectura de MoaiTok");
 function page(pathname, restore = "") {
     const origin = "https://www.tiktok.com";
     const nodes = new Map();

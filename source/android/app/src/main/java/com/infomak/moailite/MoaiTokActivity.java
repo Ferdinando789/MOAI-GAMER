@@ -97,7 +97,13 @@ public final class MoaiTokActivity extends Activity {
         ScreenCalibration.fullscreen(this);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         try (InputStream input = getAssets().open("moaitok/remote.js")) {
-            remoteScript = new String(AppUpdates.readLimited(input, 16384), StandardCharsets.UTF_8);
+            remoteScript = new String(AppUpdates.readLimited(input, 32 * 1024), StandardCharsets.UTF_8);
+        } catch (Exception error) {
+            Toast.makeText(this, "No se pudieron cargar los controles de MoaiTok.", Toast.LENGTH_LONG).show();
+            finish();
+            return;
+        }
+        try {
             web = new WebView(this);
         } catch (Exception error) {
             Toast.makeText(this, "MoaiTok necesita Android System WebView actualizado.", Toast.LENGTH_LONG).show();
