@@ -1,15 +1,15 @@
 {
   "schemaVersion": 1,
   "applicationId": "com.infomak.moailite.flycastnative",
-  "versionCode": 160,
-  "versionName": "0.1.160",
+  "versionCode": 161,
+  "versionName": "0.1.161",
   "minSdk": 24,
-  "sizeBytes": 26782634,
-  "sha256": "0a59be8a88211dbebf8faf277f8ffb0a30ec5cafa214bbceb218642508a74cd1",
-  "url": "https://github.com/Ferdinando789/MOAI-GAMER/releases/download/v0.1.160-arm64-test/MOAI-GAMER-v0.1.160-ARM64.apk",
+  "sizeBytes": 26783194,
+  "sha256": "ace661202952452d6b5a88a345837e9dd066ec47ef8d735af88c9f3261bad064",
+  "url": "https://github.com/Ferdinando789/MOAI-GAMER/releases/download/v0.1.161-arm64-test/MOAI-GAMER-v0.1.161-ARM64.apk",
   "notes": "Actualización de MOAI GAMER desde su propio GitHub. Requiere confirmación de Android.",
   "changes": [
-    "MoaiTok tiene su propio acceso con icono en Inicio y reemplaza la tarjeta de Dreamcast.",
-    "MoaiTok se abre desde Inicio. Dreamcast sigue disponible desde Arcade."
+    "MoaiTok muestra los videos completos y centrados, tanto en Para vos como en los resultados de búsqueda.",
+    "Al cambiar de video con las flechas, MoaiTok conserva la posición de la lista y pausa los videos de fondo."
   ]
 }
