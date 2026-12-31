@@ -259,7 +259,7 @@ public final class MoaiTokActivity extends Activity {
 
     private void control(int direction, float x, float y) {
         if (playing >= 0) {
-            if (direction == -1 || direction == 1 || direction == 2) {
+            if (direction == -1 || direction == 1) {
                 playResult(playing + Integer.signum(direction));
                 return;
             }
@@ -275,8 +275,8 @@ public final class MoaiTokActivity extends Activity {
         }
         if (direction == INITIALIZE) {
             help.setText(grid ? "Flechas  Elegir      ·      OK  Ver video      ·      Atrás  Para vos"
-                : playing >= 0 ? "↑ ↓  Videos      ·      OK  Pausa / Seguir      ·      Atrás  Resultados"
-                : "↑ ↓  Videos      ·      OK  Pausa / Seguir      ·      ←  Buscar");
+                : playing >= 0 ? "↑ ↓ Videos   ·   ← → 5 s   ·   OK Pausa / Seguir   ·   Atrás Resultados"
+                : "↑ ↓ Videos   ·   ← → 5 s   ·   OK Pausa / Seguir   ·   Menú Buscar");
         }
         String selected = results.isEmpty() ? "" : selectedPath;
         String script = "(() => { const direction = " + direction + "; const restore = "
@@ -317,7 +317,9 @@ public final class MoaiTokActivity extends Activity {
         }
         int direction;
         switch (key) {
+            case KeyEvent.KEYCODE_MEDIA_REWIND:
             case KeyEvent.KEYCODE_DPAD_LEFT: direction = -2; break;
+            case KeyEvent.KEYCODE_MEDIA_FAST_FORWARD:
             case KeyEvent.KEYCODE_DPAD_RIGHT: direction = 2; break;
             case KeyEvent.KEYCODE_DPAD_UP: direction = -1; break;
             case KeyEvent.KEYCODE_DPAD_DOWN: direction = 1; break;

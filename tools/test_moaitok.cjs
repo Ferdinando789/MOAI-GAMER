@@ -91,6 +91,11 @@ feed.key(0);
 assert(feed.video.paused);
 feed.key(0);
 assert(!feed.video.paused);
-assert.equal(feed.key(-2),"toolbar");
+feed.video.seekable = {length:1,start:()=>0,end:()=>12};
+feed.video.currentTime = 4;
+for (const [key, position] of [[2,9],[2,12],[-2,7],[-2,2],[-2,0]]) {
+    feed.key(key);
+    assert.equal(feed.video.currentTime,position);
+}
 assert.equal(page("/login").key(9),"guest");
 console.log("MoaiTok OK");
