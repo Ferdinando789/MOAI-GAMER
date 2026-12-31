@@ -1,15 +1,14 @@
 {
   "schemaVersion": 1,
   "applicationId": "com.infomak.moailite.flycastnative",
-  "versionCode": 161,
-  "versionName": "0.1.161",
+  "versionCode": 162,
+  "versionName": "0.1.162",
   "minSdk": 24,
-  "sizeBytes": 26753578,
-  "sha256": "d28f5555e2f4913ec0c41c7482aa79873a083bab8819b40c57b0ea86b0c8beb1",
-  "url": "https://github.com/Ferdinando789/MOAI-GAMER/releases/download/v0.1.161-arm32-test/MOAI-GAMER-v0.1.161-FULL.apk",
+  "sizeBytes": 26754342,
+  "sha256": "10176c15deda20a3cf39a23a8f97d14c2bf08704b600f72d55d834cbc91cadd3",
+  "url": "https://github.com/Ferdinando789/MOAI-GAMER/releases/download/v0.1.162-arm32-test/MOAI-GAMER-v0.1.162-FULL.apk",
   "notes": "Actualización de MOAI GAMER desde su propio GitHub. Requiere confirmación de Android.",
   "changes": [
-    "MoaiTok muestra los videos completos y centrados, tanto en Para vos como en los resultados de búsqueda.",
-    "Al cambiar de video con las flechas, MoaiTok conserva la posición de la lista y pausa los videos de fondo."
+    "Inicio: la tarjeta de MoaiTok ahora tiene una nota musical blanca con bordes cian y rosa sobre un fondo iluminado."
   ]
 }
