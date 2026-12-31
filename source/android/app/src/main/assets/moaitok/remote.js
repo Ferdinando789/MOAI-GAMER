@@ -250,6 +250,7 @@ return (() => {
             clearCinema();
             return;
         }
+        clearCinema();
         pickVideo()?.classList.add(cinemaClass);
     };
     const scheduleCinema = () => {

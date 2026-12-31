@@ -15,7 +15,10 @@ function page(pathname, restore = "") {
         replaceChildren() { this.children = []; },
         contains() { return false; }
     });
+    let scheduled;
+    let cinema = false;
     const video = {
+        classList: { add() { cinema = true; }, remove() { cinema = false; } },
         paused: false,
         getBoundingClientRect: () => ({width:500,height:400,left:0,right:500,top:0,bottom:400}),
         pause() { this.paused = true; },
@@ -26,14 +29,14 @@ function page(pathname, restore = "") {
         getElementById: id => nodes.get(id),
         querySelectorAll(selector) {
             if (selector.startsWith("a[")) return links;
-            if (selector === "video") return [video];
+            if (selector === "video" || (selector === "video.moai-cinema" && cinema)) return [video];
             return [];
         },
         elementFromPoint: () => ({closest: () => ({dataset:{index:"2"}})})
     };
     const context = vm.createContext({
         document, location:{origin,pathname}, window:{}, innerWidth:800, innerHeight:450, clearTimeout() {},
-        MutationObserver:class { observe() {} }, setTimeout() {}
+        MutationObserver:class { observe() {} }, setTimeout(fn) { scheduled = fn; }
     });
     function key(direction, tap = [-1,-1]) {
         context.direction = direction;
@@ -48,7 +51,7 @@ function page(pathname, restore = "") {
             querySelector:() => null, scrollIntoView() {}
         });
     }
-    return {key,add,links,video,grid: () => nodes.get("moai-grid")};
+    return {key,add,links,video,flush: () => scheduled?.(), isCinema: () => cinema, grid: () => nodes.get("moai-grid")};
 }
 
 const grid = page("/search/video");
@@ -87,6 +90,8 @@ restored.key(9);
 assert.equal(restored.key(0).index,9);
 const feed = page("/foryou");
 feed.key(9);
+feed.flush();
+assert(feed.isCinema());
 feed.key(0);
 assert(feed.video.paused);
 feed.key(0);
