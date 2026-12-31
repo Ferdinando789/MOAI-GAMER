@@ -62,5 +62,9 @@
   "0.1.160": [
     "MoaiTok tiene su propio acceso con icono en Inicio y reemplaza la tarjeta de Dreamcast.",
     "MoaiTok se abre desde Inicio. Dreamcast sigue disponible desde Arcade."
+  ],
+  "0.1.161": [
+    "MoaiTok muestra los videos completos y centrados, tanto en Para vos como en los resultados de búsqueda.",
+    "Al cambiar de video con las flechas, MoaiTok conserva la posición de la lista y pausa los videos de fondo."
   ]
 }

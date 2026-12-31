@@ -22,7 +22,15 @@ return (() => {
         style.id = 'moai-remote-style';
         style.textContent = [
             '#moai-grid *{box-sizing:border-box}',
-            'video.moai-cinema{position:fixed!important;inset:0!important;width:100vw!important;',
+            // TikTok's layout containment anchors fixed video to a clipped card.
+            // Keep the original media element and its audio clock in place.
+            'body.moai-stage *{visibility:hidden!important}',
+            '.moai-parent{contain:none!important;transform:none!important;',
+            // Preserve scrollTop so the feed keeps the selected clip playing.
+            'will-change:auto!important;content-visibility:visible!important}',
+            // The feed overrides size and offsets with its own !important rules.
+            'html body.moai-stage .moai-parent video.moai-cinema{position:fixed!important;inset:0!important;width:100vw!important;',
+            'visibility:visible!important;object-position:center!important;',
             'height:100vh!important;max-width:none!important;max-height:none!important;',
             'object-fit:contain!important;transform:none!important;background:#050911;z-index:2147483645!important;}',
             '[data-moai-interests]{display:none!important}'
@@ -231,6 +239,10 @@ return (() => {
 
     const cinemaClass = 'moai-cinema';
     const clearCinema = () => {
+        document.body.classList?.remove('moai-stage');
+        for (const parent of document.querySelectorAll('.moai-parent')) {
+            parent.classList.remove('moai-parent');
+        }
         for (const video of document.querySelectorAll('video.' + cinemaClass)) {
             video.classList.remove(cinemaClass);
         }
@@ -251,7 +263,16 @@ return (() => {
             return;
         }
         clearCinema();
-        pickVideo()?.classList.add(cinemaClass);
+        const active = pickVideo();
+        if (!active) return;
+        for (let node = active.parentElement; node && node !== document.body; node = node.parentElement) {
+            node.classList.add('moai-parent');
+        }
+        active.classList.add(cinemaClass);
+        document.body.classList?.add('moai-stage');
+        for (const video of document.querySelectorAll('video')) {
+            if (video !== active && !video.paused) video.pause();
+        }
     };
     const scheduleCinema = () => {
         clearTimeout(window.moaiCinemaTimer);

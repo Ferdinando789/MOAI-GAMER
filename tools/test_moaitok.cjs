@@ -4,6 +4,8 @@ const vm = require("node:vm");
 
 // Run the actual WebView script against a changing set of public links.
 const script = fs.readFileSync("source/android/app/src/main/assets/moaitok/remote.js", "utf8");
+// Match the asset limit in MoaiTokActivity.onCreate.
+assert(Buffer.byteLength(script, "utf8") <= 32 * 1024, "remote.js supera el límite de lectura de MoaiTok");
 function page(pathname, restore = "") {
     const origin = "https://www.tiktok.com";
     const nodes = new Map();
@@ -18,6 +20,7 @@ function page(pathname, restore = "") {
     let scheduled;
     let cinema = false;
     const video = {
+        parentElement: {classList: {add() { this.active = true; }, remove() { this.active = false; }}},
         classList: { add() { cinema = true; }, remove() { cinema = false; } },
         paused: false,
         getBoundingClientRect: () => ({width:500,height:400,left:0,right:500,top:0,bottom:400}),
@@ -29,13 +32,15 @@ function page(pathname, restore = "") {
         getElementById: id => nodes.get(id),
         querySelectorAll(selector) {
             if (selector.startsWith("a[")) return links;
+            if (selector === ".moai-parent" && video.parentElement.classList.active) return [video.parentElement];
             if (selector === "video" || (selector === "video.moai-cinema" && cinema)) return [video];
             return [];
         },
         elementFromPoint: () => ({closest: () => ({dataset:{index:"2"}})})
     };
     const context = vm.createContext({
-        document, location:{origin,pathname}, window:{}, innerWidth:800, innerHeight:450, clearTimeout() {},
+        document, location:{origin,pathname}, window:{scrollBy() {}}, innerWidth:800, innerHeight:450, clearTimeout() {},
+        getComputedStyle: () => ({overflowY:"visible"}),
         MutationObserver:class { observe() {} }, setTimeout(fn) { scheduled = fn; }
     });
     function key(direction, tap = [-1,-1]) {
@@ -92,6 +97,10 @@ const feed = page("/foryou");
 feed.key(9);
 feed.flush();
 assert(feed.isCinema());
+assert(feed.video.parentElement.classList.active);
+feed.key(1);
+assert(!feed.video.parentElement.classList.active);
+feed.flush();
 feed.key(0);
 assert(feed.video.paused);
 feed.key(0);
