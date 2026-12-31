@@ -22,7 +22,7 @@ function page(pathname, restore = "") {
         play() { this.paused = false; return Promise.resolve(); }
     };
     const document = {
-        createElement, head:createElement(), body:createElement(),
+        createElement, addEventListener() {}, head:createElement(), body:createElement(),
         getElementById: id => nodes.get(id),
         querySelectorAll(selector) {
             if (selector.startsWith("a[")) return links;
@@ -32,7 +32,7 @@ function page(pathname, restore = "") {
         elementFromPoint: () => ({closest: () => ({dataset:{index:"2"}})})
     };
     const context = vm.createContext({
-        document, location:{origin,pathname}, window:{}, innerWidth:800, innerHeight:450,
+        document, location:{origin,pathname}, window:{}, innerWidth:800, innerHeight:450, clearTimeout() {},
         MutationObserver:class { observe() {} }, setTimeout() {}
     });
     function key(direction, tap = [-1,-1]) {

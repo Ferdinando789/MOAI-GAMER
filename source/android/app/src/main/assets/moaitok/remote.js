@@ -22,6 +22,9 @@ return (() => {
         style.id = 'moai-remote-style';
         style.textContent = [
             '#moai-grid *{box-sizing:border-box}',
+            'video.moai-cinema{position:fixed!important;inset:0!important;width:100vw!important;',
+            'height:100vh!important;max-width:none!important;max-height:none!important;',
+            'object-fit:contain!important;transform:none!important;background:#050911;z-index:2147483645!important;}',
             '[data-moai-interests]{display:none!important}'
         ].join('');
         document.head.appendChild(style);
@@ -226,15 +229,50 @@ return (() => {
         return window.moaiGrid(direction, tap);
     }
 
-    const videos = [...document.querySelectorAll('video')];
-    const centered = video => {
-        const rect = video.getBoundingClientRect();
-        return visible(video) && rect.top < innerHeight / 2 && rect.bottom > innerHeight / 2;
+    const cinemaClass = 'moai-cinema';
+    const clearCinema = () => {
+        for (const video of document.querySelectorAll('video.' + cinemaClass)) {
+            video.classList.remove(cinemaClass);
+        }
     };
-    const current = videos.find(v => centered(v) && !v.paused) ||
-        videos.find(centered) || videos.find(v => visible(v) && !v.paused) || videos.find(visible);
-    if (!current) return direction === 9 ? undefined : "empty";
-    if (direction === 9) return;
+    const pickVideo = () => {
+        const videos = [...document.querySelectorAll('video')];
+        const centered = video => {
+            const rect = video.getBoundingClientRect();
+            return visible(video) && rect.top < innerHeight / 2 && rect.bottom > innerHeight / 2;
+        };
+        return videos.find(v => centered(v) && !v.paused) ||
+            videos.find(centered) || videos.find(v => visible(v) && !v.paused) || videos.find(visible);
+    };
+    const updateCinema = () => {
+        if (location.pathname.startsWith('/search') || /^\/(login|signup)(\/|$)/.test(location.pathname)
+                || [...document.querySelectorAll('[aria-modal="true"],dialog[open],[role="dialog"]')].some(visible)) {
+            clearCinema();
+            return;
+        }
+        pickVideo()?.classList.add(cinemaClass);
+    };
+    const scheduleCinema = () => {
+        clearTimeout(window.moaiCinemaTimer);
+        window.moaiCinemaTimer = setTimeout(updateCinema, 650);
+    };
+    if (direction === 9) {
+        scheduleCinema();
+        if (!window.moaiCinemaWatching) {
+            window.moaiCinemaWatching = true;
+            document.addEventListener('playing', scheduleCinema, true);
+            document.addEventListener('focusin', scheduleCinema, true);
+        }
+        return;
+    }
+    if (Math.abs(direction) === 1) clearCinema();
+    const videos = [...document.querySelectorAll('video')];
+    const current = pickVideo();
+    if (!current) {
+        scheduleCinema();
+        return "empty";
+    }
+    scheduleCinema();
     if (direction === 0) {
         if (current.paused) {
             current.play().catch(() => {});
