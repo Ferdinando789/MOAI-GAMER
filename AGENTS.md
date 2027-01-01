@@ -149,4 +149,4 @@ La tarjeta de Inicio abre MoaiTokActivity.kt del paquete de la app. El reproduct
 
 ## TV internacional desde la 0.1.165
 
-Moai Internacional agrupa moai_daddylive y moai_int bajo la preferencia original moai_daddylive. Conservá los prefijos individuales al resolver, ocultar y guardar favoritos. SourceManager usa PluginManager por fuente y valida el DEX contra el SHA-256 del manifiesto. InternationalCatalog completa los países y categorías del plugin moai_int 1.0.0 por ID y versión con el manifiesto oficial. No empaquetes listas ni DEX. Probá InternationalCatalogTest, la carga parcial, el control de adultos y la actualización conjunta en Fuentes de canales.
+Moai Internacional usa exclusivamente moai_int. Reservá moai_daddylive para la compatibilidad con la preferencia anterior y las copias de seguridad. Conservá los ID moai_int: para reproducción, favoritos y filtros. SourceManager usa PluginManager con verificación SHA-256. InternationalCatalog completa país y categoría por ID y versión con el manifiesto oficial. No empaquetes listas ni DEX. Probá InternationalCatalogTest, la carga parcial, el control de adultos y la actualización desde Fuentes de canales.

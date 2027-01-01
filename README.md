@@ -17,9 +17,9 @@ Al abrir MOAI GAMER aparece el moái navideño centrado con nieve y destellos. L
 
 ## Moai Internacional
 
-Desde la 0.1.165, **Moai Internacional** agrupa dos catálogos de Darío: el que ya usabas y [moai_int](https://github.com/dariomadeira/moai_int). En **TV en vivo → Países → Australia** podés elegir Noticias o Deportes. Cada fuente conserva sus identificadores. Dos emisiones con el mismo nombre pueden venir de proveedores distintos.
+Desde la 0.1.165, **Moai Internacional** usa exclusivamente [moai_int](https://github.com/dariomadeira/moai_int) de Darío. En **TV en vivo → Países → Australia** elegí Noticias o Deportes. Para renovar la lista, usá **Configuración → Fuentes de canales → Actualizar Moai Internacional**.
 
-En **Configuración → Fuentes de canales**, el interruptor y **Actualizar Moai Internacional** se aplican a los dos catálogos. Si uno falla, podés seguir viendo el otro. La lista de canales depende del catálogo publicado y de tus filtros.
+La actualización respeta el interruptor de la fuente. Los favoritos de la fuente retirada no se reasignan por nombre. Si encontrás de nuevo un canal que te gusta, agregalo desde su ficha.
 
 ## MoaiTok
 

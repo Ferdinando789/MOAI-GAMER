@@ -18,23 +18,22 @@ public class InternationalCatalogTest {
         return new PluginChannel(id, "News24", "", "General", "");
     }
 
-    @Test public void sharedSwitchPreservesIdsAndFilters() {
+    @Test public void onlyDarioInternationalRemainsAndUsesPreviousSwitch() {
         Context context = RuntimeEnvironment.getApplication();
-        PluginChannel old = SourceChannels.wrap(SourceChannels.INTERNATIONAL, channel("42"));
-        PluginChannel extra = SourceChannels.wrap(SourceChannels.EXTRA, channel("42"));
-        assertEquals("moai_daddylive:42", old.getId());
-        assertEquals("moai_int:42", extra.getId());
-        assertEquals(SourceChannels.INTERNATIONAL_NAME, SourceChannels.label(extra.getId()));
-        assertEquals("42", SourceChannels.localId(extra.getId()));
-        List<PluginChannel> both = Arrays.asList(old, extra);
-        assertEquals(2, AppOptions.visible(context, both).size());
+        PluginChannel old = SourceChannels.wrap("moai_daddylive",channel("42"));
+        PluginChannel current = SourceChannels.wrap(SourceChannels.INTERNATIONAL,channel("42"));
+        assertEquals("moai_int:42", current.getId());
+        assertEquals("42", SourceChannels.localId(current.getId()));
+        assertEquals(SourceChannels.INTERNATIONAL_NAME, SourceChannels.label(current.getId()));
+        List<PluginChannel> both = Arrays.asList(old, current);
+        assertEquals(Collections.singletonList(current),AppOptions.visible(context,both));
+        assertFalse(AppOptions.allowed(context,old));
         AppOptions.prefs(context).edit().putBoolean("moai_daddylive",false).apply();
-        assertFalse(AppOptions.enabled(context, SourceChannels.EXTRA));
-        assertFalse(AppOptions.allowed(context, extra));
-        assertTrue(AppOptions.visible(context, both).isEmpty());
-        AppOptions.prefs(context).edit().putBoolean("moai_daddylive",true)
+        assertFalse(AppOptions.enabled(context,SourceChannels.INTERNATIONAL));
+        assertTrue(AppOptions.visible(context,both).isEmpty());
+        AppOptions.prefs(context).edit().putBoolean(AppOptions.optionKey(SourceChannels.INTERNATIONAL),true)
                 .putStringSet("hidden_channels",Collections.singleton(old.getId())).apply();
-        assertEquals(Collections.singletonList(extra),AppOptions.visible(context, both));
+        assertEquals(Collections.singletonList(current),AppOptions.visible(context,both));
     }
 
     @Test public void australiaUsesMetadataByIdNotPosition() throws Exception {

@@ -145,7 +145,7 @@ jobs:
           if grep -F 'DaddyLive' "$labels/ToolsActivity.java" "$labels/MoaiPluginDiagnostics.java" "$labels/SourceManager.java"; then exit 1; fi
           test -f "$java/MoaiDarioPluginUpdates.java"
           grep -q 'moaiplug_ar' "$java/MoaiDarioPluginUpdates.java"
-          grep -q 'moaiplug_daddylive' "$java/MoaiDarioPluginUpdates.java"
+          if grep -Fq "daddylive" "$java/SourceManager.java" "$java/MoaiDarioPluginUpdates.java" "$java/ToolsActivity.java"; then exit 1; fi
           grep -q 'manager().refresh(source)' "$java/ToolsActivity.java"
           grep -q 'updateAndLoad()' "$java/MainActivity.java"
           ! grep -q 'MoaiMoviesActivity' "$java/HeaderLayout.java"

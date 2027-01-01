@@ -6,15 +6,10 @@ import com.infomak.moai.contract.PluginChannel;
 public final class SourceChannels {
     public static final String INTERNATIONAL_NAME = "Moai Internacional";
 
-    static final String INTERNATIONAL = "moai_daddylive";
-    static final String EXTRA = "moai_int";
+    static final String INTERNATIONAL = "moai_int";
 
-    // Keep the historical switch and backup key for both international catalogs.
-    static String optionKey(String source) {
-        return EXTRA.equals(source) ? INTERNATIONAL : source;
-    }
     static boolean isInternational(String source) {
-        return INTERNATIONAL.equals(optionKey(source));
+        return INTERNATIONAL.equals(source);
     }
 
     private SourceChannels() {}

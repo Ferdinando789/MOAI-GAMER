@@ -33,9 +33,7 @@ public final class MoaiDarioPluginUpdates {
     public static String officialManifestUrl(String id) {
         if("moai_ar".equals(id))
             return "https://raw.githubusercontent.com/dariomadeira/moaiplug_ar/refs/heads/main/manifest.json";
-        if("moai_daddylive".equals(id))
-            return "https://raw.githubusercontent.com/dariomadeira/moaiplug_daddylive/refs/heads/main/manifest.json";
-        if(SourceChannels.EXTRA.equals(id))
+        if(SourceChannels.INTERNATIONAL.equals(id))
             return "https://raw.githubusercontent.com/dariomadeira/moai_int/main/manifest.json";
         throw new IllegalArgumentException("Fuente de TV desconocida");
     }

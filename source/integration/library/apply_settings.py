@@ -127,7 +127,7 @@ public final class MoaiPluginDiagnostics {
   String h=prefs(c).getString(KEY,"");
   return "MOAI GAMER · Diagnóstico de plugins\n"+now()+"\n"+network(c)
    +"\n\nMOAI Argentina: "+(AppOptions.enabled(c,"moai_ar")?"habilitado":"deshabilitado")
-   +"\n"+SourceChannels.INTERNATIONAL_NAME+": "+(AppOptions.enabled(c,"moai_daddylive")?"habilitado":"deshabilitado")
+   +"\n"+SourceChannels.INTERNATIONAL_NAME+": "+(AppOptions.enabled(c,SourceChannels.INTERNATIONAL)?"habilitado":"deshabilitado")
    +"\nEstado de carga observado; no es un test de disponibilidad global."
    +"\nNo se guardan rutas URL, parámetros, cookies, tokens ni credenciales."
    +"\nIP del servidor y protocolo de conexión real: no expuestos por Media3."

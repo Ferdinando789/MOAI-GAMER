@@ -14,7 +14,7 @@ final class InternationalCatalog {
     private InternationalCatalog() {}
 
     static List<PluginChannel> withMetadata(Context context, PluginManifest plugin) throws Exception {
-        if (!SourceChannels.EXTRA.equals(plugin.getId())) throw new IOException("Fuente internacional inválida");
+        if (!SourceChannels.INTERNATIONAL.equals(plugin.getId())) throw new IOException("Fuente internacional inválida");
         List<PluginChannel> channels = plugin.getCanales();
         boolean complete = true;
         for (PluginChannel channel : channels) {
@@ -28,13 +28,13 @@ final class InternationalCatalog {
         AtomicFile cache = new AtomicFile(new File(context.getCacheDir(), "moai_int-catalog.json"));
         if (cache.getBaseFile().isFile()) {
             try (InputStream input = cache.openRead()) {
-                return merge(plugin, MoaiDarioPluginUpdates.readManifest(SourceChannels.EXTRA, input));
+                return merge(plugin, MoaiDarioPluginUpdates.readManifest(SourceChannels.INTERNATIONAL, input));
             } catch (Exception invalidCache) {
                 // Mismatched or damaged metadata must never be paired with a new plugin.
                 cache.delete();
             }
         }
-        JSONObject manifest = MoaiDarioPluginUpdates.officialManifest(SourceChannels.EXTRA);
+        JSONObject manifest = MoaiDarioPluginUpdates.officialManifest(SourceChannels.INTERNATIONAL);
         List<PluginChannel> result = merge(plugin, manifest);
         FileOutputStream out = null;
         try {
@@ -48,7 +48,7 @@ final class InternationalCatalog {
     }
 
     static List<PluginChannel> merge(PluginManifest plugin, JSONObject metadata) throws Exception {
-        if (!SourceChannels.EXTRA.equals(metadata.getString("id"))
+        if (!SourceChannels.INTERNATIONAL.equals(metadata.getString("id"))
                 || !plugin.getVersion().equals(metadata.getString("version"))
                 || !plugin.getClase().equals(metadata.getString("clase"))) {
             throw new IOException("El catálogo internacional corresponde a otra versión");
