@@ -1,15 +1,15 @@
 {
   "schemaVersion": 1,
   "applicationId": "com.infomak.moailite.flycastnative",
-  "versionCode": 163,
-  "versionName": "0.1.163",
+  "versionCode": 164,
+  "versionName": "0.1.164",
   "minSdk": 24,
-  "sizeBytes": 27007986,
-  "sha256": "0641d1f96171e274e92033c703bbd7abd1ab794178757b962446795ef2587fff",
-  "url": "https://github.com/Ferdinando789/MOAI-GAMER/releases/download/v0.1.163-arm32-test/MOAI-GAMER-v0.1.163-FULL.apk",
+  "sizeBytes": 27008074,
+  "sha256": "a7336cdd937f8c0da94fc72364f7559803fa7265302397e8735d6e8446b58344",
+  "url": "https://github.com/Ferdinando789/MOAI-GAMER/releases/download/v0.1.164-arm32-test/MOAI-GAMER-v0.1.164-FULL.apk",
   "notes": "Actualización de MOAI GAMER desde su propio GitHub. Requiere confirmación de Android.",
   "changes": [
-    "MoaiTok incorpora el reproductor de OpenTikTok TV. Desde Inicio podés buscar videos con la flecha izquierda y abrir el menú con Atrás.",
-    "Cuando MoaiTok detecta el deslizador del rompecabezas, aparece la mira. Tocá OK para agarrarlo, movelo con las flechas y tocá OK para soltarlo. También podés activar la mira con Atrás y OK."
+    "TV: los canales internacionales ahora muestran Moai Internacional como fuente en la grilla y la guía.",
+    "Configuración: buscá Moai Internacional en Fuentes de canales y en el diagnóstico de plugins. Se conservan tus favoritos y preferencias."
   ]
 }
