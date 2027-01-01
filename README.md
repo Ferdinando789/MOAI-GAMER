@@ -15,6 +15,12 @@ Requiere Android 7 o superior. Elegí según las aplicaciones que admite Android
 
 Al abrir MOAI GAMER aparece el moái navideño centrado con nieve y destellos. La intro dura tres segundos y da paso a Inicio. Podés saltarla con **OK**. El mismo moái aparece en el ícono del menú de Android TV.
 
+## MoaiTok
+
+Abrí **MoaiTok** desde Inicio. Usá **↑ ↓** para cambiar de video y **OK** para pausar o seguir. Con **←** abrís la lupa durante la reproducción. **Atrás** abre la barra con **Rompecabezas** seleccionado. Si aparece la mira sobre el deslizador, tocá **OK**, mové la pieza con las flechas y volvé a tocar **OK** para soltarla. Si la mira no aparece, usá **Atrás → OK** y ubicala con la cruceta.
+
+El reproductor de [OpenTikTok](https://github.com/y4z1c1/opentiktok) está integrado en la app. Requiere Android System WebView actualizado. El historial de navegación y la sesión pertenecen a MOAI GAMER.
+
 ## MOAI Kids
 
 La v0.1.134 agregó 90 minutos a las opciones de 15, 30 y 60 minutos.

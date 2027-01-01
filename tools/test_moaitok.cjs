@@ -1,122 +1,106 @@
-const assert = require("node:assert/strict");
-const fs = require("node:fs");
-const vm = require("node:vm");
+// Run with node tools/test_moaitok.cjs from the repository root.
+const assert = require('node:assert/strict');
+const vm = require('node:vm');
+const source = require('node:fs').readFileSync('source/android/app/src/main/assets/moaitok/control.js','utf8');
 
-// Run the actual WebView script against a changing set of public links.
-const script = fs.readFileSync("source/android/app/src/main/assets/moaitok/remote.js", "utf8");
-// Match the asset limit in MoaiTokActivity.onCreate.
-assert(Buffer.byteLength(script, "utf8") <= 32 * 1024, "remote.js supera el límite de lectura de MoaiTok");
-function page(pathname, restore = "") {
-    const origin = "https://www.tiktok.com";
-    const nodes = new Map();
-    const links = [];
-    const createElement = () => ({
-        style: {}, dataset: {}, children: [],
-        append(...items) { this.children.push(...items); },
-        appendChild(item) { nodes.set(item.id, item); },
-        replaceChildren() { this.children = []; },
-        contains() { return false; }
-    });
-    let scheduled;
-    let cinema = false;
-    const video = {
-        parentElement: {classList: {add() { this.active = true; }, remove() { this.active = false; }}},
-        classList: { add() { cinema = true; }, remove() { cinema = false; } },
-        paused: false,
-        getBoundingClientRect: () => ({width:500,height:400,left:0,right:500,top:0,bottom:400}),
-        pause() { this.paused = true; },
-        play() { this.paused = false; return Promise.resolve(); }
+function page(pathname, extras = {}) {
+  const listeners = {};
+  const storage = new Map();
+  const links = [];
+  const video = {
+    currentTime: 18, duration: 40, paused: true,
+    seekable: {length:1, start:()=>2, end:()=>40}
+  };
+  function element() {
+    return {
+      children: [], style: {}, classList:{toggle(_,on){this.active = on;}},
+      append(...nodes) { this.children.push(...nodes); },
+      replaceChildren() { this.children = []; },
+      get firstChild() { return this.children[0]; }
     };
-    const document = {
-        createElement, addEventListener() {}, head:createElement(), body:createElement(),
-        getElementById: id => nodes.get(id),
-        querySelectorAll(selector) {
-            if (selector.startsWith("a[")) return links;
-            if (selector === ".moai-parent" && video.parentElement.classList.active) return [video.parentElement];
-            if (selector === "video" || (selector === "video.moai-cinema" && cinema)) return [video];
-            return [];
-        },
-        elementFromPoint: () => ({closest: () => ({dataset:{index:"2"}})})
-    };
-    const context = vm.createContext({
-        document, location:{origin,pathname}, window:{scrollBy() {}}, innerWidth:800, innerHeight:450, clearTimeout() {},
-        getComputedStyle: () => ({overflowY:"visible"}),
-        MutationObserver:class { observe() {} }, setTimeout(fn) { scheduled = fn; }
-    });
-    function key(direction, tap = [-1,-1]) {
-        context.direction = direction;
-        context.restore = restore;
-        context.tap = tap;
-        return vm.runInContext("(() => {" + script + "})()",context);
-    }
-    function add(id, host = origin) {
-        links.push({
-            origin:host, pathname:"/@persona/video/" + id, textContent:"Video " + id,
-            getBoundingClientRect:video.getBoundingClientRect,
-            querySelector:() => null, scrollIntoView() {}
-        });
-    }
-    return {key,add,links,video,flush: () => scheduled?.(), isCinema: () => cinema, grid: () => nodes.get("moai-grid")};
+  }
+  const location = {origin:'https://www.tiktok.com', pathname, search:'?q=ponzio',
+    assign(path) { this.selected = path; }};
+  const body = element();
+  const context = {
+    document: {body, documentElement:{scrollHeight:1000}, readyState:'complete', createElement:element, addEventListener(){},
+      querySelectorAll(selector){return selector.startsWith('a[') ? links : [];},
+      getElementById(){return null;}},
+    sessionStorage: {setItem:(k,v)=>storage.set(k,v),getItem:k=>storage.get(k)},
+    location, URLSearchParams, addEventListener(key,fn){listeners[key] = fn;},
+    setInterval(fn){context.poll = fn;}, clearInterval(){}, setTimeout(){},clearTimeout(){},scrollTo(){},
+    falconTv:{player:()=>video, popup:()=>null},
+    ...extras
+  };
+  context.window = context.top = context;
+  vm.runInNewContext(source,context);
+  function press(key) {
+    let consumed = false;
+    listeners.keydown({key,preventDefault(){ consumed = true; },stopImmediatePropagation(){}});
+    return consumed;
+  }
+  return {context,video,press,links,body,location};
 }
+const messages = [];
+let checkSlider;
+const tv = page('/foryou', {
+  falconApp: {postMessage: value => messages.push(value)},
+  innerWidth: 1920, innerHeight: 1080,
+  MutationObserver: class { observe() {} },
+  setTimeout(callback) { checkSlider = callback; return 1; }
+});
+let left = 200;
+const slider = {
+  getBoundingClientRect: () => ({left, top: 500, width: 80, height: 80}),
+  contains: element => element === slider
+};
+tv.context.document.querySelector = () => slider;
+tv.context.document.elementFromPoint = () => slider;
+checkSlider();
+left += 40;
+checkSlider();
+tv.context.document.querySelector = () => null;
+checkSlider();
+assert.deepEqual(messages, ['slider:1250,5000', 'sliderGone']);
+assert(tv.press('ArrowLeft'));
+assert.equal(messages.at(-1), 'toolbar');
 
-const grid = page("/search/video");
-grid.key(9);
-assert.equal(grid.key(0),"empty");
-for (let id = 0; id < 13; id++) grid.add(id);
-grid.add(1);
-grid.add(99,"https://example.org");
-grid.add("invalid");
-assert.equal(grid.key(-2),"toolbar");
-grid.key(2);
-grid.key(1);
-const tiles = grid.grid().children[1];
-const original = tiles.children[1];
-grid.key(-2);
-assert.equal(tiles.children[1],original);
-assert.equal(tiles.children[4].dataset.active,"true");
-assert.equal(tiles.children.filter(tile => tile.dataset.active === "true").length,1);
-grid.key(2);
-grid.key(1);
-const selection = grid.key(0);
-assert.equal(selection.index,9);
-assert.equal(selection.links.length,13);
-assert.equal(selection.links[9],"https://www.tiktok.com/@persona/video/9");
-grid.links.reverse();
-assert.equal(grid.key(0).index,9);
-grid.key(-1);
-grid.key(-2);
-assert.equal(grid.key(0).index,4);
-assert.equal(grid.key(0,[0.6,0.2]).index,2);
-assert.equal(grid.key(3),"feed");
-
-const restored = page("/search/video","/@persona/video/9");
-for (let id = 0; id < 12; id++) restored.add(id);
-restored.key(9);
-assert.equal(restored.key(0).index,9);
-const feed = page("/foryou");
-feed.key(9);
-feed.flush();
-assert(feed.isCinema());
-assert(feed.video.parentElement.classList.active);
-feed.key(1);
-assert(!feed.video.parentElement.classList.active);
-feed.flush();
-feed.key(0);
+const feed = page('/foryou');
+assert(feed.press('ArrowRight'));
+assert.equal(feed.video.currentTime,28);
+assert(feed.press('ArrowLeft'));
+assert.equal(feed.video.currentTime,18);
 assert(feed.video.paused);
-feed.key(0);
-assert(!feed.video.paused);
-feed.video.duration = 25;
-feed.video.currentTime = 8;
-feed.video.seekable = { length: 1, start: () => 0, end: () => 25 };
-assert.equal(feed.key(-2), "rewind");
-assert.equal(feed.video.currentTime, 0);
-assert.equal(feed.key(2), "forward");
-assert.equal(feed.video.currentTime, 10);
-feed.video.currentTime = 23;
-assert.equal(feed.key(2), "forward");
-assert.equal(feed.video.currentTime, 25);
+feed.video.currentTime = 5;
+feed.press('ArrowLeft');
+assert.equal(feed.video.currentTime,2);
+feed.video.currentTime = 37;
+feed.press('ArrowRight');
+assert.equal(feed.video.currentTime,40);
 feed.video.duration = Infinity;
-assert.equal(feed.key(2), "not-seekable");
-assert.equal(feed.key(3), "toolbar");
-assert.equal(page("/login").key(9),"guest");
-console.log("MoaiTok OK");
+feed.press('ArrowLeft');
+assert.equal(feed.video.currentTime,40);
+feed.context.falconTv.player = () => null;
+assert(!feed.press('ArrowRight'));
+assert(!feed.press('ArrowDown'));
+
+const grid = page('/search/video');
+const section = grid.body.firstChild;
+grid.context.falconTv.popup = () => ({});
+grid.context.poll();
+assert(section.hidden);
+assert(!grid.press('ArrowDown'));
+grid.context.falconTv.popup = () => null;
+for (let n = 0; n < 10; ++n) {
+  grid.links.push({origin:grid.location.origin,pathname:'/@persona/video/'+n,querySelector:()=>null});
+}
+grid.links.push({...grid.links[0],origin:'https://example.org',pathname:'/@persona/video/11'});
+grid.context.poll();
+assert(!section.hidden);
+grid.press('ArrowDown');
+grid.press('ArrowDown');
+grid.press('ArrowRight');
+grid.press('ArrowRight');
+grid.press('Enter');
+assert.equal(grid.location.selected,'/@persona/video/9');
+console.log('Controles y grilla OK');

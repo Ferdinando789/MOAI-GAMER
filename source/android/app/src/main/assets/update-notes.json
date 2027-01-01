@@ -69,5 +69,9 @@
   ],
   "0.1.162": [
     "Inicio: la tarjeta de MoaiTok ahora tiene una nota musical blanca con bordes cian y rosa sobre un fondo iluminado."
+  ],
+  "0.1.163": [
+    "MoaiTok incorpora el reproductor de OpenTikTok TV. Desde Inicio podés buscar videos con la flecha izquierda y abrir el menú con Atrás.",
+    "Cuando MoaiTok detecta el deslizador del rompecabezas, aparece la mira. Tocá OK para agarrarlo, movelo con las flechas y tocá OK para soltarlo. También podés activar la mira con Atrás y OK."
   ]
 }
