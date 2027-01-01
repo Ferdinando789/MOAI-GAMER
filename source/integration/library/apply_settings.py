@@ -95,7 +95,7 @@ public final class MoaiPluginDiagnostics {
  private static String source(String id){
   if(id==null)return "TV en vivo";
   String s=SourceChannels.source(id);
-  return "moai_ar".equals(s)?"MOAI Argentina":"moai_daddylive".equals(s)?"DaddyLive":"TV en vivo";
+  return "moai_ar".equals(s)?"MOAI Argentina":"moai_daddylive".equals(s)?SourceChannels.INTERNATIONAL_NAME:"TV en vivo";
  }
  private static synchronized void append(Context c,String entry){
   try{
@@ -127,7 +127,7 @@ public final class MoaiPluginDiagnostics {
   String h=prefs(c).getString(KEY,"");
   return "MOAI GAMER · Diagnóstico de plugins\n"+now()+"\n"+network(c)
    +"\n\nMOAI Argentina: "+(AppOptions.enabled(c,"moai_ar")?"habilitado":"deshabilitado")
-   +"\nDaddyLive: "+(AppOptions.enabled(c,"moai_daddylive")?"habilitado":"deshabilitado")
+   +"\n"+SourceChannels.INTERNATIONAL_NAME+": "+(AppOptions.enabled(c,"moai_daddylive")?"habilitado":"deshabilitado")
    +"\nEstado de carga observado; no es un test de disponibilidad global."
    +"\nNo se guardan rutas URL, parámetros, cookies, tokens ni credenciales."
    +"\nIP del servidor y protocolo de conexión real: no expuestos por Media3."

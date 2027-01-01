@@ -4,6 +4,8 @@ import com.infomak.moai.contract.PluginChannel;
 
 /** Keeps plugin-local IDs separate and normalizes non-country source groups. */
 public final class SourceChannels {
+    public static final String INTERNATIONAL_NAME = "Moai Internacional";
+
     private SourceChannels() {}
     public static PluginChannel wrap(String source, PluginChannel c) {
         String country = c.getPais();
@@ -59,7 +61,7 @@ public final class SourceChannels {
     /** User-facing origin of a channel; never guess DaddyLive from its title. */
     public static String label(String id) {
         String origin = source(id);
-        if ("moai_daddylive".equals(origin)) return "DaddyLive";
+        if ("moai_daddylive".equals(origin)) return INTERNATIONAL_NAME;
         if ("moai_ar".equals(origin)) return "Moai Argentina";
         return origin.isEmpty() ? "Otra fuente" : origin.replace('_', ' ');
     }
