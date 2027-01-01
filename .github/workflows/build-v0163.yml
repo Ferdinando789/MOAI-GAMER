@@ -278,7 +278,7 @@ jobs:
           grep -Fx "sdkVersion:'24'" /tmp/badging
           unzip -Z1 "$apk" > /tmp/apk-files
           for script in control lean tv; do
-            unzip -p "$apk" "assets/moaitok/$script.js" | cmp - "gamer/source/android/app/src/main/assets/moaitok/$script.js"
+            unzip -p "$apk" "assets/moaitok/$script.js" | cmp - "$GITHUB_WORKSPACE/gamer/source/android/app/src/main/assets/moaitok/$script.js"
           done
           ! grep -Fx "assets/moaitok/remote.js" /tmp/apk-files
           unzip -p "$apk" res/raw/moai_intro.mp4 > /tmp/moai-intro-from-apk.mp4
