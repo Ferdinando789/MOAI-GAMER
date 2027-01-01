@@ -73,5 +73,9 @@
   "0.1.163": [
     "MoaiTok incorpora el reproductor de OpenTikTok TV. Desde Inicio podés buscar videos con la flecha izquierda y abrir el menú con Atrás.",
     "Cuando MoaiTok detecta el deslizador del rompecabezas, aparece la mira. Tocá OK para agarrarlo, movelo con las flechas y tocá OK para soltarlo. También podés activar la mira con Atrás y OK."
+  ],
+  "0.1.164": [
+    "TV: los canales internacionales ahora muestran Moai Internacional como fuente en la grilla y la guía.",
+    "Configuración: buscá Moai Internacional en Fuentes de canales y en el diagnóstico de plugins. Se conservan tus favoritos y preferencias."
   ]
 }

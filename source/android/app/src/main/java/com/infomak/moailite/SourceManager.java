@@ -36,7 +36,7 @@ public final class SourceManager {
                     for (PluginChannel channel : entry.getValue().get())items.add(SourceChannels.wrap(entry.getKey(),channel));
                     catalogs.put(entry.getKey(),items);channels.addAll(items);
                 } catch (ExecutionException e) {
-                    failed.add(entry.getKey().equals("moai_ar") ? "Moai Argentina" : "DaddyLive");
+                    failed.add(entry.getKey().equals("moai_ar") ? "Moai Argentina" : SourceChannels.INTERNATIONAL_NAME);
                 }
             }
             warning = failed.isEmpty() ? "" : "Fuente no disponible: " + String.join(", ", failed);
