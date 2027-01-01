@@ -142,3 +142,7 @@ En Android TV físico probá el inicio, TV, navegación, mandos, Arcade y la car
 4. Ejecutá [publish-auto-update.yml](.github/workflows/publish-auto-update.yml) desde main una vez por arquitectura, de forma secuencial. Elegí versión y arquitectura. El flujo valida el incremento, comprueba la firma y escribe en main. Verificá que cada JSON público apunta al archivo correcto.
 5. Con la opción automática activa, la app busca y descarga actualizaciones. Android pide confirmación para instalar. Probá desde la versión anterior sin borrar datos. Confirmá que el cliente actualizado deja de ofrecer la misma versión.
 6. Al entregar, resumí cambios, rama, commit, pruebas y pendientes. Si se publicó, incluí enlaces por arquitectura. Para continuar en otro equipo, sincronizá la rama que contiene el trabajo.
+
+## MoaiTok en MOAI GAMER
+
+La tarjeta de Inicio abre MoaiTokActivity.kt del paquete de la app. El reproductor integrado de OpenTikTok usa Kotlin y AndroidX WebKit. Editá los scripts en source/android/app/src/main/assets/moaitok/ y conservá la licencia MIT. Se cargan en orden control.js, lean.js y tv.js. Ejecutá node tools/test_moaitok.cjs desde la raíz. En Android TV probá la búsqueda, los resultados, el regreso a Inicio, la pausa al salir y el puntero automático y manual con el remoto.
