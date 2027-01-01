@@ -146,3 +146,7 @@ En Android TV físico probá el inicio, TV, navegación, mandos, Arcade y la car
 ## MoaiTok en MOAI GAMER
 
 La tarjeta de Inicio abre MoaiTokActivity.kt del paquete de la app. El reproductor integrado de OpenTikTok usa Kotlin y AndroidX WebKit. Editá los scripts en source/android/app/src/main/assets/moaitok/ y conservá la licencia MIT. Se cargan en orden control.js, lean.js y tv.js. Ejecutá node tools/test_moaitok.cjs desde la raíz. En Android TV probá la búsqueda, los resultados, el regreso a Inicio, la pausa al salir y el puntero automático y manual con el remoto.
+
+## TV internacional desde la 0.1.165
+
+Moai Internacional agrupa moai_daddylive y moai_int bajo la preferencia original moai_daddylive. Conservá los prefijos individuales al resolver, ocultar y guardar favoritos. SourceManager usa PluginManager por fuente y valida el DEX contra el SHA-256 del manifiesto. InternationalCatalog completa los países y categorías del plugin moai_int 1.0.0 por ID y versión con el manifiesto oficial. No empaquetes listas ni DEX. Probá InternationalCatalogTest, la carga parcial, el control de adultos y la actualización conjunta en Fuentes de canales.

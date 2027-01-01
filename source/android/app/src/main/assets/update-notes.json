@@ -77,5 +77,9 @@
   "0.1.164": [
     "TV: los canales internacionales ahora muestran Moai Internacional como fuente en la grilla y la guía.",
     "Configuración: buscá Moai Internacional en Fuentes de canales y en el diagnóstico de plugins. Se conservan tus favoritos y preferencias."
+  ],
+  "0.1.165": [
+    "Moai Internacional suma el plugin de Darío sin reemplazar los canales anteriores. En Australia vas a encontrar Noticias y más Deportes.",
+    "En Fuentes de canales, el botón Actualizar Moai Internacional actualiza los dos catálogos. Tus favoritos mantienen sus identificadores."
   ]
 }

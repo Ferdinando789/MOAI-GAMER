@@ -95,7 +95,7 @@ public final class MoaiPluginDiagnostics {
  private static String source(String id){
   if(id==null)return "TV en vivo";
   String s=SourceChannels.source(id);
-  return "moai_ar".equals(s)?"MOAI Argentina":"moai_daddylive".equals(s)?SourceChannels.INTERNATIONAL_NAME:"TV en vivo";
+  return "moai_ar".equals(s)?"MOAI Argentina":SourceChannels.isInternational(s)?SourceChannels.INTERNATIONAL_NAME:"TV en vivo";
  }
  private static synchronized void append(Context c,String entry){
   try{
