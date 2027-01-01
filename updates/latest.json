@@ -1,14 +1,15 @@
 {
   "schemaVersion": 1,
   "applicationId": "com.infomak.moailite.flycastnative",
-  "versionCode": 162,
-  "versionName": "0.1.162",
+  "versionCode": 163,
+  "versionName": "0.1.163",
   "minSdk": 24,
-  "sizeBytes": 26754342,
-  "sha256": "10176c15deda20a3cf39a23a8f97d14c2bf08704b600f72d55d834cbc91cadd3",
-  "url": "https://github.com/Ferdinando789/MOAI-GAMER/releases/download/v0.1.162-arm32-test/MOAI-GAMER-v0.1.162-FULL.apk",
+  "sizeBytes": 27007986,
+  "sha256": "0641d1f96171e274e92033c703bbd7abd1ab794178757b962446795ef2587fff",
+  "url": "https://github.com/Ferdinando789/MOAI-GAMER/releases/download/v0.1.163-arm32-test/MOAI-GAMER-v0.1.163-FULL.apk",
   "notes": "Actualización de MOAI GAMER desde su propio GitHub. Requiere confirmación de Android.",
   "changes": [
-    "Inicio: la tarjeta de MoaiTok ahora tiene una nota musical blanca con bordes cian y rosa sobre un fondo iluminado."
+    "MoaiTok incorpora el reproductor de OpenTikTok TV. Desde Inicio podés buscar videos con la flecha izquierda y abrir el menú con Atrás.",
+    "Cuando MoaiTok detecta el deslizador del rompecabezas, aparece la mira. Tocá OK para agarrarlo, movelo con las flechas y tocá OK para soltarlo. También podés activar la mira con Atrás y OK."
   ]
 }
