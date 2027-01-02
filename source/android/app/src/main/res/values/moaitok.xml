@@ -1,3 +1,4 @@
 <resources>
+    <string name="moaitok_name">MoaiTok</string>
     <string name="moaitok_help">↑ ↓ Videos   ·   OK Pausa   ·   ← Buscar   ·   Atrás Rompecabezas</string>
 </resources>

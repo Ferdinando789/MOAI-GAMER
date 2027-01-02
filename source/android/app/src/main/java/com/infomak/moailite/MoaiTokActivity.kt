@@ -7,6 +7,7 @@ import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
 import android.widget.EditText
 import android.graphics.Color
+import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.net.Uri
 import android.os.Bundle
@@ -22,7 +23,6 @@ import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.FrameLayout
-import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.webkit.UserAgentMetadata
@@ -130,7 +130,15 @@ class MoaiTokActivity : Activity() {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
             setBackgroundColor(Color.BLACK)
-            addView(ImageView(this@MoaiTokActivity).apply { setImageResource(R.drawable.moaitok_logo) })
+            addView(TextView(this@MoaiTokActivity).apply {
+                text = getString(R.string.moaitok_name)
+                setTextColor(Color.WHITE)
+                typeface = Typeface.create("sans-serif", Typeface.BOLD)
+                textSize = 40f
+                gravity = Gravity.CENTER_VERTICAL
+                setCompoundDrawablesRelativeWithIntrinsicBounds(R.drawable.moaitok_splash_mark, 0, 0, 0)
+                compoundDrawablePadding = dp(16)
+            })
             addView(MoaiTokLoadingDots(this@MoaiTokActivity), LinearLayout.LayoutParams(dp(72), dp(28)).apply { topMargin = dp(36) })
         }
         setContentView(FrameLayout(this).apply {

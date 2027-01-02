@@ -81,5 +81,8 @@
   "0.1.165": [
     "Moai Internacional ahora usa solo el catálogo moai_int de Darío. Se retiraron los canales de la fuente anterior.",
     "En TV en vivo, elegí Australia y filtrá por Noticias o Deportes. Moai Argentina conserva sus canales."
+  ],
+  "0.1.166": [
+    "La pantalla de carga de MoaiTok ahora muestra el nombre MoaiTok."
   ]
 }

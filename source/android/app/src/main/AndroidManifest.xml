@@ -19,7 +19,7 @@
         android:usesCleartextTraffic="true"
         android:theme="@style/Theme.MoaiLite">
 
-        <activity android:name=".MoaiTokActivity" android:exported="false" android:enableOnBackInvokedCallback="false"
+        <activity android:name=".MoaiTokActivity" android:label="@string/moaitok_name" android:exported="false" android:enableOnBackInvokedCallback="false"
             android:configChanges="keyboard|keyboardHidden|navigation|orientation|screenLayout|screenSize|uiMode"
             android:screenOrientation="sensorLandscape" />
         <activity android:name=".ActivationActivity" android:screenOrientation="sensorLandscape" android:exported="false" />
