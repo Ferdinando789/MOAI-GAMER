@@ -8,7 +8,7 @@ import sys
 root=Path(sys.argv[1])
 java=root/"app/src/main/java/com/infomak/moailite/ToolsActivity.java"
 text=java.read_text(encoding="utf-8")
-# Maintain the original two controls inside FUENTES DE CANALES.
+# Maintain the two controls for the three plugins inside FUENTES DE CANALES.
 # Each control already calls manager().refresh(source) independently.
 # Never append a redundant combined update button at the end of the menu.
 assert 'manager().refresh(' in text, "The existing source refresh handler is missing"
@@ -33,36 +33,44 @@ public final class MoaiDarioPluginUpdates {
     public static String officialManifestUrl(String id) {
         if("moai_ar".equals(id))
             return "https://raw.githubusercontent.com/dariomadeira/moaiplug_ar/refs/heads/main/manifest.json";
-        if("moai_daddylive".equals(id))
-            return "https://raw.githubusercontent.com/dariomadeira/moaiplug_daddylive/refs/heads/main/manifest.json";
+        if(SourceChannels.INTERNATIONAL.equals(id))
+            return "https://raw.githubusercontent.com/dariomadeira/moai_int/main/manifest.json";
         throw new IllegalArgumentException("Fuente de TV desconocida");
     }
     /** Must run on a worker thread; checks version, id and sha256 syntax. */
     public static String officialVersion(String id)throws Exception {
+        return officialManifest(id).getString("version");
+    }
+    static JSONObject officialManifest(String id)throws Exception {
         HttpURLConnection c=(HttpURLConnection)new URL(officialManifestUrl(id)).openConnection();
         c.setConnectTimeout(10000);c.setReadTimeout(15000);
         c.setRequestProperty("Accept","application/json");
         try{
             if(c.getResponseCode()!=200)throw new IllegalStateException("manifest HTTP "+c.getResponseCode());
             if(c.getContentLengthLong()>MAX_MANIFEST_BYTES)throw new IllegalStateException("manifest demasiado grande");
-            ByteArrayOutputStream bytes=new ByteArrayOutputStream();
             try(InputStream in=c.getInputStream()){
-                byte[] buf=new byte[8192];int n;
-                while((n=in.read(buf))!=-1){
-                    if(bytes.size()+n>MAX_MANIFEST_BYTES)throw new IllegalStateException("manifest demasiado grande");
-                    bytes.write(buf,0,n);
-                }
+                return readManifest(id,in);
             }
-            JSONObject manifest=new JSONObject(bytes.toString("UTF-8"));
-            if(!id.equals(manifest.optString("id")))throw new IllegalStateException("id distinto al oficial");
-            if(manifest.optInt("minContrato",0)>1||manifest.optInt("maxContrato",0)<1)
-                throw new IllegalStateException("contrato incompatible");
-            String hash=manifest.optString("sha256","");
-            if(!hash.matches("[0-9a-fA-F]{64}"))throw new IllegalStateException("falta SHA-256 válido");
-            String version=manifest.optString("version","");
-            if(!version.matches("[0-9]+(\\.[0-9]+){1,3}"))throw new IllegalStateException("versión inválida");
-            return version;
         }finally{c.disconnect();}
+    }
+
+    static JSONObject readManifest(String id, InputStream in)throws Exception {
+        ByteArrayOutputStream bytes=new ByteArrayOutputStream();
+
+        byte[] buf=new byte[8192];int n;
+        while((n=in.read(buf))!=-1){
+            if(bytes.size()+n>MAX_MANIFEST_BYTES)throw new IllegalStateException("manifest demasiado grande");
+            bytes.write(buf,0,n);
+        }
+        JSONObject manifest=new JSONObject(bytes.toString("UTF-8"));
+        if(!id.equals(manifest.optString("id")))throw new IllegalStateException("id distinto al oficial");
+        if(manifest.optInt("minContrato",0)>1||manifest.optInt("maxContrato",0)<1)
+            throw new IllegalStateException("contrato incompatible");
+        String hash=manifest.optString("sha256","");
+        if(!hash.matches("[0-9a-fA-F]{64}"))throw new IllegalStateException("falta SHA-256 válido");
+        String version=manifest.optString("version","");
+        if(!version.matches("[0-9]+(\\.[0-9]+){1,3}"))throw new IllegalStateException("versión inválida");
+        return manifest;
     }
 }
 ''',encoding="utf-8")
