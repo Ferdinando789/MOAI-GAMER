@@ -1,15 +1,15 @@
 {
   "schemaVersion": 1,
   "applicationId": "com.infomak.moailite.flycastnative",
-  "versionCode": 168,
-  "versionName": "0.1.168",
+  "versionCode": 169,
+  "versionName": "0.1.169",
   "minSdk": 24,
-  "sizeBytes": 26930985,
-  "sha256": "bb7882c1e52a2284a916a013ce00cd1526e1569acabe68db37800a2e2f5fb9db",
-  "url": "https://github.com/Ferdinando789/MOAI-GAMER/releases/download/v0.1.168-arm32-test/MOAI-GAMER-v0.1.168-FULL.apk",
+  "sizeBytes": 26999763,
+  "sha256": "ebffe7d546290229a19a7da846f081608870fab7865e0283f4cb78948ab87cd9",
+  "url": "https://github.com/Ferdinando789/MOAI-GAMER/releases/download/v0.1.169-arm32-test/MOAI-GAMER-v0.1.169-FULL.apk",
   "notes": "Actualización de MOAI GAMER desde su propio GitHub. Requiere confirmación de Android.",
   "changes": [
-    "MoaiTok: buscá con el teclado compacto de MOAI GAMER y las flechas del control.",
-    "El teclado abre debajo de la barra superior. La consulta queda visible arriba de las teclas."
+    "Arcade incorpora PPSSPP para jugar tus propios títulos de PSP dentro de MOAI GAMER.",
+    "El motor se descarga de GitHub al primer uso y queda guardado para jugar sin conexión y conservarlo al actualizar."
   ]
 }
