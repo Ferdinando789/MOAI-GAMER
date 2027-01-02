@@ -84,5 +84,9 @@
   ],
   "0.1.166": [
     "La pantalla de carga de MoaiTok ahora muestra el nombre MoaiTok."
+  ],
+  "0.1.167": [
+    "MoaiTok: barra redondeada con letras más legibles, opciones separadas y un borde turquesa para el foco del control.",
+    "Buscar en MoaiTok: nuevo cuadro con un campo más amplio, botones claros y el teclado de Android TV."
   ]
 }

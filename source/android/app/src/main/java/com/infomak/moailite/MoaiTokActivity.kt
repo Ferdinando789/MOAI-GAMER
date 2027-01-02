@@ -2,19 +2,24 @@ package com.infomak.moailite
 
 import android.annotation.SuppressLint
 import android.app.Activity
-import android.app.AlertDialog
+import android.app.Dialog
+import android.content.res.ColorStateList
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
 import android.widget.EditText
 import android.graphics.Color
 import android.graphics.Typeface
+import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.StateListDrawable
 import android.net.Uri
 import android.os.Bundle
 import android.view.Gravity
 import android.view.MotionEvent
 import android.view.KeyEvent
 import android.view.View
+import android.view.ViewGroup
+import android.view.Window
 import android.view.WindowManager
 import android.webkit.CookieManager
 import android.webkit.WebChromeClient
@@ -23,6 +28,7 @@ import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.FrameLayout
+import android.widget.HorizontalScrollView
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.webkit.UserAgentMetadata
@@ -43,7 +49,8 @@ class MoaiTokActivity : Activity() {
     private lateinit var web: WebView
     private lateinit var hint: TextView
     private lateinit var loading: View
-    private lateinit var bar: LinearLayout
+    private lateinit var bar: HorizontalScrollView
+    private lateinit var barActions: LinearLayout
     private var searchTerm = ""
     private var resultsUrl: String? = null
 
@@ -111,18 +118,13 @@ class MoaiTokActivity : Activity() {
             }
         }
 
-        // A frosted pill at the top, like a TV app's first-run tip: the bottom has the video's caption.
         hint = TextView(this).apply {
             text = getString(R.string.moaitok_help)
-            setTextColor(Color.WHITE)
-            textSize = 14f
-            letterSpacing = 0.02f
-            background = GradientDrawable().apply {
-                cornerRadius = 999f
-                setColor(0xCC161616.toInt())
-                setStroke(2, 0x33FFFFFF)
-            }
-            setPadding(44, 20, 44, 20)
+            menuTypography(16f)
+            setTextColor(MENU_TEXT)
+            background = roundedSurface(MENU_PANEL, 18, MENU_BORDER)
+            setPadding(dp(18), dp(10), dp(18), dp(10))
+            gravity = Gravity.CENTER
             alpha = 0f
         }
         // Until the first video plays: the logo and two circling dots, instead of a blank page loading.
@@ -146,17 +148,27 @@ class MoaiTokActivity : Activity() {
             addView(hint, FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT,
                 Gravity.TOP or Gravity.CENTER_HORIZONTAL,
-            ).apply { topMargin = 48 })
+            ).apply { topMargin = dp(44) })
             addView(loading)
             addView(pointer, FrameLayout.LayoutParams(dp(40), dp(40)))
-            bar = LinearLayout(this@MoaiTokActivity).apply {
-                visibility = View.GONE
-                setBackgroundColor(0xEE101823.toInt())
-                setPadding(dp(8), dp(6), dp(8), dp(6))
+            barActions = LinearLayout(this@MoaiTokActivity).apply {
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding(dp(8), dp(8), dp(8), dp(8))
             }
-            addView(bar, FrameLayout.LayoutParams(-2, -2, Gravity.TOP or Gravity.CENTER_HORIZONTAL)
-                .apply { topMargin = dp(12) })
-            action("Buscar") { search() }
+            bar = HorizontalScrollView(this@MoaiTokActivity).apply {
+                visibility = View.GONE
+                isHorizontalScrollBarEnabled = false
+                descendantFocusability = ViewGroup.FOCUS_AFTER_DESCENDANTS
+                background = roundedSurface(MENU_PANEL, 18, MENU_BORDER)
+                clipToOutline = true
+                addView(barActions, FrameLayout.LayoutParams(-2, -2))
+            }
+            addView(bar, FrameLayout.LayoutParams(-2, -2, Gravity.TOP or Gravity.CENTER_HORIZONTAL).apply {
+                topMargin = dp(18)
+                marginStart = dp(24)
+                marginEnd = dp(24)
+            })
+            action("Buscar", searchIcon = true) { search() }
             puzzleButton = action("Rompecabezas") { startPointer() }
             action("Para vos") { resultsUrl = null; web.loadUrl(FEED_URL) }
             action("Me gusta") { web.evaluateJavascript("window.falconTv?.controls()", null) }
@@ -213,25 +225,48 @@ class MoaiTokActivity : Activity() {
         }
     }
 
-    private fun action(label: String, run: () -> Unit): TextView {
-        val button = TextView(this).apply {
-            if (bar.childCount == 0) {
-                setCompoundDrawablesWithIntrinsicBounds(android.R.drawable.ic_menu_search, 0, 0, 0)
-                compoundDrawablePadding = dp(5)
-            }
+    private fun roundedSurface(fill: Int, radius: Int, border: Int, stroke: Int = 1) =
+        GradientDrawable().apply {
+            cornerRadius = dp(radius).toFloat()
+            setColor(fill)
+            setStroke(dp(stroke), border)
+        }
+
+    private fun TextView.menuTypography(size: Float) {
+        textSize = size
+        typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+    }
+
+    private fun menuButton(label: String, primary: Boolean = false, run: () -> Unit) =
+        TextView(this).apply {
+            id = View.generateViewId()
             text = label
-            textSize = 14f
+            menuTypography(16f)
             isFocusable = true
             gravity = Gravity.CENTER
-            setPadding(dp(7), dp(9), dp(7), dp(9))
-            setTextColor(Color.WHITE)
-            setOnFocusChangeListener { _, focused ->
-                setBackgroundColor(if (focused) 0xFF23E6DF.toInt() else Color.TRANSPARENT)
-                setTextColor(if (focused) Color.BLACK else Color.WHITE)
+            setSingleLine()
+            minHeight = dp(44)
+            setPadding(dp(12), dp(6), dp(12), dp(6))
+            setTextColor(MENU_TEXT)
+            background = StateListDrawable().apply {
+                addState(intArrayOf(android.R.attr.state_focused), roundedSurface(MENU_FOCUS, 12, MENU_ACCENT, 2))
+                addState(intArrayOf(), roundedSurface(if (primary) MENU_FOCUS else MENU_BUTTON, 12, MENU_BORDER))
             }
-            setOnClickListener { closeBar(); run() }
+            setOnClickListener { run() }
         }
-        bar.addView(button)
+
+    private fun action(label: String, searchIcon: Boolean = false, run: () -> Unit): TextView {
+        val button = menuButton(label, primary = searchIcon) { closeBar(); run() }
+        button.nextFocusUpId = button.id
+        button.nextFocusDownId = button.id
+        if (searchIcon) {
+            button.setCompoundDrawablesRelativeWithIntrinsicBounds(R.drawable.moaitok_search, 0, 0, 0)
+            button.compoundDrawablePadding = dp(7)
+            button.compoundDrawableTintList = ColorStateList.valueOf(MENU_ACCENT)
+        }
+        barActions.addView(button, LinearLayout.LayoutParams(-2, -2).apply {
+            if (barActions.childCount > 0) marginStart = dp(6)
+        })
         return button
     }
 
@@ -239,7 +274,7 @@ class MoaiTokActivity : Activity() {
         if (bar.visibility == View.VISIBLE) return closeBar()
         hint.visibility = View.GONE
         bar.visibility = View.VISIBLE
-        if (focusPuzzle) puzzleButton.requestFocus() else bar.getChildAt(0).requestFocus()
+        if (focusPuzzle) puzzleButton.requestFocus() else barActions.getChildAt(0).requestFocus()
     }
 
     private fun closeBar() {
@@ -249,14 +284,24 @@ class MoaiTokActivity : Activity() {
 
     private fun search() {
         val field = EditText(this).apply {
+            id = View.generateViewId()
             hint = "Nombre, tema o cuenta"
+            menuTypography(19f)
+            setTextColor(MENU_TEXT)
+            setHintTextColor(MENU_MUTED)
+            background = StateListDrawable().apply {
+                addState(intArrayOf(android.R.attr.state_focused), roundedSurface(MENU_BUTTON, 12, MENU_ACCENT, 2))
+                addState(intArrayOf(), roundedSurface(MENU_BUTTON, 12, MENU_BORDER))
+            }
+            backgroundTintList = null
+            setPadding(dp(14), dp(10), dp(14), dp(10))
+            minHeight = dp(50)
             setSingleLine()
             imeOptions = EditorInfo.IME_ACTION_SEARCH
             setText(searchTerm)
             selectAll()
         }
-        val dialog = AlertDialog.Builder(this).setTitle("Buscar en TikTok").setView(field)
-            .setNegativeButton("Cancelar", null).setPositiveButton("Buscar", null).create()
+        val dialog = Dialog(this).apply { requestWindowFeature(Window.FEATURE_NO_TITLE) }
         fun submit() {
             val query = field.text.toString().trim()
             if (query.isEmpty()) {
@@ -276,9 +321,38 @@ class MoaiTokActivity : Activity() {
                 true
             } else false
         }
-        dialog.show()
-        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener { submit() }
+        val cancel = menuButton("Cancelar") { dialog.dismiss() }
+        val submitButton = menuButton("Buscar", primary = true) { submit() }
+        cancel.nextFocusRightId = submitButton.id
+        submitButton.nextFocusLeftId = cancel.id
+        cancel.nextFocusUpId = field.id
+        submitButton.nextFocusUpId = field.id
+        val content = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            background = roundedSurface(MENU_PANEL, 20, MENU_BORDER)
+            setPadding(dp(20), dp(16), dp(20), dp(16))
+            addView(TextView(this@MoaiTokActivity).apply {
+                text = "Buscar en MoaiTok"
+                menuTypography(24f)
+                setTextColor(MENU_TEXT)
+            })
+            addView(field, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(12) })
+            addView(LinearLayout(this@MoaiTokActivity).apply {
+                gravity = Gravity.END
+                addView(cancel)
+                addView(submitButton, LinearLayout.LayoutParams(-2, -2).apply { marginStart = dp(8) })
+            }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(12) })
+        }
+        dialog.setContentView(content)
+        dialog.window?.apply {
+            setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
+            setGravity(Gravity.TOP or Gravity.CENTER_HORIZONTAL)
+            attributes = attributes.apply { y = dp(24) }
+            setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
+        }
         field.requestFocus()
+        dialog.show()
+        dialog.window?.setLayout(dp(minOf(520, resources.configuration.screenWidthDp - 32)), -2)
         field.post { getSystemService(InputMethodManager::class.java).showSoftInput(field, 0) }
     }
 
@@ -501,6 +575,13 @@ class MoaiTokActivity : Activity() {
     }
 
     companion object {
+        private val MENU_PANEL = 0xFA101B2A.toInt()
+        private val MENU_BUTTON = 0xFF1B2A3C.toInt()
+        private val MENU_FOCUS = 0xFF143D4B.toInt()
+        private val MENU_BORDER = 0xFF425A70.toInt()
+        private val MENU_ACCENT = 0xFF62F4E9.toInt()
+        private val MENU_TEXT = 0xFFF5FAFF.toInt()
+        private val MENU_MUTED = 0xFFBBCADB.toInt()
         private const val FEED_URL = "https://www.tiktok.com/foryou"
         private const val HINT_MS = 6_000L
         private const val LOADING_MAX_MS = 15_000L
