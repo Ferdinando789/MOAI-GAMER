@@ -1,15 +1,15 @@
 {
   "schemaVersion": 1,
   "applicationId": "com.infomak.moailite.flycastnative",
-  "versionCode": 167,
-  "versionName": "0.1.167",
+  "versionCode": 168,
+  "versionName": "0.1.168",
   "minSdk": 24,
-  "sizeBytes": 26931717,
-  "sha256": "ebdcd1cff71a3111c4321bc197e4663697f70f92c3eeb2998803bc991d6820e9",
-  "url": "https://github.com/Ferdinando789/MOAI-GAMER/releases/download/v0.1.167-arm32-test/MOAI-GAMER-v0.1.167-FULL.apk",
+  "sizeBytes": 26930985,
+  "sha256": "bb7882c1e52a2284a916a013ce00cd1526e1569acabe68db37800a2e2f5fb9db",
+  "url": "https://github.com/Ferdinando789/MOAI-GAMER/releases/download/v0.1.168-arm32-test/MOAI-GAMER-v0.1.168-FULL.apk",
   "notes": "Actualización de MOAI GAMER desde su propio GitHub. Requiere confirmación de Android.",
   "changes": [
-    "MoaiTok: barra redondeada con letras más legibles, opciones separadas y un borde turquesa para el foco del control.",
-    "Buscar en MoaiTok: nuevo cuadro con un campo más amplio, botones claros y el teclado de Android TV."
+    "MoaiTok: buscá con el teclado compacto de MOAI GAMER y las flechas del control.",
+    "El teclado abre debajo de la barra superior. La consulta queda visible arriba de las teclas."
   ]
 }
