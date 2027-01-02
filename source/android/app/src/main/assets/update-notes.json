@@ -92,5 +92,9 @@
   "0.1.168": [
     "MoaiTok: buscá con el teclado compacto de MOAI GAMER y las flechas del control.",
     "El teclado abre debajo de la barra superior. La consulta queda visible arriba de las teclas."
+  ],
+  "0.1.169": [
+    "Arcade incorpora PPSSPP para jugar tus propios títulos de PSP dentro de MOAI GAMER.",
+    "El motor se descarga de GitHub al primer uso y queda guardado para jugar sin conexión y conservarlo al actualizar."
   ]
 }

@@ -8,7 +8,7 @@ import android.os.Bundle;
 import android.view.*;
 import android.widget.*;
 
-/** Three equal-weight, untruncated TV Arcade tiles.
+/** Equal-weight TV Arcade tiles.
  * Same card hierarchy, typography, accent and focus on every engine/tool.
  */
 public final class ArcadeHubActivity extends Activity {
@@ -41,12 +41,17 @@ public final class ArcadeHubActivity extends Activity {
             ()->startActivity(new Intent(this,ArcadeActivity.class)));
         View fly=engineCard("Flycast","Dreamcast · NAOMI · Atomiswave","Abrir biblioteca",5,
             ()->startActivity(new Intent(this,MoaiFlycastNativeActivity.class)));
+        View psp=engineCard("PPSSPP","Juegos de PSP","Abrir", -2,
+            ()->startActivity(new Intent(this,MoaiPspActivity.class)));
         View pad=engineCard("Probar Gamepad","Botones · sticks · gatillos","Iniciar diagnóstico",-1,
             ()->startActivity(new Intent(this,GamepadTestActivity.class)));
 
-        LinearLayout.LayoutParams a=new LinearLayout.LayoutParams(0,-1,1);a.rightMargin=u(12);
-        LinearLayout.LayoutParams b=new LinearLayout.LayoutParams(0,-1,1);b.rightMargin=u(12);
-        cards.addView(fb,a);cards.addView(fly,b);cards.addView(pad,new LinearLayout.LayoutParams(0,-1,1));
+        View[] choices={fb,fly,psp,pad};
+        for(int i=0;i<choices.length;i++){
+            LinearLayout.LayoutParams params=new LinearLayout.LayoutParams(0,-1,1);
+            if(i+1<choices.length)params.setMarginEnd(u(12));
+            cards.addView(choices[i],params);
+        }
 
         LinearLayout footer=new LinearLayout(this);footer.setGravity(Gravity.CENTER_VERTICAL);
         Button back=MoaiArcadeUi.button(this,"‹  Volver a MOAI");
@@ -57,10 +62,12 @@ public final class ArcadeHubActivity extends Activity {
         footer.addView(help,new LinearLayout.LayoutParams(0,-1,1));
         root.addView(footer,new LinearLayout.LayoutParams(-1,u(40)));
 
-        fb.setNextFocusRightId(fly.getId());fly.setNextFocusLeftId(fb.getId());
-        fly.setNextFocusRightId(pad.getId());pad.setNextFocusLeftId(fly.getId());
-        fb.setNextFocusDownId(back.getId());fly.setNextFocusDownId(back.getId());
-        pad.setNextFocusDownId(back.getId());back.setNextFocusUpId(fb.getId());
+        for(int i=0;i<choices.length;i++){
+            if(i>0)choices[i].setNextFocusLeftId(choices[i-1].getId());
+            if(i+1<choices.length)choices[i].setNextFocusRightId(choices[i+1].getId());
+            choices[i].setNextFocusDownId(back.getId());
+        }
+        back.setNextFocusUpId(fb.getId());
         root.setClipChildren(false);setContentView(root);fb.requestFocus();
     }
 
@@ -82,7 +89,14 @@ public final class ArcadeHubActivity extends Activity {
             scrim.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
                 new int[]{0x00091827,0x99091827}));
             hero.addView(scrim,new FrameLayout.LayoutParams(-1,-1));
-        }else hero.addView(new GamepadCardArt(this),new FrameLayout.LayoutParams(-1,-1));
+        }else if(artwork==-1){
+            hero.addView(new GamepadCardArt(this),new FrameLayout.LayoutParams(-1,-1));
+        }else{
+            ImageView icon=new ImageView(this);
+            icon.setImageResource(com.infomak.moailite.R.drawable.moai_psp);
+            icon.setScaleType(ImageView.ScaleType.FIT_CENTER);
+            hero.addView(icon,new FrameLayout.LayoutParams(-1,-1));
+        }
         card.addView(hero,new LinearLayout.LayoutParams(-1,0,1));
 
         LinearLayout info=new LinearLayout(this);info.setOrientation(LinearLayout.VERTICAL);

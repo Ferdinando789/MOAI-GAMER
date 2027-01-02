@@ -150,3 +150,9 @@ La tarjeta de Inicio abre MoaiTokActivity.kt del paquete de la app. El reproduct
 ## TV internacional desde la 0.1.165
 
 Moai Internacional usa exclusivamente moai_int. Reservá moai_daddylive para la compatibilidad con la preferencia anterior y las copias de seguridad. Conservá los ID moai_int: para reproducción, favoritos y filtros. SourceManager usa PluginManager con verificación SHA-256. InternationalCatalog completa país y categoría por ID y versión con el manifiesto oficial. No empaquetes listas ni DEX. Probá InternationalCatalogTest, la carga parcial, el control de adultos y la actualización desde Fuentes de canales.
+
+## PPSSPP desde v0.1.169
+
+- Arcade ofrece la interfaz Android de PPSSPP dentro de MOAI GAMER. El código Java fijado se adapta con `source/integration/psp/apply_ppsspp.py` y la actividad se ejecuta en el proceso `:psp`.
+- `MoaiPspRuntime` descarga de GitHub una copia del paquete libre oficial PPSSPP 1.19.3. Guarda el archivo de recursos y solo la biblioteca de la ABI del proceso bajo `getNoBackupFilesDir()/ppsspp-1.19.3-r1`. Conservá las comprobaciones de tamaño, origen, SHA-256 y el guardado temporal. La revisión del motor es independiente de la versión de MOAI.
+- Probá primera descarga, apertura sin conexión, selección de juegos propios, salida con el control y conservación de datos al actualizar. El flujo de la v0.1.169 incluye una prueba de arranque y reutilización en un emulador x86_64 con Android 14. La ejecución en equipos físicos ARM32 y ARM64 requiere prueba aparte.
