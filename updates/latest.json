@@ -1,15 +1,14 @@
 {
   "schemaVersion": 1,
   "applicationId": "com.infomak.moailite.flycastnative",
-  "versionCode": 165,
-  "versionName": "0.1.165",
+  "versionCode": 166,
+  "versionName": "0.1.166",
   "minSdk": 24,
-  "sizeBytes": 27009690,
-  "sha256": "7b54f98b9aee4046d4a4bbc02feaac32d8fa7f4a9e394d5e8d731e1ce9bf84fa",
-  "url": "https://github.com/Ferdinando789/MOAI-GAMER/releases/download/v0.1.165-arm32-test/MOAI-GAMER-v0.1.165-FULL.apk",
+  "sizeBytes": 26928960,
+  "sha256": "5cb544532b5be2eaa13dc1182c75b2a3274180d28976256443e0fb17a4b2955c",
+  "url": "https://github.com/Ferdinando789/MOAI-GAMER/releases/download/v0.1.166-arm32-test/MOAI-GAMER-v0.1.166-FULL.apk",
   "notes": "Actualización de MOAI GAMER desde su propio GitHub. Requiere confirmación de Android.",
   "changes": [
-    "Moai Internacional ahora usa solo el catálogo moai_int de Darío. Se retiraron los canales de la fuente anterior.",
-    "En TV en vivo, elegí Australia y filtrá por Noticias o Deportes. Moai Argentina conserva sus canales."
+    "La pantalla de carga de MoaiTok ahora muestra el nombre MoaiTok."
   ]
 }
