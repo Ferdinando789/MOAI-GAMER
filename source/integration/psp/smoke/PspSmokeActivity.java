@@ -22,7 +22,7 @@ public final class PspSmokeActivity extends Activity {
                 }
                 runOnUiThread(() -> startActivity(new Intent().setClassName(this, "org.ppsspp.ppsspp.PpssppActivity")));
             } catch (IOException error) {
-                Log.e("PspSmoke", "BOOT_FAILED", error);
+                Log.e("PspSmoke", "BOOT_FAILED " + error, error);
             }
         }, "psp-smoke").start();
     }
