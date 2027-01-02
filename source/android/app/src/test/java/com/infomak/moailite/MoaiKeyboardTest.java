@@ -2,6 +2,7 @@ package com.infomak.moailite;
 
 import android.app.*;
 import android.view.*;
+import android.widget.FrameLayout;
 import android.widget.TextView;
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -43,6 +44,32 @@ public class MoaiKeyboardTest {
         assertEquals("q",((TextView)d.getCurrentFocus()).getText().toString());
         tap(d,"Borrar todo","↑ abc","Ñ","↑ ABC","a","Espacio","á # ?","é","?","Borrar","Buscar");
         assertEquals("Ña é",result);
+    }
+    @Test public void moaiTokKeyboardFitsBelowToolbarAndSubmitsWithOk() {
+        FrameLayout root = new FrameLayout(host);
+        View toolbar = new View(host);
+        FrameLayout.LayoutParams placement = new FrameLayout.LayoutParams(600, 60);
+        placement.topMargin = 30;
+        root.addView(toolbar, placement);
+        root.measure(View.MeasureSpec.makeMeasureSpec(960, View.MeasureSpec.EXACTLY),
+            View.MeasureSpec.makeMeasureSpec(320, View.MeasureSpec.EXACTLY));
+        root.layout(0, 0, 960, 320);
+
+        Dialog dialog = MoaiKeyboard.searchBelow(host, toolbar, "Buscar en MoaiTok", "", s -> result = s);
+        idle();
+        WindowManager.LayoutParams window = dialog.getWindow().getAttributes();
+        View panel = (View) find(dialog.getWindow().getDecorView(), "Buscar en MoaiTok").getParent();
+        panel.measure(View.MeasureSpec.makeMeasureSpec(window.width, View.MeasureSpec.EXACTLY),
+            View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
+        assertEquals(Gravity.TOP, window.gravity & Gravity.VERTICAL_GRAVITY_MASK);
+        assertTrue(window.y > toolbar.getBottom());
+        assertTrue(window.y + panel.getMeasuredHeight() < root.getHeight());
+        assertEquals("q", ((TextView) dialog.getCurrentFocus()).getText().toString());
+        tap(dialog, "Buscar");
+        assertTrue(dialog.isShowing());
+        press(dialog, KeyEvent.KEYCODE_DPAD_CENTER);
+        tap(dialog, "Buscar");
+        assertEquals("q", result);
     }
     @Test public void pinEntry(){
         Dialog d=MoaiKeyboard.pin(host,"PIN de adultos",s->result=s);

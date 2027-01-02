@@ -14,6 +14,7 @@ import java.util.function.Consumer;
 
 /** In-app TV keyboard. Only the input mode is persisted. */
 final class MoaiKeyboard {
+    private static final int SEARCH_HEIGHT = 333;
     private static final int BLUE=0xff0067b9, WHITE=0xffffffff, INK=0xff142a40;
     private static final String[] LETTERS={"1234567890","qwertyuiop","asdfghjklñ","zxcvbnm"};
     private static final String[] SYMBOLS={"áéíóúü¿?¡!",".,:;/@#%&+","()-_=*'$<>","[]{}|~\""};
@@ -35,6 +36,21 @@ final class MoaiKeyboard {
     }
     static Dialog search(Activity a,String title,String value,Runnable voice,Consumer<String> submit){
         return new MoaiKeyboard(a,false).show(title,value,voice,submit);
+    }
+    static Dialog searchBelow(Activity a, View toolbar, String title, String value, Consumer<String> submit) {
+        int[] position = new int[2];
+        toolbar.getLocationInWindow(position);
+        int gap = Math.round(12 * a.getResources().getDisplayMetrics().density);
+        int top = position[1] + toolbar.getHeight() + gap;
+        int height = toolbar.getRootView().getHeight() - top - gap;
+        MoaiKeyboard keyboard = new MoaiKeyboard(a, false, height);
+        Window window = keyboard.dialog.getWindow();
+        window.setGravity(Gravity.TOP | Gravity.CENTER_HORIZONTAL);
+        WindowManager.LayoutParams params = window.getAttributes();
+        params.y = top;
+        window.setAttributes(params);
+        window.clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
+        return keyboard.show(title, value, null, submit, true);
     }
     static void bind(Activity a,EditText field,String title){
         if(!enabled(a))return;
@@ -60,12 +76,17 @@ final class MoaiKeyboard {
     private int held=-1;
 
     private MoaiKeyboard(Activity a,boolean secure){
+        this(a, secure, Integer.MAX_VALUE);
+    }
+    private MoaiKeyboard(Activity a, boolean secure, int availableHeight){
         host=a;
         pin=secure;
         DisplayMetrics m=a.getResources().getDisplayMetrics();
         // On 16:9 televisions the search panel occupies 59% of the width.
         // Keep a wider relative layout on narrow touch screens.
-        scale=Math.min(m.widthPixels/(pin?350f:562f),m.heightPixels/510f);
+        float compactScale = Math.min(m.widthPixels / (pin ? 350f : 562f), m.heightPixels / 510f);
+        // Reserve room for rounding the individual row heights to device pixels.
+        scale = Math.min(compactScale, Math.max(1, availableHeight - 8) / (float) SEARCH_HEIGHT);
         dialog=new Dialog(a,android.R.style.Theme_Material_Dialog_NoActionBar);
         Window w=dialog.getWindow();
         w.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
@@ -168,10 +189,13 @@ final class MoaiKeyboard {
         labels();
     }
     private Dialog show(String title,String value,Runnable voice,Consumer<String> submit){
+        return show(title, value, voice, submit, false);
+    }
+    private Dialog show(String title, String value, Runnable voice, Consumer<String> submit, boolean searchBelow){
         panel.addView(label(title,13,0xff41556c),-1,u(22));
         field=label("",19,INK);
         field.setBackground(tile(0x66ffffff,0x99ffffff));
-        field.setHint(pin?"4 a 8 dígitos":voice==null?"Escribí acá":
+        field.setHint(pin?"4 a 8 dígitos":searchBelow?"Nombre, tema o cuenta":voice==null?"Escribí acá":
                 title.contains("YouTube")?"Video o canal":"Nombre del canal");
         field.setHintTextColor(0xff374e65);
         field.setPadding(u(14),0,u(14),0);
@@ -188,8 +212,14 @@ final class MoaiKeyboard {
         LinearLayout actions=row(42);
         key(actions,"Cancelar",2,false,dialog::cancel);
         if(voice!=null)key(actions,"Buscar por voz",3,false,()->{dialog.dismiss();voice.run();});
-        key(actions,voice==null?"Aceptar":"Buscar",3,true,()->{
+        key(actions,voice==null && !searchBelow?"Aceptar":"Buscar",3,true,()->{
             String result=buffer.toString();
+            if (searchBelow && result.trim().isEmpty()) {
+                buffer.setLength(0);
+                field.setHint("Escribí algo para buscar");
+                refresh();
+                return;
+            }
             dialog.dismiss();submit.accept(result);
         });
         dialog.setContentView(panel);

@@ -2,14 +2,9 @@ package com.infomak.moailite
 
 import android.annotation.SuppressLint
 import android.app.Activity
-import android.app.Dialog
 import android.content.res.ColorStateList
-import android.view.inputmethod.EditorInfo
-import android.view.inputmethod.InputMethodManager
-import android.widget.EditText
 import android.graphics.Color
 import android.graphics.Typeface
-import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.StateListDrawable
 import android.net.Uri
@@ -19,7 +14,6 @@ import android.view.MotionEvent
 import android.view.KeyEvent
 import android.view.View
 import android.view.ViewGroup
-import android.view.Window
 import android.view.WindowManager
 import android.webkit.CookieManager
 import android.webkit.WebChromeClient
@@ -156,7 +150,8 @@ class MoaiTokActivity : Activity() {
                 setPadding(dp(8), dp(8), dp(8), dp(8))
             }
             bar = HorizontalScrollView(this@MoaiTokActivity).apply {
-                visibility = View.GONE
+                // Keep the toolbar measured so the keyboard can open below it from either shortcut.
+                visibility = View.INVISIBLE
                 isHorizontalScrollBarEnabled = false
                 descendantFocusability = ViewGroup.FOCUS_AFTER_DESCENDANTS
                 background = roundedSurface(MENU_PANEL, 18, MENU_BORDER)
@@ -256,7 +251,10 @@ class MoaiTokActivity : Activity() {
         }
 
     private fun action(label: String, searchIcon: Boolean = false, run: () -> Unit): TextView {
-        val button = menuButton(label, primary = searchIcon) { closeBar(); run() }
+        val button = menuButton(label, primary = searchIcon) {
+            if (!searchIcon) closeBar()
+            run()
+        }
         button.nextFocusUpId = button.id
         button.nextFocusDownId = button.id
         if (searchIcon) {
@@ -278,82 +276,22 @@ class MoaiTokActivity : Activity() {
     }
 
     private fun closeBar() {
-        bar.visibility = View.GONE
+        bar.visibility = View.INVISIBLE
         web.requestFocus()
     }
 
     private fun search() {
-        val field = EditText(this).apply {
-            id = View.generateViewId()
-            hint = "Nombre, tema o cuenta"
-            menuTypography(19f)
-            setTextColor(MENU_TEXT)
-            setHintTextColor(MENU_MUTED)
-            background = StateListDrawable().apply {
-                addState(intArrayOf(android.R.attr.state_focused), roundedSurface(MENU_BUTTON, 12, MENU_ACCENT, 2))
-                addState(intArrayOf(), roundedSurface(MENU_BUTTON, 12, MENU_BORDER))
-            }
-            backgroundTintList = null
-            setPadding(dp(14), dp(10), dp(14), dp(10))
-            minHeight = dp(50)
-            setSingleLine()
-            imeOptions = EditorInfo.IME_ACTION_SEARCH
-            setText(searchTerm)
-            selectAll()
-        }
-        val dialog = Dialog(this).apply { requestWindowFeature(Window.FEATURE_NO_TITLE) }
-        fun submit() {
-            val query = field.text.toString().trim()
-            if (query.isEmpty()) {
-                field.error = "Escribí algo para buscar"
-                return
-            }
-            searchTerm = query
+        hint.visibility = View.GONE
+        bar.visibility = View.VISIBLE
+        barActions.getChildAt(0).requestFocus()
+        val keyboard = MoaiKeyboard.searchBelow(this, bar, "Buscar en MoaiTok", searchTerm) { value ->
+            searchTerm = value.trim()
             val url = Uri.parse("https://www.tiktok.com/search/video").buildUpon()
-                .appendQueryParameter("q", query).build().toString()
+                .appendQueryParameter("q", searchTerm).build().toString()
             resultsUrl = url
-            dialog.dismiss()
             web.loadUrl(url)
         }
-        field.setOnEditorActionListener { _, action, _ ->
-            if (action == EditorInfo.IME_ACTION_SEARCH || action == EditorInfo.IME_ACTION_DONE) {
-                submit()
-                true
-            } else false
-        }
-        val cancel = menuButton("Cancelar") { dialog.dismiss() }
-        val submitButton = menuButton("Buscar", primary = true) { submit() }
-        cancel.nextFocusRightId = submitButton.id
-        submitButton.nextFocusLeftId = cancel.id
-        cancel.nextFocusUpId = field.id
-        submitButton.nextFocusUpId = field.id
-        val content = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            background = roundedSurface(MENU_PANEL, 20, MENU_BORDER)
-            setPadding(dp(20), dp(16), dp(20), dp(16))
-            addView(TextView(this@MoaiTokActivity).apply {
-                text = "Buscar en MoaiTok"
-                menuTypography(24f)
-                setTextColor(MENU_TEXT)
-            })
-            addView(field, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(12) })
-            addView(LinearLayout(this@MoaiTokActivity).apply {
-                gravity = Gravity.END
-                addView(cancel)
-                addView(submitButton, LinearLayout.LayoutParams(-2, -2).apply { marginStart = dp(8) })
-            }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(12) })
-        }
-        dialog.setContentView(content)
-        dialog.window?.apply {
-            setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
-            setGravity(Gravity.TOP or Gravity.CENTER_HORIZONTAL)
-            attributes = attributes.apply { y = dp(24) }
-            setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
-        }
-        field.requestFocus()
-        dialog.show()
-        dialog.window?.setLayout(dp(minOf(520, resources.configuration.screenWidthDp - 32)), -2)
-        field.post { getSystemService(InputMethodManager::class.java).showSoftInput(field, 0) }
+        keyboard.setOnDismissListener { closeBar() }
     }
 
     /** The arrows and OK go to the page as they are; assets/tv.js decides what they do. */
@@ -581,7 +519,6 @@ class MoaiTokActivity : Activity() {
         private val MENU_BORDER = 0xFF425A70.toInt()
         private val MENU_ACCENT = 0xFF62F4E9.toInt()
         private val MENU_TEXT = 0xFFF5FAFF.toInt()
-        private val MENU_MUTED = 0xFFBBCADB.toInt()
         private const val FEED_URL = "https://www.tiktok.com/foryou"
         private const val HINT_MS = 6_000L
         private const val LOADING_MAX_MS = 15_000L

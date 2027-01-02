@@ -88,5 +88,9 @@
   "0.1.167": [
     "MoaiTok: barra redondeada con letras más legibles, opciones separadas y un borde turquesa para el foco del control.",
     "Buscar en MoaiTok: nuevo cuadro con un campo más amplio, botones claros y el teclado de Android TV."
+  ],
+  "0.1.168": [
+    "MoaiTok: buscá con el teclado compacto de MOAI GAMER y las flechas del control.",
+    "El teclado abre debajo de la barra superior. La consulta queda visible arriba de las teclas."
   ]
 }
