@@ -43,7 +43,7 @@ jobs:
           curl --retry 5 --retry-all-errors -fsSL "https://codeload.github.com/hrydgard/ppsspp/tar.gz/$psp" -o /tmp/ppsspp-src.tar.gz
           test "$(gzip -dc /tmp/ppsspp-src.tar.gz | git get-tar-commit-id; true)" = "$psp"
           mkdir ppsspp-src
-          tar -xzf /tmp/ppsspp-src.tar.gz --strip-components=1 -C ppsspp-src --wildcards '*/android/src/org/ppsspp/ppsspp/*.java' '*/LICENSE.TXT'
+          tar -xzf /tmp/ppsspp-src.tar.gz --strip-components=1 -C ppsspp-src --wildcards '*/android/src/org/ppsspp/ppsspp/*.java' '*/android/libs/MogaStubs/com/bda/controller/*.java' '*/LICENSE.TXT'
       - uses: actions/setup-java@v5
         with:
           distribution: temurin
@@ -373,9 +373,9 @@ jobs:
           curl --retry 5 --retry-all-errors -fsSL "https://codeload.github.com/hrydgard/ppsspp/tar.gz/$psp" -o /tmp/ppsspp-src.tar.gz
           test "$(gzip -dc /tmp/ppsspp-src.tar.gz | git get-tar-commit-id; true)" = "$psp"
           mkdir ppsspp-src
-          tar -xzf /tmp/ppsspp-src.tar.gz --strip-components=1 -C ppsspp-src --wildcards '*/android/src/org/ppsspp/ppsspp/*.java' '*/LICENSE.TXT'
+          tar -xzf /tmp/ppsspp-src.tar.gz --strip-components=1 -C ppsspp-src --wildcards '*/android/src/org/ppsspp/ppsspp/*.java' '*/android/libs/MogaStubs/com/bda/controller/*.java' '*/LICENSE.TXT'
           mkdir -p smoke/app/src/main/java/com/infomak/moailite
-          cp source/android/settings.gradle source/android/build.gradle smoke/
+          cp source/android/{settings.gradle,build.gradle,gradle.properties} smoke/
           cp source/integration/psp/smoke/{build.gradle,proguard-rules.pro} smoke/app/
           cp source/integration/psp/smoke/AndroidManifest.xml smoke/app/src/main/
           cp source/integration/psp/smoke/PspSmokeActivity.java smoke/app/src/main/java/com/infomak/moailite/

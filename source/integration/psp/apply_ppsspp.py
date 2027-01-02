@@ -20,6 +20,9 @@ def integrate(project, upstream):
         if source.name != "ShortcutActivity.java":
             shutil.copyfile(source, package / source.name)
 
+    shutil.copytree(upstream / "android/libs/MogaStubs/com",
+                    app / "src/main/java/com", dirs_exist_ok=True)
+
     activity = package / "PpssppActivity.java"
     code = activity.read_text()
     code = replace_once(code, "public static void CheckABIAndLoadLibrary() {",
@@ -49,6 +52,8 @@ def integrate(project, upstream):
     code = replace_once(code, "String apkFilePath = appInfo.sourceDir;",
                         'String apkFilePath = new File(moduleDir, "PPSSPP-v1.19.3.apk").getAbsolutePath();')
     code = replace_once(code, 'return BuildConfig.FLAVOR.startsWith("vr");', "return false;")
+    code = replace_once(code, "protected void onDestroy() {\n\t\tsuper.onDestroy();",
+                        "protected void onDestroy() {\n\t\tif (isFinishing()) shuttingDown = true;\n\t\tsuper.onDestroy();")
     native.write_text(code)
 
     manifest = app / "src/main/AndroidManifest.xml"
