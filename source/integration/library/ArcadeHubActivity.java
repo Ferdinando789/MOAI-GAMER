@@ -41,7 +41,7 @@ public final class ArcadeHubActivity extends Activity {
             ()->startActivity(new Intent(this,ArcadeActivity.class)));
         View fly=engineCard("Flycast","Dreamcast · NAOMI · Atomiswave","Abrir biblioteca",5,
             ()->startActivity(new Intent(this,MoaiFlycastNativeActivity.class)));
-        View psp=engineCard("PPSSPP","Juegos de PSP","Abrir", -2,
+        View psp=engineCard("PPSSPP","Juegos de PSP","Abrir PPSSPP",-2,
             ()->startActivity(new Intent(this,MoaiPspActivity.class)));
         View pad=engineCard("Probar Gamepad","Botones · sticks · gatillos","Iniciar diagnóstico",-1,
             ()->startActivity(new Intent(this,GamepadTestActivity.class)));
@@ -79,23 +79,23 @@ public final class ArcadeHubActivity extends Activity {
         card.setContentDescription(name+", "+desc+", "+action);
         card.setPadding(u(6),u(6),u(6),u(8));
 
-        FrameLayout hero=new FrameLayout(this);hero.setBackgroundColor(0xff0b2840);
+        FrameLayout hero=new FrameLayout(this);
+        hero.setBackground(MoaiArcadeUi.panel(this,0xff0b2840,0));
         hero.setClipToOutline(true);
-        if(artwork>=0){
-            ImageView image=MoaiArcadeUi.cover(this,artwork);
+        if(artwork==-1){
+            hero.addView(new GamepadCardArt(this),new FrameLayout.LayoutParams(-1,-1));
+        }else{
+            ImageView image;
+            if(artwork==-2){
+                image=new ImageView(this);
+                image.setImageResource(R.drawable.moai_psp_art);
+            }else image=MoaiArcadeUi.cover(this,artwork);
             image.setScaleType(ImageView.ScaleType.CENTER_CROP);
             hero.addView(image,new FrameLayout.LayoutParams(-1,-1));
             View scrim=new View(this);
             scrim.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
-                new int[]{0x00091827,0x99091827}));
+                new int[]{0x00091827,0x80091827}));
             hero.addView(scrim,new FrameLayout.LayoutParams(-1,-1));
-        }else if(artwork==-1){
-            hero.addView(new GamepadCardArt(this),new FrameLayout.LayoutParams(-1,-1));
-        }else{
-            ImageView icon=new ImageView(this);
-            icon.setImageResource(com.infomak.moailite.R.drawable.moai_psp);
-            icon.setScaleType(ImageView.ScaleType.FIT_CENTER);
-            hero.addView(icon,new FrameLayout.LayoutParams(-1,-1));
         }
         card.addView(hero,new LinearLayout.LayoutParams(-1,0,1));
 
@@ -104,12 +104,14 @@ public final class ArcadeHubActivity extends Activity {
         TextView title=MoaiArcadeUi.text(this,name,27,WHITE);
         title.setTypeface(Typeface.create("sans-serif-medium",Typeface.BOLD));
         title.setSingleLine(false);title.setMaxLines(2);
-        info.addView(title,new LinearLayout.LayoutParams(-1,-2));
+        info.addView(title,new LinearLayout.LayoutParams(-1,u(62)));
         TextView details=MoaiArcadeUi.text(this,desc,15,MUTED);
         details.setMaxLines(2);details.setSingleLine(false);
-        LinearLayout.LayoutParams dsp=new LinearLayout.LayoutParams(-1,-2);dsp.topMargin=u(2);info.addView(details,dsp);
+        LinearLayout.LayoutParams dsp=new LinearLayout.LayoutParams(-1,u(36));dsp.topMargin=u(2);info.addView(details,dsp);
         TextView launch=MoaiArcadeUi.text(this,action+"   ›",17,CYAN);
         launch.setTypeface(Typeface.DEFAULT,Typeface.BOLD);
+        launch.setSingleLine(true);
+        launch.setEllipsize(android.text.TextUtils.TruncateAt.END);
         LinearLayout.LayoutParams la=new LinearLayout.LayoutParams(-1,-2);la.topMargin=u(7);info.addView(launch,la);
         card.addView(info,new LinearLayout.LayoutParams(-1,-2));
         card.setOnClickListener(v->open.run());

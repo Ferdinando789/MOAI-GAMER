@@ -96,5 +96,9 @@
   "0.1.169": [
     "Arcade incorpora PPSSPP para jugar tus propios títulos de PSP dentro de MOAI GAMER.",
     "El motor se descarga de GitHub al primer uso y queda guardado para jugar sin conexión y conservarlo al actualizar."
+  ],
+  "0.1.170": [
+    "Arcade: nueva portada 3D para PPSSPP y tarjetas alineadas.",
+    "PSP: menú de TV rediseñado con portada, navegación clara y porcentaje de descarga del motor."
   ]
 }
