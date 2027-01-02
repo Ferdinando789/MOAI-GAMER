@@ -51,9 +51,13 @@ public class MoaiKeyboardTest {
         FrameLayout.LayoutParams placement = new FrameLayout.LayoutParams(600, 60);
         placement.topMargin = 30;
         root.addView(toolbar, placement);
-        root.measure(View.MeasureSpec.makeMeasureSpec(960, View.MeasureSpec.EXACTLY),
+        host.setContentView(root);
+        View decor = host.getWindow().getDecorView();
+        decor.measure(View.MeasureSpec.makeMeasureSpec(960, View.MeasureSpec.EXACTLY),
             View.MeasureSpec.makeMeasureSpec(320, View.MeasureSpec.EXACTLY));
-        root.layout(0, 0, 960, 320);
+        decor.layout(0, 0, 960, 320);
+        int[] location = new int[2];
+        toolbar.getLocationInWindow(location);
 
         Dialog dialog = MoaiKeyboard.searchBelow(host, toolbar, "Buscar en MoaiTok", "", s -> result = s);
         idle();
@@ -62,8 +66,8 @@ public class MoaiKeyboardTest {
         panel.measure(View.MeasureSpec.makeMeasureSpec(window.width, View.MeasureSpec.EXACTLY),
             View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
         assertEquals(Gravity.TOP, window.gravity & Gravity.VERTICAL_GRAVITY_MASK);
-        assertTrue(window.y > toolbar.getBottom());
-        assertTrue(window.y + panel.getMeasuredHeight() < root.getHeight());
+        assertTrue(window.y > location[1] + toolbar.getHeight());
+        assertTrue(window.y + panel.getMeasuredHeight() < decor.getHeight());
         assertEquals("q", ((TextView) dialog.getCurrentFocus()).getText().toString());
         tap(dialog, "Buscar");
         assertTrue(dialog.isShowing());
