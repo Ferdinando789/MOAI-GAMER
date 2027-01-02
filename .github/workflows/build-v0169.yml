@@ -325,7 +325,36 @@ jobs:
           name: MOAI-GAMER-v0.1.169-${{ matrix.suffix }}
           path: MOAI-GAMER-v0.1.169-${{ matrix.suffix }}.apk
           if-no-files-found: error
+  mirror-psp:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Publicar la copia oficial del motor opcional
+        run: |
+          set -euo pipefail
+          tag=ppsspp-1.19.3-r1
+          file=PPSSPP-v1.19.3.apk
+          digest=d5b67a078587b96404f346b4b233c69f1f44016fd78943c6b59eb6ac4cf31f95
+          if ! gh release view "$tag" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            curl --retry 3 -fsSL https://www.ppsspp.org/files/1_19_3/ppsspp.apk -o "$file"
+            echo "$digest  $file" | sha256sum -c -
+            "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs "$file" |
+              grep -F 'Signer #1 certificate SHA-256 digest: c5342629df16762391907b3297aad122b4c1a8a9e608dfb94217a08e3bbf13a2'
+            cat > /tmp/ppsspp-notes.md <<'NOTES'
+          Copia sin modificaciones del [paquete oficial Android de PPSSPP 1.19.3](https://www.ppsspp.org/files/1_19_3/ppsspp.apk), por Henrik Rydgård y colaboradores. Se usa como motor opcional en MOAI GAMER.
+
+          [Código fuente correspondiente y licencia](https://github.com/hrydgard/ppsspp/releases/tag/v1.19.3) · [Archivo de código fuente](https://github.com/hrydgard/ppsspp/releases/download/v1.19.3/ppsspp-1.19.3.tar.xz) · [Adaptación Android en MOAI GAMER](https://github.com/Ferdinando789/MOAI-GAMER/tree/build/gamer-169/source/integration/psp)
+          NOTES
+            gh release create "$tag" "$file" -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease \
+              --title 'Motor opcional PPSSPP 1.19.3' --notes-file /tmp/ppsspp-notes.md
+          fi
+          gh api "repos/$GITHUB_REPOSITORY/releases/tags/$tag" | jq -e --arg n "$file" --arg h "sha256:$digest" \
+            '[.assets[] | select(.name == $n and .digest == $h and .size == 40621046)] | length == 1'
   smoke-psp:
+    needs: mirror-psp
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
