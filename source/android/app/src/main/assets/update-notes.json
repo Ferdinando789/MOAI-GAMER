@@ -100,5 +100,9 @@
   "0.1.170": [
     "Arcade: nueva portada 3D para PPSSPP y tarjetas alineadas.",
     "PSP: menú de TV rediseñado con portada, navegación clara y porcentaje de descarga del motor."
+  ],
+  "0.1.171": [
+    "PPSSPP muestra si el núcleo está activo o desactivado.",
+    "Desde Núcleo podés activarlo, desactivarlo o borrarlo y volver a instalarlo. Se conservan tus juegos, partidas y ajustes."
   ]
 }

@@ -6,6 +6,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.Button;
 import android.widget.TextView;
+import java.io.File;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.Robolectric;
@@ -45,14 +46,52 @@ public class MoaiPspLayoutTest {
             controller.setup();
             ViewGroup root = layout(menu, 960, 540);
             Button open = (Button) label(root, "Abrir PPSSPP");
+            Button core = (Button) label(root, "Núcleo");
             Button back = (Button) label(root, "‹  Volver a Arcade");
             Rect openBounds = bounds(open, root);
             Rect backBounds = bounds(back, root);
-            assertTrue(openBounds.top > 0 && openBounds.bottom < backBounds.top);
+            Rect coreBounds = bounds(core, root);
+            assertTrue(openBounds.top > 0 && openBounds.bottom < coreBounds.top);
+            assertTrue(coreBounds.bottom < backBounds.top);
             assertTrue(backBounds.bottom <= root.getHeight() - root.getPaddingBottom());
-            assertEquals(back.getId(), open.getNextFocusDownId());
-            assertEquals(open.getId(), back.getNextFocusUpId());
+            assertEquals(core.getId(), open.getNextFocusDownId());
+            assertEquals(back.getId(), core.getNextFocusDownId());
+            assertEquals(core.getId(), back.getNextFocusUpId());
             assertTrue(open.isFocused());
+        }
+    }
+
+    @Test public void disablingAndRemovingTheCorePreservesUserFiles() throws Exception {
+        var context = org.robolectric.RuntimeEnvironment.getApplication();
+        File installed = new File(context.getNoBackupFilesDir(), "ppsspp-1.19.3-r1");
+        File staging = new File(context.getNoBackupFilesDir(), "ppsspp-1.19.3-r1.stage");
+        assertTrue(installed.mkdir());
+        assertTrue(staging.mkdir());
+        assertTrue(new File(installed, "PPSSPP-v1.19.3.apk").createNewFile());
+        assertTrue(new File(installed, "libppsspp_jni.so").createNewFile());
+        assertTrue(new File(staging, "PPSSPP-v1.19.3.apk").createNewFile());
+        File saved = new File(context.getFilesDir(), "psp-test-save.dat");
+        assertTrue(saved.createNewFile());
+        File neighbor = new File(context.getNoBackupFilesDir(), "other-engine");
+        assertTrue(neighbor.mkdir());
+
+        try {
+            MoaiPspRuntime.setEnabled(context, false);
+            assertFalse(MoaiPspRuntime.enabled(context));
+            assertTrue(MoaiPspRuntime.hasFiles(context));
+            MoaiPspRuntime.setEnabled(context, true);
+            assertTrue(MoaiPspRuntime.enabled(context));
+
+            MoaiPspRuntime.uninstall(context);
+            MoaiPspRuntime.uninstall(context);
+            assertFalse(MoaiPspRuntime.hasFiles(context));
+            assertFalse(MoaiPspRuntime.ready(context));
+            assertTrue(saved.isFile());
+            assertTrue(neighbor.isDirectory());
+        } finally {
+            MoaiPspRuntime.uninstall(context);
+            saved.delete();
+            neighbor.delete();
         }
     }
 

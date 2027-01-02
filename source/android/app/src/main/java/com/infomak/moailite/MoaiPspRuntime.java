@@ -80,7 +80,28 @@ final class MoaiPspRuntime {
         return expected.contentEquals(hex);
     }
 
-    static boolean ready(Context context) throws IOException {
+    static boolean enabled(Context context) {
+        return context.getSharedPreferences("ppsspp", Context.MODE_PRIVATE).getBoolean("core_enabled", true);
+    }
+
+    static void setEnabled(Context context, boolean enabled) {
+        context.getSharedPreferences("ppsspp", Context.MODE_PRIVATE).edit().putBoolean("core_enabled", enabled).apply();
+    }
+
+    private static File stagingDirectory(Context context) {
+        return new File(context.getNoBackupFilesDir(), REVISION + ".stage");
+    }
+
+    static boolean hasFiles(Context context) {
+        return directory(context).exists() || stagingDirectory(context).exists();
+    }
+
+    static synchronized void uninstall(Context context) throws IOException {
+        remove(stagingDirectory(context));
+        remove(directory(context));
+    }
+
+    static synchronized boolean ready(Context context) throws IOException {
         File installed = directory(context);
         return matches(new File(installed, ARCHIVE), ARCHIVE_SIZE, ARCHIVE_HASH)
                 && matches(new File(installed, LIBRARY), librarySize(), libraryHash());
@@ -94,7 +115,7 @@ final class MoaiPspRuntime {
         if (root.getUsableSpace() < ARCHIVE_SIZE + librarySize + 4_000_000) {
             throw new IOException("Liberá al menos 75 MB para preparar PPSSPP");
         }
-        File staging = new File(root, REVISION + ".stage");
+        File staging = stagingDirectory(context);
         remove(staging);
         if (!staging.mkdir()) throw new IOException("No se pudo preparar la carpeta de PPSSPP");
         try {
@@ -122,7 +143,7 @@ final class MoaiPspRuntime {
         if (!directory.exists()) return;
         for (String name : new String[]{ARCHIVE, LIBRARY}) {
             File entry = new File(directory, name);
-            if (entry.exists() && !entry.delete()) throw new IOException("No se pudo quitar un archivo temporal de PPSSPP");
+            if (entry.exists() && !entry.delete()) throw new IOException("No se pudo quitar un archivo del núcleo de PPSSPP");
         }
         if (!directory.delete()) throw new IOException("No se pudo limpiar la carpeta de PPSSPP");
     }

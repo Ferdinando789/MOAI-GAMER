@@ -155,4 +155,5 @@ Moai Internacional usa exclusivamente moai_int. Reservá moai_daddylive para la 
 
 - Arcade ofrece la interfaz Android de PPSSPP dentro de MOAI GAMER. El código Java fijado se adapta con `source/integration/psp/apply_ppsspp.py` y la actividad se ejecuta en el proceso `:psp`.
 - `MoaiPspRuntime` descarga de GitHub una copia del paquete libre oficial PPSSPP 1.19.3. Guarda el archivo de recursos y solo la biblioteca de la ABI del proceso bajo `getNoBackupFilesDir()/ppsspp-1.19.3-r1`. Conservá las comprobaciones de tamaño, origen, SHA-256 y el guardado temporal. La revisión del motor es independiente de la versión de MOAI.
+- Desde v0.1.171, el botón **Núcleo** permite desactivar el motor conservando los archivos, activarlo sin red o borrarlo y reinstalarlo. El borrado se limita a los dos directorios del núcleo.
 - Probá primera descarga, apertura sin conexión, selección de juegos propios, salida con el control y conservación de datos al actualizar. El flujo de la v0.1.169 incluye una prueba de arranque y reutilización en un emulador x86_64 con Android 14. La ejecución en equipos físicos ARM32 y ARM64 requiere prueba aparte.
